@@ -1,17 +1,18 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Link2, Shield, Sparkles, Swords, Zap } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
+import { MillenniumEyeIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 /**
- * Rich visual FX layer for Duel Arena:
- * - ACE_SUMMON: dramatic golden/violet holographic cut-in + expanding rings
- * - SPELL_ACTIVATE: emerald arcane circle + card pop
- * - TRAP_ACTIVATE: magenta/rose shockwave + card flip reveal
+ * Master Duel / Duel Links cinematic battle FX layer:
+ * - ACE_SUMMON & SKILL_ACTIVATE: full-width diagonal anime cut-in strip + portrait + 3D card flip
+ * - TURN: sleek Master Duel horizontal turn banner flash
+ * - SPELL_ACTIVATE: emerald arcane summoning ring + flash
+ * - TRAP_ACTIVATE: magenta shockwave + trap reveal
  * - CHAIN_LINK: glowing chain emblem with CL number & Spell Speed
- * - ATTACK_SLASH: diagonal glowing sword/energy slash across arena
- * - DAMAGE_HIT: red impact flash + big "-XXXX LP" burst
- * - SET_CARD: crisp card-slam shimmer badge
+ * - ATTACK_SLASH: dual glowing sword/energy slash across arena
+ * - DAMAGE_HIT: crimson impact flash + huge "-XXXX LP" burst
  */
 export function DuelFxOverlay() {
   const activeFx = useDuelStore((s) => s.activeFx);
@@ -20,6 +21,10 @@ export function DuelFxOverlay() {
     activeFx?.targetPlayerId && gameState
       ? gameState.players[activeFx.targetPlayerId]?.portraitUrl
       : undefined;
+  const accentColor =
+    activeFx?.targetPlayerId && gameState
+      ? gameState.players[activeFx.targetPlayerId]?.accentColor ?? '#fbbf24'
+      : '#fbbf24';
 
   return (
     <AnimatePresence>
@@ -29,56 +34,56 @@ export function DuelFxOverlay() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.18 }}
           className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center overflow-hidden"
         >
-          {/* Fullscreen Impact Flash for Damage / Trap / Spell */}
+          {/* Fullscreen Impact Flash */}
           {activeFx.kind === 'DAMAGE_HIT' && (
             <motion.div
-              initial={{ opacity: 0.55 }}
+              initial={{ opacity: 0.6 }}
               animate={{ opacity: 0 }}
               transition={{ duration: 0.45 }}
-              className="absolute inset-0 bg-rose-600/35"
+              className="absolute inset-0 bg-gradient-to-b from-rose-600/40 via-rose-500/20 to-rose-700/40"
             />
           )}
 
           {activeFx.kind === 'TRAP_ACTIVATE' && (
             <motion.div
-              initial={{ opacity: 0.45 }}
+              initial={{ opacity: 0.48 }}
               animate={{ opacity: 0 }}
               transition={{ duration: 0.55 }}
-              className="absolute inset-0 bg-fuchsia-600/25"
+              className="absolute inset-0 bg-fuchsia-600/28"
             />
           )}
 
           {activeFx.kind === 'SPELL_ACTIVATE' && (
             <motion.div
-              initial={{ opacity: 0.4 }}
+              initial={{ opacity: 0.42 }}
               animate={{ opacity: 0 }}
               transition={{ duration: 0.55 }}
-              className="absolute inset-0 bg-emerald-500/20"
+              className="absolute inset-0 bg-emerald-500/22"
             />
           )}
 
-          {/* Diagonal Energy Slash for Attacks */}
+          {/* Dual Diagonal Energy Slash for Attacks */}
           {activeFx.kind === 'ATTACK_SLASH' && (
             <>
               <motion.div
                 initial={{ scaleX: 0, opacity: 1 }}
-                animate={{ scaleX: 1.4, opacity: 0 }}
-                transition={{ duration: 0.45, ease: 'easeOut' }}
-                className="absolute w-[140vw] h-3 -rotate-25 bg-gradient-to-r from-transparent via-amber-200 to-rose-500 shadow-[0_0_32px_rgba(244,63,94,0.95)]"
+                animate={{ scaleX: 1.45, opacity: 0 }}
+                transition={{ duration: 0.42, ease: 'easeOut' }}
+                className="absolute w-[145vw] h-3.5 -rotate-22 bg-gradient-to-r from-transparent via-amber-200 to-rose-500 shadow-[0_0_36px_rgba(244,63,94,0.95)]"
               />
               <motion.div
-                initial={{ scaleX: 0, opacity: 0.8 }}
-                animate={{ scaleX: 1.4, opacity: 0 }}
-                transition={{ duration: 0.5, delay: 0.08, ease: 'easeOut' }}
-                className="absolute w-[140vw] h-1.5 -rotate-25 translate-y-4 bg-gradient-to-r from-transparent via-white to-amber-400"
+                initial={{ scaleX: 0, opacity: 0.85 }}
+                animate={{ scaleX: 1.45, opacity: 0 }}
+                transition={{ duration: 0.48, delay: 0.07, ease: 'easeOut' }}
+                className="absolute w-[145vw] h-1.5 -rotate-22 translate-y-4 bg-gradient-to-r from-transparent via-white to-amber-400"
               />
             </>
           )}
 
-          {/* Expanding Arcane Ring for Spell / Trap / Summon / Skill */}
+          {/* Expanding Arcane Magic Ring */}
           {(activeFx.kind === 'SPELL_ACTIVATE' ||
             activeFx.kind === 'TRAP_ACTIVATE' ||
             activeFx.kind === 'ACE_SUMMON' ||
@@ -87,94 +92,127 @@ export function DuelFxOverlay() {
             activeFx.kind === 'CHAIN_LINK') && (
             <motion.div
               initial={{ scale: 0.35, opacity: 0.9, rotate: 0 }}
-              animate={{ scale: 1.9, opacity: 0, rotate: 90 }}
-              transition={{ duration: 0.75, ease: 'easeOut' }}
+              animate={{ scale: 2.05, opacity: 0, rotate: 110 }}
+              transition={{ duration: 0.78, ease: 'easeOut' }}
               className={`absolute w-56 h-56 rounded-full border-4 border-dashed ${
                 activeFx.kind === 'SPELL_ACTIVATE'
-                  ? 'border-emerald-400 shadow-[0_0_35px_rgba(52,211,153,0.7)]'
+                  ? 'border-emerald-400 shadow-[0_0_38px_rgba(52,211,153,0.75)]'
                   : activeFx.kind === 'TRAP_ACTIVATE'
-                    ? 'border-fuchsia-400 shadow-[0_0_35px_rgba(232,121,249,0.7)]'
+                    ? 'border-fuchsia-400 shadow-[0_0_38px_rgba(232,121,249,0.75)]'
                     : activeFx.kind === 'ACE_SUMMON'
-                      ? 'border-amber-300 shadow-[0_0_45px_rgba(251,191,36,0.9)]'
-                      : 'border-sky-400 shadow-[0_0_30px_rgba(56,189,248,0.65)]'
+                      ? 'border-amber-300 shadow-[0_0_48px_rgba(251,191,36,0.95)]'
+                      : 'border-sky-400 shadow-[0_0_32px_rgba(56,189,248,0.7)]'
               }`}
             />
           )}
 
-          {/* Main FX Card / Cut-In Banner */}
+          {/* ANIME HORIZONTAL CUT-IN STRIP (Ace Summon / Skill Activation) */}
           {activeFx.kind === 'ACE_SUMMON' || activeFx.kind === 'SKILL_ACTIVATE' ? (
             <motion.div
-              initial={{ scale: 0.75, y: 24, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 1.08, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-              className="relative max-w-md mx-4 flex items-center gap-3.5 px-5 py-4 rounded-3xl border-2 border-amber-300/80 bg-gradient-to-r from-slate-950/95 via-indigo-950/95 to-amber-950/95 shadow-[0_0_50px_rgba(251,191,36,0.45)] backdrop-blur-md"
+              initial={{ scaleX: 0.25, opacity: 0 }}
+              animate={{ scaleX: 1, opacity: 1 }}
+              exit={{ scaleX: 1.15, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 22 }}
+              className="relative w-full max-w-2xl mx-2 overflow-hidden"
             >
-              {portraitUrl && (
-                <img
-                  src={portraitUrl}
-                  alt="Duelist"
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.5)] shrink-0"
-                />
-              )}
-              {activeFx.cardId && (
-                <motion.div
-                  initial={{ rotateY: 90, scale: 0.8 }}
-                  animate={{ rotateY: 0, scale: 1 }}
-                  transition={{ duration: 0.38 }}
-                >
-                  <YugiohCard cardId={activeFx.cardId} size="sm" disabled />
-                </motion.div>
-              )}
-              <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-amber-300 font-black">
-                  <Flame className="w-4 h-4 fill-amber-300 shrink-0" />
-                  <span className="truncate">{activeFx.title}</span>
-                </div>
-                <div className="text-sm sm:text-lg font-black text-white mt-0.5 drop-shadow">
-                  {activeFx.subtitle}
-                </div>
-                {activeFx.dialogue && (
-                  <p className="text-[11px] italic text-amber-100/90 mt-1 leading-snug">
-                    &ldquo;{activeFx.dialogue}&rdquo;
-                  </p>
+              {/* Glowing diagonal accent bars */}
+              <div
+                className="relative border-y-2 border-amber-300/90 py-3.5 px-4 sm:px-6 shadow-[0_0_60px_rgba(251,191,36,0.45)] backdrop-blur-md flex items-center justify-center gap-3.5 sm:gap-5"
+                style={{
+                  background: `linear-gradient(100deg, rgba(2,6,23,0.96) 0%, ${accentColor}55 48%, rgba(2,6,23,0.96) 100%)`,
+                }}
+              >
+                {portraitUrl && (
+                  <motion.img
+                    initial={{ x: -24, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    src={portraitUrl}
+                    alt="Duelist"
+                    className="w-16 h-16 sm:w-22 sm:h-22 rounded-2xl object-cover border-2 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.65)] shrink-0"
+                  />
                 )}
+                {activeFx.cardId && (
+                  <motion.div
+                    initial={{ rotateY: 95, scale: 0.78 }}
+                    animate={{ rotateY: 0, scale: 1 }}
+                    transition={{ duration: 0.36 }}
+                    className="shrink-0"
+                  >
+                    <YugiohCard cardId={activeFx.cardId} size="sm" disabled />
+                  </motion.div>
+                )}
+                <div className="min-w-0 text-left">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-[0.22em] text-amber-300 font-black">
+                    {activeFx.kind === 'SKILL_ACTIVATE' ? (
+                      <MillenniumEyeIcon className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <Flame className="w-4 h-4 fill-amber-300 shrink-0" />
+                    )}
+                    <span className="truncate">{activeFx.title}</span>
+                  </div>
+                  <div className="text-base sm:text-2xl font-black text-white mt-0.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] leading-tight">
+                    {activeFx.subtitle}
+                  </div>
+                  {activeFx.dialogue && (
+                    <p className="text-[11px] sm:text-xs italic text-amber-100/95 mt-1 leading-snug line-clamp-2">
+                      &ldquo;{activeFx.dialogue}&rdquo;
+                    </p>
+                  )}
+                </div>
               </div>
             </motion.div>
-          ) : activeFx.kind === 'DAMAGE_HIT' ? (
+          ) : activeFx.kind === 'TURN' ? (
+            /* MASTER DUEL HORIZONTAL TURN BANNER */
             <motion.div
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: [0.6, 1.18, 1], opacity: 1 }}
-              exit={{ scale: 0.9, y: -20, opacity: 0 }}
-              className="px-6 py-3 rounded-2xl border-2 border-rose-400/80 bg-slate-950/92 shadow-[0_0_36px_rgba(244,63,94,0.6)] text-center"
+              initial={{ scaleY: 0.2, opacity: 0 }}
+              animate={{ scaleY: 1, opacity: 1 }}
+              exit={{ scaleY: 0.2, opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              className="w-full py-3.5 border-y border-amber-400/75 bg-gradient-to-r from-transparent via-slate-950/95 to-transparent text-center shadow-[0_0_40px_rgba(251,191,36,0.3)]"
             >
-              <div className="text-3xl sm:text-4xl font-black font-mono text-rose-400 drop-shadow">
+              <div className="text-xs font-black uppercase tracking-[0.35em] text-amber-300">
                 {activeFx.title}
               </div>
               {activeFx.subtitle && (
-                <div className="text-xs font-bold text-rose-200/90 mt-0.5">
+                <div className="text-lg sm:text-2xl font-black text-white tracking-wider mt-0.5">
+                  {activeFx.subtitle}
+                </div>
+              )}
+            </motion.div>
+          ) : activeFx.kind === 'DAMAGE_HIT' ? (
+            <motion.div
+              initial={{ scale: 0.55, opacity: 0 }}
+              animate={{ scale: [0.55, 1.22, 1], opacity: 1 }}
+              exit={{ scale: 0.9, y: -22, opacity: 0 }}
+              className="px-7 py-3.5 rounded-2xl border-2 border-rose-400/90 bg-slate-950/94 shadow-[0_0_44px_rgba(244,63,94,0.7)] text-center"
+            >
+              <div className="text-3xl sm:text-5xl font-black font-mono text-rose-400 drop-shadow-[0_0_16px_rgba(244,63,94,0.8)]">
+                {activeFx.title}
+              </div>
+              {activeFx.subtitle && (
+                <div className="text-xs font-bold text-rose-200/95 mt-0.5">
                   {activeFx.subtitle}
                 </div>
               )}
             </motion.div>
           ) : (
             <motion.div
-              initial={{ y: -26, scale: 0.88, opacity: 0 }}
+              initial={{ y: -24, scale: 0.88, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1 }}
               exit={{ y: -14, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl border shadow-2xl backdrop-blur-md ${
+              className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl border-2 shadow-2xl backdrop-blur-md ${
                 activeFx.kind === 'SPELL_ACTIVATE'
-                  ? 'border-emerald-400/70 bg-emerald-950/90'
+                  ? 'border-emerald-400/80 bg-emerald-950/92'
                   : activeFx.kind === 'TRAP_ACTIVATE'
-                    ? 'border-fuchsia-400/70 bg-fuchsia-950/90'
+                    ? 'border-fuchsia-400/80 bg-fuchsia-950/92'
                     : activeFx.kind === 'ATTACK_SLASH'
-                      ? 'border-rose-400/70 bg-rose-950/90'
+                      ? 'border-rose-400/80 bg-rose-950/92'
                       : activeFx.kind === 'CHAIN_LINK'
-                        ? 'border-amber-400/80 bg-indigo-950/95'
+                        ? 'border-amber-400/90 bg-indigo-950/95'
                         : activeFx.kind === 'LP_HEAL'
-                          ? 'border-emerald-300/70 bg-emerald-950/90'
-                          : 'border-amber-400/50 bg-slate-950/92'
+                          ? 'border-emerald-300/80 bg-emerald-950/92'
+                          : 'border-amber-400/60 bg-slate-950/94'
               }`}
             >
               {activeFx.cardId && (

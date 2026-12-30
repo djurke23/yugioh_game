@@ -29,6 +29,7 @@ import { playSfx } from '../utils/soundFx';
 import { DialogueModal } from './DialogueModal';
 
 type CampaignMode = 'ANIME_STORY' | 'CONQUEST';
+type FormatChoice = 'EPISODE_DEFAULT' | 'CLASSIC_DM' | 'SPEED_DUEL';
 
 interface CampaignViewProps {
   initialMode?: CampaignMode;
@@ -43,6 +44,8 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
   const clearedConquest = useProgressionStore((s) => s.clearedConquestStages);
 
   const [mode, setMode] = useState<CampaignMode>(initialMode);
+  const [formatChoice, setFormatChoice] =
+    useState<FormatChoice>('EPISODE_DEFAULT');
   const [conquestCharId, setConquestCharId] = useState<CharacterId>('yugi');
   const [conquestSkillId, setConquestSkillId] = useState<SkillId>('destiny_draw');
   const [conquestDeckId, setConquestDeckId] = useState<string>('');
@@ -52,13 +55,17 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
   const selectedChar = getCharacter(conquestCharId);
   const selectedLevel = getCharacterLevel(characterXp[conquestCharId] ?? 0).level;
 
+  const resolveFormat = (stage: CampaignStage) =>
+    formatChoice === 'EPISODE_DEFAULT' ? stage.formatId : formatChoice;
+
   const launchStage = (stage: CampaignStage) => {
     const opp = getCharacter(stage.opponentCharacterId);
+    const activeFormat = resolveFormat(stage);
 
     if (mode === 'ANIME_STORY') {
       const canonPlayer = getCharacter(stage.canonPlayerCharacterId);
       startDuel({
-        formatId: stage.formatId,
+        formatId: activeFormat,
         mode: 'VS_AI',
         aiDifficulty: stage.aiDifficulty,
         p1CharacterId: canonPlayer.id,
@@ -76,12 +83,12 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
         customDecks.find(
           (d) =>
             d.id === conquestDeckId &&
-            d.formatId === stage.formatId &&
+            d.formatId === activeFormat &&
             validateDeck(d.mainDeck, d.extraDeck, d.formatId).valid,
         ) ?? null;
 
       startDuel({
-        formatId: stage.formatId,
+        formatId: activeFormat,
         mode: 'VS_AI',
         aiDifficulty: stage.aiDifficulty,
         p1CharacterId: conquestCharId,
@@ -152,6 +159,38 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
             <Swords className="w-3.5 h-3.5" />
             Conquest (Tvoj Špil)
           </button>
+        </div>
+      </div>
+
+      {/* Format Override Strip (Regular 8000 vs Speed 4000) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-900/80 px-3.5 py-2.5">
+        <span className="text-[11px] font-bold text-slate-300">
+          Format duela:
+        </span>
+        <div className="inline-flex rounded-xl bg-slate-950 border border-white/10 p-0.5">
+          {(
+            [
+              ['EPISODE_DEFAULT', 'Po epizodi'],
+              ['CLASSIC_DM', 'Regular 8000 (5+5)'],
+              ['SPEED_DUEL', 'Speed 4000 (3+3)'],
+            ] as [FormatChoice, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setFormatChoice(id);
+              }}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                formatChoice === id
+                  ? 'bg-amber-400 text-slate-950 shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -285,8 +324,8 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span className="rounded-md bg-slate-900 border border-white/10 px-1.5 py-0.5 text-[9px] font-bold text-slate-300">
-                            {stage.formatId === 'CLASSIC_DM'
-                              ? 'Classic 8000'
+                            {resolveFormat(stage) === 'CLASSIC_DM'
+                              ? 'Regular 8000'
                               : 'Speed 4000'}
                           </span>
                           {isCleared && (

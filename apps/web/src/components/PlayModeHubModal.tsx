@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CHARACTER_LIST,
@@ -61,6 +61,12 @@ export function PlayModeHubModal({
   const [screen, setScreen] = useState<HubScreen>('GATE');
   const [formatId, setFormatId] = useState<FormatId>(defaultFormat);
   const [aiDifficulty, setAiDifficulty] = useState<AiDifficulty>('PRO');
+
+  useEffect(() => {
+    if (open) {
+      setFormatId(defaultFormat);
+    }
+  }, [open, defaultFormat]);
 
   // P1 Selection
   const [p1CharId, setP1CharId] = useState<CharacterId>(initialCharId);

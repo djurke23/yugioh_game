@@ -56,8 +56,10 @@ export function HomeArenaStage({
 
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
+  const defaultFormat = useSettingsStore((s) => s.defaultFormat);
   const setDuelMatTheme = useSettingsStore((s) => s.setDuelMatTheme);
   const setCardSleeve = useSettingsStore((s) => s.setCardSleeve);
+  const setDefaultFormat = useSettingsStore((s) => s.setDefaultFormat);
 
   const [themeOpen, setThemeOpen] = useState(false);
   const [tilt, setTilt] = useState({ rx: -4, ry: 8 });
@@ -133,21 +135,38 @@ export function HomeArenaStage({
           <span className="text-emerald-300">Story {clearedStory.length}/11</span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            playSfx('click');
-            setThemeOpen((v) => !v);
-          }}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold backdrop-blur-md transition cursor-pointer ${
-            themeOpen
-              ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-              : 'border-white/15 bg-slate-950/75 text-slate-200 hover:border-amber-400/50'
-          }`}
-        >
-          <Palette className="w-3.5 h-3.5 text-amber-300" />
-          Tema &amp; Sleeve
-        </button>
+        <div className="flex items-center gap-1.5">
+          {/* Quick Regular 8000 / Speed 4000 Pill right on Home */}
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('click');
+              setDefaultFormat(
+                defaultFormat === 'CLASSIC_DM' ? 'SPEED_DUEL' : 'CLASSIC_DM',
+              );
+            }}
+            className="inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/15 backdrop-blur-md px-2.5 py-1 text-[10px] font-black text-sky-200 cursor-pointer hover:bg-sky-500/25 transition"
+            title="Promeni podrazumevani format (Regular / Speed)"
+          >
+            {defaultFormat === 'CLASSIC_DM' ? 'Regular 8000' : 'Speed 4000'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('click');
+              setThemeOpen((v) => !v);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold backdrop-blur-md transition cursor-pointer ${
+              themeOpen
+                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                : 'border-white/15 bg-slate-950/75 text-slate-200 hover:border-amber-400/50'
+            }`}
+          >
+            <Palette className="w-3.5 h-3.5 text-amber-300" />
+            Tema
+          </button>
+        </div>
       </div>
 
       {/* Expandable Theme & Sleeve Quick Bar */}

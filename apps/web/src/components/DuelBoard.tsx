@@ -34,6 +34,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { useCardZoomStore } from '../stores/cardZoomStore';
 import { useDuelStore, type FloatingLpDelta } from '../stores/duelStore';
 import { useMultiplayerStore } from '../stores/multiplayerStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -105,6 +106,20 @@ export function DuelBoard() {
   const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
   const board3dEnabled = useSettingsStore((s) => s.board3dEnabled);
   const setBoard3dEnabled = useSettingsStore((s) => s.setBoard3dEnabled);
+  const chainPromptMode = useSettingsStore((s) => s.chainPromptMode);
+  const setChainPromptMode = useSettingsStore((s) => s.setChainPromptMode);
+  const openZoom = useCardZoomStore((s) => s.openZoom);
+
+  const cycleChainMode = () => {
+    playSfx('click');
+    const next =
+      chainPromptMode === 'AUTO'
+        ? 'ALWAYS'
+        : chainPromptMode === 'ALWAYS'
+          ? 'OFF'
+          : 'AUTO';
+    setChainPromptMode(next);
+  };
 
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
   const [mobileLogOpen, setMobileLogOpen] = useState(false);
@@ -156,6 +171,55 @@ export function DuelBoard() {
 
   const draggingCard = draggingCardId ? gameState.cards[draggingCardId] : null;
   const draggingDef = draggingCard ? getCardDefinition(draggingCard.cardId) : null;
+  const attackerStats = attackingCardId
+    ? getEffectiveStats(gameState, attackingCardId)
+    : null;
+
+  const getBattlePrediction = (oppInstanceId: string) => {
+    if (!attackerStats) return null;
+    const target = projected.cards[oppInstanceId];
+    if (!target) return null;
+    if (target.hidden || !target.faceUp) {
+      return {
+        label: 'FLIP ?',
+        cls: 'bg-purple-600/95 text-purple-50 border-purple-300',
+      };
+    }
+    const oppStats = getEffectiveStats(gameState, oppInstanceId);
+    if (target.position === 'ATK') {
+      const diff = attackerStats.atk - oppStats.atk;
+      if (diff > 0)
+        return {
+          label: `WIN -${diff}`,
+          cls: 'bg-emerald-500 text-slate-950 border-emerald-200',
+        };
+      if (diff < 0)
+        return {
+          label: `LOSE ${diff}`,
+          cls: 'bg-rose-600 text-white border-rose-200',
+        };
+      return {
+        label: 'TIE',
+        cls: 'bg-amber-400 text-slate-950 border-amber-100',
+      };
+    } else {
+      const diff = attackerStats.atk - oppStats.def;
+      if (diff > 0)
+        return {
+          label: 'UNIŠTI',
+          cls: 'bg-emerald-500 text-slate-950 border-emerald-200',
+        };
+      if (diff < 0)
+        return {
+          label: `ŠTETA ${diff}`,
+          cls: 'bg-rose-600 text-white border-rose-200',
+        };
+      return {
+        label: 'BLOK',
+        cls: 'bg-slate-700 text-slate-100 border-slate-400',
+      };
+    }
+  };
 
   const canEnterBattle =
     isViewerTurn &&
@@ -333,6 +397,20 @@ export function DuelBoard() {
             </button>
             <button
               type="button"
+              onClick={cycleChainMode}
+              className={`rounded-lg border px-2 py-1 text-[10px] font-black cursor-pointer transition ${
+                chainPromptMode === 'OFF'
+                  ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
+                  : chainPromptMode === 'ALWAYS'
+                    ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                    : 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+              }`}
+              title="Chain Prompt režim (Auto / Uvek / Off)"
+            >
+              CH:{chainPromptMode === 'ALWAYS' ? 'ON' : chainPromptMode}
+            </button>
+            <button
+              type="button"
               onClick={() => setMobileLogOpen(true)}
               className="lg:hidden rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title="Duel Log"
@@ -484,7 +562,7 @@ export function DuelBoard() {
             </div>
 
             {/* Opponent Monster Row + GY + Field */}
-            <div className="flex items-center justify-between gap-1 sm:gap-2">
+            <div className="relative flex items-center justify-between gap-1 sm:gap-2">
               <ZonePile
                 label="GY"
                 count={gameState.gyOrder[oppId].length}
@@ -499,11 +577,39 @@ export function DuelBoard() {
               />
 
               <div
-                className="flex-1 grid gap-1 sm:gap-2 justify-items-center"
+                className="relative flex-1 grid gap-1 sm:gap-2 justify-items-center"
                 style={{ gridTemplateColumns: `repeat(${slotCount}, minmax(0, 1fr))` }}
               >
+                {/* Direct Attack Target Overlay on empty enemy monster zone */}
+                {attackingCardId && oppMonsters.length === 0 && attackerStats && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      performAction({
+                        type: 'DECLARE_ATTACK',
+                        playerId: viewerId,
+                        attackerId: attackingCardId,
+                        targetId: null,
+                      })
+                    }
+                    className="absolute inset-0 z-20 rounded-xl border-2 border-rose-400 bg-rose-600/35 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 shadow-[0_0_28px_rgba(244,63,94,0.75)] animate-pulse cursor-pointer"
+                  >
+                    <span className="text-xs sm:text-sm font-black tracking-wider text-white flex items-center gap-1.5 drop-shadow">
+                      <Swords className="w-4 h-4 text-amber-300" />
+                      DIREKTAN NAPAD!
+                    </span>
+                    <span className="font-mono text-[11px] font-black text-amber-200">
+                      -{attackerStats.atk} LP
+                    </span>
+                  </button>
+                )}
+
                 {slots.map((slot) => {
                   const card = getSlotCard(oppId, 'MONSTER', slot);
+                  const pred =
+                    card && attackingCardId
+                      ? getBattlePrediction(card.instanceId)
+                      : null;
                   return (
                     <ZoneSlot key={slot} label="MON">
                       {card && (
@@ -512,6 +618,7 @@ export function DuelBoard() {
                           initial={{ scale: 1.4, y: -20, opacity: 0 }}
                           animate={{ scale: 1, y: 0, opacity: 1 }}
                           transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+                          className="relative"
                         >
                           <YugiohCard
                             cardId={card.cardId}
@@ -527,6 +634,13 @@ export function DuelBoard() {
                             onHover={() => card.cardId && inspectCard(card.cardId)}
                             onClick={() => handleMonsterClick(card.instanceId, 'OPP')}
                           />
+                          {pred && (
+                            <span
+                              className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[8px] font-mono font-black shadow-lg ${pred.cls}`}
+                            >
+                              {pred.label}
+                            </span>
+                          )}
                         </motion.div>
                       )}
                     </ZoneSlot>
@@ -917,17 +1031,53 @@ export function DuelBoard() {
         <AnimatePresence>
           {selectedInstance && (
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              className="mx-2.5 mb-2 max-w-4xl w-[calc(100%-1.25rem)] self-center rounded-2xl border border-amber-400/45 bg-slate-900/96 px-3.5 py-2.5 shadow-2xl flex flex-wrap items-center justify-between gap-2"
+              exit={{ opacity: 0, y: 12 }}
+              className="mx-2.5 mb-2 max-w-4xl w-[calc(100%-1.25rem)] self-center rounded-2xl border-2 border-amber-400/55 bg-slate-900/98 px-3 py-2.5 shadow-[0_0_28px_rgba(251,191,36,0.22)] flex flex-wrap items-center justify-between gap-2.5"
             >
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-black text-amber-300 truncate">
-                  {getCardDefinition(selectedInstance.cardId).name}
-                </div>
-                <div className="text-[11px] text-slate-300 line-clamp-2 leading-snug">
-                  {getCardDefinition(selectedInstance.cardId).description}
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    openZoom(
+                      selectedInstance.cardId,
+                      selectedInstance.zone === 'MONSTER'
+                        ? getEffectiveStats(gameState, selectedInstance.instanceId)
+                        : undefined,
+                    )
+                  }
+                  className="shrink-0 cursor-pointer"
+                  title="Uvećaj kartu"
+                >
+                  <YugiohCard cardId={selectedInstance.cardId} size="xs" disabled />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-black text-amber-300 truncate">
+                      {getCardDefinition(selectedInstance.cardId).name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openZoom(
+                          selectedInstance.cardId,
+                          selectedInstance.zone === 'MONSTER'
+                            ? getEffectiveStats(
+                                gameState,
+                                selectedInstance.instanceId,
+                              )
+                            : undefined,
+                        )
+                      }
+                      className="rounded bg-white/10 hover:bg-white/20 px-1.5 py-0.5 text-[9px] font-bold text-slate-200 cursor-pointer shrink-0"
+                    >
+                      Detalji
+                    </button>
+                  </div>
+                  <div className="text-[11px] text-slate-300 line-clamp-2 leading-snug mt-0.5">
+                    {getCardDefinition(selectedInstance.cardId).description}
+                  </div>
                 </div>
               </div>
 
@@ -1104,7 +1254,11 @@ export function DuelBoard() {
                     onDragEnd={(_, info) =>
                       handleHandCardDragEnd(card.instanceId, info)
                     }
-                    className={canDrag ? 'touch-none' : undefined}
+                    className={`${canDrag ? 'touch-none' : ''} transition-transform duration-200 ${
+                      playable && selectedCardId !== card.instanceId
+                        ? '-translate-y-1.5'
+                        : ''
+                    }`}
                   >
                     <YugiohCard
                       cardId={card.cardId}
@@ -1306,6 +1460,31 @@ export function DuelBoard() {
   );
 }
 
+function AnimatedLpNumber({ value }: { value: number }) {
+  const [display, setDisplay] = useState(value);
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    const start = prevRef.current;
+    const end = value;
+    prevRef.current = value;
+    if (start === end) return;
+    const duration = 380;
+    const startTime = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(start + (end - start) * eased));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+
+  return <>{display}</>;
+}
+
 function PlayerLpBar({
   name,
   lp,
@@ -1368,11 +1547,16 @@ function PlayerLpBar({
               </span>
             )}
           </span>
-          <span className="font-mono font-black text-sm text-amber-300 shrink-0 ml-2">
-            {lp} <span className="text-[10px] text-slate-400">LP</span>
+          <span
+            className={`font-mono font-black text-sm shrink-0 ml-2 ${
+              pct <= 25 ? 'text-rose-400 animate-pulse' : 'text-amber-300'
+            }`}
+          >
+            <AnimatedLpNumber value={lp} />{' '}
+            <span className="text-[10px] text-slate-400">LP</span>
           </span>
         </div>
-        <div className="h-2 rounded-full bg-slate-800 overflow-hidden border border-white/10">
+        <div className="h-2.5 rounded-full bg-slate-900 overflow-hidden border border-white/15 shadow-inner">
           <motion.div
             animate={{ width: `${pct}%` }}
             transition={{ duration: 0.45 }}
@@ -1380,10 +1564,10 @@ function PlayerLpBar({
             style={{
               background:
                 pct > 40
-                  ? 'linear-gradient(90deg, #10b981, #34d399)'
+                  ? 'linear-gradient(90deg, #059669, #34d399)'
                   : pct > 20
-                    ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
-                    : 'linear-gradient(90deg, #e11d48, #fb7185)',
+                    ? 'linear-gradient(90deg, #d97706, #fbbf24)'
+                    : 'linear-gradient(90deg, #be123c, #fb7185)',
             }}
           />
         </div>
@@ -1403,22 +1587,33 @@ function ZoneSlot({
   dropGlow?: boolean;
   children?: React.ReactNode;
 }) {
+  const accentBorder =
+    label === 'MON'
+      ? 'border-amber-400/35 bg-gradient-to-b from-amber-500/8 to-slate-950/70'
+      : label === 'S/T'
+        ? 'border-sky-400/30 bg-gradient-to-b from-sky-500/8 to-slate-950/70'
+        : 'border-emerald-400/30 bg-gradient-to-b from-emerald-500/8 to-slate-950/70';
+
   return (
     <div
-      className={`relative rounded-lg border border-dashed flex items-center justify-center transition-colors ${
+      className={`relative rounded-lg border flex items-center justify-center transition-all shadow-inner ${
         dropGlow
-          ? 'border-emerald-400 bg-emerald-400/15 shadow-[0_0_14px_rgba(52,211,153,0.45)]'
-          : 'border-amber-400/20 bg-slate-950/55'
+          ? 'border-emerald-400 bg-emerald-400/18 shadow-[0_0_16px_rgba(52,211,153,0.55)] scale-[1.03]'
+          : accentBorder
       } ${
         compact
           ? 'w-11 h-16 sm:w-14 sm:h-20'
           : 'w-14 h-20 sm:w-18 sm:h-25'
       }`}
     >
+      {/* Subtle corner brackets (Master Duel holographic frame) */}
+      <span className="pointer-events-none absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t border-l border-white/25 rounded-tl-[2px]" />
+      <span className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b border-r border-white/25 rounded-br-[2px]" />
+
       {!children && (
         <span
-          className={`text-[8px] sm:text-[9px] font-bold tracking-widest select-none ${
-            dropGlow ? 'text-emerald-300' : 'text-slate-600'
+          className={`text-[8px] sm:text-[9px] font-black tracking-widest select-none ${
+            dropGlow ? 'text-emerald-300' : 'text-slate-500/80'
           }`}
         >
           {label}
