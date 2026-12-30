@@ -47,6 +47,7 @@ import { CardInspector } from './CardInspector';
 import { DialogueModal } from './DialogueModal';
 import { DuelFxOverlay } from './DuelFxOverlay';
 import { PromptModal } from './PromptModal';
+import { ThreeBattleStadium } from './ThreeBattleStadium';
 import {
   CardBackArtwork,
   DUEL_MAT_THEMES,
@@ -193,6 +194,22 @@ export function DuelBoard() {
       .filter((c) => c.zone === 'SPELL_TRAP' && c.faceUp && c.equippedToId)
       .map((c) => c.equippedToId as string),
   );
+  const activeBoardAces = [
+    ...getCardsInZone(gameState, oppId, 'MONSTER')
+      .filter((c) => c.faceUp)
+      .map((c) => ({
+        side: 'OPP' as const,
+        cardId: c.cardId,
+        slotIndex: c.slotIndex ?? 1,
+      })),
+    ...getCardsInZone(gameState, viewerId, 'MONSTER')
+      .filter((c) => c.faceUp)
+      .map((c) => ({
+        side: 'VIEWER' as const,
+        cardId: c.cardId,
+        slotIndex: c.slotIndex ?? 1,
+      })),
+  ];
 
   const getSlotCard = (
     pId: PlayerId,
@@ -367,10 +384,19 @@ export function DuelBoard() {
             : undefined
         }
         transition={{ duration: 0.36 }}
-        className={`flex-1 min-w-0 flex flex-col relative ${activeTheme.cssClass}`}
+        className={`flex-1 min-w-0 flex flex-col relative overflow-hidden ${activeTheme.cssClass}`}
       >
+        {/* Live Three.js WebGL 3D Duel Stadium Backdrop (with Ace Holograms & Climax Lighting!) */}
+        {board3dEnabled && (
+          <ThreeBattleStadium
+            themeId={duelMatTheme}
+            climax={isClimax}
+            aceMonsters={activeBoardAces}
+          />
+        )}
+
         {/* Top HUD Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-amber-500/20 bg-slate-950/92 backdrop-blur-md">
+        <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-amber-500/20 bg-slate-950/92 backdrop-blur-md">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -539,7 +565,7 @@ export function DuelBoard() {
         )}
 
         {/* Opponent Life Bar & Hand */}
-        <section className="px-3 pt-2 pb-1">
+        <section className="relative z-10 px-3 pt-2 pb-1">
           <div className="flex items-center justify-between gap-2.5 max-w-4xl w-full mx-auto">
             <PlayerLpBar
               name={opp.name}
@@ -568,7 +594,7 @@ export function DuelBoard() {
 
         {/* Arena Playmat (Optional Master Duel 3D Perspective Tilt) */}
         <div
-          className={`flex-1 flex flex-col justify-center ${
+          className={`relative z-10 flex-1 flex flex-col justify-center ${
             board3dEnabled ? 'playmat-3d-wrapper' : ''
           }`}
         >
@@ -1152,7 +1178,7 @@ export function DuelBoard() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
-              className="mx-2.5 mb-2 max-w-4xl w-[calc(100%-1.25rem)] self-center rounded-2xl border-2 border-amber-400/55 bg-slate-900/98 px-3 py-2.5 shadow-[0_0_28px_rgba(251,191,36,0.22)] flex flex-wrap items-center justify-between gap-2.5"
+              className="relative z-20 mx-2.5 mb-2 max-w-4xl w-[calc(100%-1.25rem)] self-center rounded-2xl border-2 border-amber-400/55 bg-slate-900/98 px-3 py-2.5 shadow-[0_0_28px_rgba(251,191,36,0.22)] flex flex-wrap items-center justify-between gap-2.5"
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <button
@@ -1331,7 +1357,7 @@ export function DuelBoard() {
         </AnimatePresence>
 
         {/* Bottom Viewer Life Bar & Draggable Hand */}
-        <footer className="border-t border-amber-500/20 bg-slate-950/92 backdrop-blur-md px-3 py-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
+        <footer className="relative z-10 border-t border-amber-500/20 bg-slate-950/92 backdrop-blur-md px-3 py-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
           <div className="max-w-4xl mx-auto space-y-2">
             <PlayerLpBar
               name={viewer.name}

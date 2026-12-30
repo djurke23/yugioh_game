@@ -1,0 +1,225 @@
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { createAdaptiveMonsterRig } from '../three/gltfMonsterLoader';
+import { hasDedicated3DHologram } from '../three/monsterModels';
+import type { DuelMatThemeId } from './YgoIcons';
+
+interface ActiveBoardMonster {
+  side: 'VIEWER' | 'OPP';
+  cardId: number;
+  slotIndex: number;
+}
+
+interface ThreeBattleStadiumProps {
+  themeId: DuelMatThemeId;
+  climax: boolean;
+  aceMonsters: ActiveBoardMonster[];
+}
+
+const THEME_ACCENTS: Record<DuelMatThemeId, number> = {
+  millennium_gold: 0xfbbf24,
+  kaibacorp_blue: 0x38bdf8,
+  shadow_realm: 0xc084fc,
+  slifer_red: 0xf87171,
+};
+
+/**
+ * Live Three.js WebGL 3D Duel Stadium running directly behind the Duel Board!
+ * - Perspective glowing Duel Stadium floor & rotating central arena seal
+ * - Light pillars + floating 3D Hologram sculptures hovering above active Ace Monsters on the board!
+ * - Shifts to intense crimson-gold lighting automatically during Climax (<= 25% LP)!
+ */
+export function ThreeBattleStadium({
+  themeId,
+  climax,
+  aceMonsters,
+}: ThreeBattleStadiumProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const aceKey = aceMonsters
+    .map((m) => `${m.side}_${m.slotIndex}_${m.cardId}`)
+    .join('|');
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const width = Math.max(1, el.clientWidth);
+    const height = Math.max(1, el.clientHeight);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 100);
+    camera.position.set(0, 4.2, 7.6);
+    camera.lookAt(0, 0, -0.4);
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(width, height);
+    el.innerHTML = '';
+    el.appendChild(renderer.domElement);
+
+    const baseAccent = climax
+      ? 0xf43f5e
+      : (THEME_ACCENTS[themeId] ?? 0xfbbf24);
+
+    scene.add(new THREE.AmbientLight(0x94a3b8, 0.75));
+    const key = new THREE.DirectionalLight(0xffffff, 1.4);
+    key.position.set(3, 8, 5);
+    scene.add(key);
+    const glow = new THREE.PointLight(baseAccent, 3.8, 22);
+    glow.position.set(0, 3.2, 0);
+    scene.add(glow);
+
+    // 1. Perspective 3D Duel Stadium Floor Grid
+    const grid = new THREE.GridHelper(22, 24, baseAccent, 0x1e293b);
+    grid.position.y = -1.2;
+    const gridMat = grid.material as THREE.Material;
+    gridMat.transparent = true;
+    gridMat.opacity = 0.42;
+    scene.add(grid);
+
+    // 2. Central Glowing Holographic Duel Seal
+    const centerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.6, 0.035, 8, 64),
+      new THREE.MeshBasicMaterial({
+        color: baseAccent,
+        transparent: true,
+        opacity: 0.52,
+      }),
+    );
+    centerRing.rotation.x = Math.PI / 2;
+    centerRing.position.y = -1.16;
+    scene.add(centerRing);
+
+    // 3. Light Pillars & Floating Mini 3D Holograms for Active Ace Monsters on Field!
+    const activeRigs: {
+      update: (t: number) => void;
+      dispose: () => void;
+      group: THREE.Group;
+      baseY: number;
+    }[] = [];
+
+    const validAces = aceMonsters
+      .filter((m) => hasDedicated3DHologram(m.cardId))
+      .slice(0, 4);
+
+    for (const ace of validAces) {
+      const xPos = (ace.slotIndex - 1.5) * 1.45;
+      const zPos = ace.side === 'OPP' ? -2.2 : 1.85;
+
+      const adaptive = createAdaptiveMonsterRig(ace.cardId);
+      const grp = new THREE.Group();
+      grp.position.set(xPos, -0.1, zPos);
+      if (ace.side === 'OPP') {
+        grp.rotation.y = Math.PI * 0.08;
+      } else {
+        grp.rotation.y = Math.PI * 0.92;
+      }
+      adaptive.rig.group.scale.setScalar(0.55);
+      grp.add(adaptive.rig.group);
+
+      // Vertical Hologram Light Pillar underneath the Ace Monster
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.65, 2.5, 16, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: adaptive.rig.accentHex,
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      pillar.position.y = -0.15;
+      grp.add(pillar);
+
+      scene.add(grp);
+      activeRigs.push({
+        update: adaptive.rig.update,
+        dispose: adaptive.dispose,
+        group: grp,
+        baseY: -0.1,
+      });
+    }
+
+    // 4. Floating Ambient Duel Stadium Sparks
+    const pCount = 48;
+    const pArr = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pArr[i * 3] = (Math.random() - 0.5) * 12;
+      pArr[i * 3 + 1] = -1.1 + Math.random() * 4.5;
+      pArr[i * 3 + 2] = (Math.random() - 0.5) * 10;
+    }
+    const pGeom = new THREE.BufferGeometry();
+    pGeom.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+    const pMat = new THREE.PointsMaterial({
+      color: climax ? 0xfda4af : 0xfef08a,
+      size: 0.08,
+      transparent: true,
+      opacity: 0.65,
+    });
+    const sparks = new THREE.Points(pGeom, pMat);
+    scene.add(sparks);
+
+    const ro = new ResizeObserver(() => {
+      if (!el) return;
+      const w = Math.max(1, el.clientWidth);
+      const h = Math.max(1, el.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+    ro.observe(el);
+
+    const clock = new THREE.Clock();
+    let rafId = 0;
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      centerRing.rotation.z = t * (climax ? 0.9 : 0.35);
+      camera.position.x = Math.sin(t * 0.25) * 0.35;
+      camera.lookAt(0, 0, -0.4);
+
+      for (const r of activeRigs) {
+        r.update(t);
+        r.group.position.y = r.baseY + Math.sin(t * 2.2) * 0.08;
+      }
+
+      const attr = pGeom.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pCount; i++) {
+        let y = attr.getY(i) + (climax ? 0.022 : 0.01);
+        if (y > 3.4) y = -1.1;
+        attr.setY(i, y);
+      }
+      attr.needsUpdate = true;
+
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      activeRigs.forEach((r) => r.dispose());
+      renderer.dispose();
+      pGeom.dispose();
+      pMat.dispose();
+    };
+  }, [themeId, climax, aceKey]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="pointer-events-none absolute inset-0 z-0 opacity-85"
+    />
+  );
+}

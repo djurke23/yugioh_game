@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Link2, Shield, Sparkles, Swords, Zap } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
 import { hasDedicated3DHologram } from '../three/monsterModels';
+import { ThreeAttackBeam } from './ThreeAttackBeam';
 import { ThreeSummonHologram } from './ThreeSummonHologram';
 import { MillenniumEyeIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
@@ -67,20 +68,15 @@ export function DuelFxOverlay() {
             />
           )}
 
-          {/* Dual Diagonal Energy Slash for Attacks */}
+          {/* 3D WebGL Energy Attack Beam + Dual Slash for Attacks */}
           {activeFx.kind === 'ATTACK_SLASH' && (
             <>
+              <ThreeAttackBeam cardId={activeFx.cardId} />
               <motion.div
                 initial={{ scaleX: 0, opacity: 1 }}
                 animate={{ scaleX: 1.45, opacity: 0 }}
                 transition={{ duration: 0.42, ease: 'easeOut' }}
                 className="absolute w-[145vw] h-3.5 -rotate-22 bg-gradient-to-r from-transparent via-amber-200 to-rose-500 shadow-[0_0_36px_rgba(244,63,94,0.95)]"
-              />
-              <motion.div
-                initial={{ scaleX: 0, opacity: 0.85 }}
-                animate={{ scaleX: 1.45, opacity: 0 }}
-                transition={{ duration: 0.48, delay: 0.07, ease: 'easeOut' }}
-                className="absolute w-[145vw] h-1.5 -rotate-22 translate-y-4 bg-gradient-to-r from-transparent via-white to-amber-400"
               />
             </>
           )}

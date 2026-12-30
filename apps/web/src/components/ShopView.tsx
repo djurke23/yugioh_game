@@ -21,7 +21,9 @@ import {
   getCharacterLevel,
   useProgressionStore,
 } from '../stores/progressionStore';
+import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { ThreeBoosterPack } from './ThreeBoosterPack';
 import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
@@ -351,29 +353,14 @@ export function ShopView() {
               </div>
 
               {!openingPack.ripped ? (
-                <div className="py-6 flex flex-col items-center gap-5">
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.06, rotate: [-1, 1, 0] }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => {
-                      playSfx('ace_summon');
+                <div className="py-2 flex flex-col items-center">
+                  <ThreeBoosterPack
+                    pack={openingPack.pack}
+                    onRipped={() => {
+                      triggerHaptic('success');
                       setOpeningPack({ ...openingPack, ripped: true });
                     }}
-                    className={`w-48 h-68 rounded-2xl border-2 border-amber-300/80 bg-gradient-to-b ${openingPack.pack.gradient} shadow-[0_0_50px_rgba(251,191,36,0.45)] flex flex-col items-center justify-center gap-3 p-4 cursor-pointer`}
-                  >
-                    <YugiohCard
-                      cardId={openingPack.pack.spotlightCardId}
-                      size="sm"
-                      disabled
-                    />
-                    <div className="font-black text-sm text-amber-200">
-                      {openingPack.pack.code}
-                    </div>
-                    <span className="rounded-full bg-amber-400 px-3 py-1 text-[11px] font-black text-slate-950 animate-pulse">
-                      DODIRNI ZA OTVARANJE!
-                    </span>
-                  </motion.button>
+                  />
                 </div>
               ) : (
                 <>

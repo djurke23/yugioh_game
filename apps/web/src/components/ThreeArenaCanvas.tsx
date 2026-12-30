@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { getCardDefinition } from '@yugioh/shared';
-import { buildMonsterHologramForCard } from '../three/monsterModels';
+import { createAdaptiveMonsterRig } from '../three/gltfMonsterLoader';
 
 interface ThreeArenaCanvasProps {
   aceCardId: number;
@@ -127,8 +127,9 @@ export function ThreeArenaCanvas({
     holoBeam.position.y = 0.25;
     stageGroup.add(holoBeam);
 
-    // 2. Real Sculpted 3D Ace Monster Hologram!
-    const monsterRig = buildMonsterHologramForCard(aceCardId);
+    // 2. Real Sculpted 3D / GLB Ace Monster Hologram!
+    const adaptive = createAdaptiveMonsterRig(aceCardId);
+    const monsterRig = adaptive.rig;
     monsterRig.group.position.set(-0.32, 0.15, 0);
     monsterRig.group.scale.setScalar(0.88);
     stageGroup.add(monsterRig.group);
@@ -257,6 +258,7 @@ export function ThreeArenaCanvas({
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      adaptive.dispose();
       renderer.dispose();
       cardGeom.dispose();
       partGeom.dispose();

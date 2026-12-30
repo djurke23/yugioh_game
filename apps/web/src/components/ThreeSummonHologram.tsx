@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { buildMonsterHologramForCard } from '../three/monsterModels';
+import { createAdaptiveMonsterRig } from '../three/gltfMonsterLoader';
 
 interface ThreeSummonHologramProps {
   cardId: number;
@@ -42,7 +42,8 @@ export function ThreeSummonHologram({ cardId }: ThreeSummonHologramProps) {
     el.innerHTML = '';
     el.appendChild(renderer.domElement);
 
-    const rig = buildMonsterHologramForCard(cardId);
+    const adaptive = createAdaptiveMonsterRig(cardId);
+    const rig = adaptive.rig;
     const accent = rig.accentHex;
 
     scene.add(new THREE.AmbientLight(0xe2e8f0, 1.0));
@@ -156,6 +157,7 @@ export function ThreeSummonHologram({ cardId }: ThreeSummonHologramProps) {
 
     return () => {
       cancelAnimationFrame(rafId);
+      adaptive.dispose();
       renderer.dispose();
       pGeom.dispose();
       pMat.dispose();

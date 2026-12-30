@@ -26,18 +26,70 @@ export function hasDedicated3DHologram(cardId?: number): boolean {
   ]).has(cardId);
 }
 
+function makeProceduralTexture(kind: 'scales' | 'runes' | 'cyber', hex: number): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const col = `#${hex.toString(16).padStart(6, '0')}`;
+  ctx.fillStyle = col;
+  ctx.fillRect(0, 0, 128, 128);
+
+  if (kind === 'scales') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 2;
+    for (let y = 0; y < 140; y += 18) {
+      for (let x = 0; x < 140; x += 22) {
+        ctx.beginPath();
+        ctx.arc(x + ((y / 18) % 2) * 11, y, 11, 0, Math.PI);
+        ctx.stroke();
+      }
+    }
+  } else if (kind === 'runes') {
+    ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+    ctx.lineWidth = 2;
+    for (let i = 16; i < 128; i += 28) {
+      ctx.strokeRect(i - 8, i - 8, 16, 16);
+      ctx.beginPath();
+      ctx.arc(64, 64, i * 0.45, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else {
+    ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+    ctx.lineWidth = 2;
+    for (let i = 8; i < 128; i += 16) {
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(128, i);
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, 128);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
 function makeHoloMat(
   color: number,
   emissive: number,
   emissiveIntensity = 0.55,
   opacity = 0.94,
+  texKind?: 'scales' | 'runes' | 'cyber',
 ) {
+  const map = texKind ? makeProceduralTexture(texKind, color) : null;
   return new THREE.MeshStandardMaterial({
     color,
+    map: map ?? undefined,
     emissive,
     emissiveIntensity,
-    metalness: 0.65,
-    roughness: 0.22,
+    metalness: 0.68,
+    roughness: 0.2,
     transparent: opacity < 1,
     opacity,
   });
@@ -97,7 +149,13 @@ function buildDragonHologram(variant: 'blue_eyes' | 'red_eyes' | 'stardust' | 'c
     },
   }[variant];
 
-  const bodyMat = makeHoloMat(palette.body, palette.emissive, 0.42, 0.94);
+  const bodyMat = makeHoloMat(
+    palette.body,
+    palette.emissive,
+    0.42,
+    0.94,
+    variant === 'cyber_end' ? 'cyber' : 'scales',
+  );
   const wingMat = makeHoloMat(palette.wing, palette.emissive, 0.65, 0.78);
   const eyeMat = new THREE.MeshBasicMaterial({ color: palette.eye });
 
@@ -281,7 +339,7 @@ function buildDragonHologram(variant: 'blue_eyes' | 'red_eyes' | 'stardust' | 'c
  */
 function buildDarkMagicianHologram(): AnimatedMonsterRig {
   const root = new THREE.Group();
-  const cloakMat = makeHoloMat(0x5b21b6, 0x7c3aed, 0.48, 0.94);
+  const cloakMat = makeHoloMat(0x5b21b6, 0x7c3aed, 0.48, 0.94, 'runes');
   const armorMat = makeHoloMat(0xc4b5fd, 0x8b5cf6, 0.35, 0.95);
   const goldMat = makeHoloMat(0xfbbf24, 0xd97706, 0.55, 0.96);
   const orbMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
