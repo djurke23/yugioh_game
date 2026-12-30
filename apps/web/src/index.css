@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #020617 65%);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+}
+
+.duel-mat-grid {
+  background-image:
+    linear-gradient(to right, rgba(251, 191, 36, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 191, 36, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.card-back-pattern {
+  background:
+    radial-gradient(ellipse at center, #1e1b4b 0%, #451a03 45%, #78350f 75%, #271005 100%);
+}

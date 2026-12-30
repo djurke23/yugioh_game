@@ -1,0 +1,15 @@
+{
+  "name": "yugioh-game-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "dev": "pnpm --filter @yugioh/web dev",
+    "build": "pnpm --filter @yugioh/web build",
+    "test": "pnpm --filter @yugioh/engine test",
+    "test:watch": "pnpm --filter @yugioh/engine test:watch",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}

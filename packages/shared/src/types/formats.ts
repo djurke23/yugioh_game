@@ -1,0 +1,64 @@
+export type FormatId = 'CLASSIC_DM' | 'SPEED_DUEL';
+
+export type SummonMechanicId =
+  | 'NORMAL'
+  | 'TRIBUTE'
+  | 'FLIP'
+  | 'FUSION'
+  | 'RITUAL'
+  | 'SYNCHRO'
+  | 'XYZ'
+  | 'PENDULUM'
+  | 'LINK';
+
+export interface FormatConfig {
+  id: FormatId;
+  name: string;
+  description: string;
+  startingLP: number;
+  startingHandSize: number;
+  maxHandSize: number;
+  monsterZoneCount: number;
+  spellTrapZoneCount: number;
+  hasMainPhase2: boolean;
+  hasExtraMonsterZones: boolean;
+  hasPendulumZones: boolean;
+  firstTurnPlayerDraws: boolean;
+  firstTurnCanAttack: boolean;
+  enabledSummons: SummonMechanicId[];
+}
+
+export const FORMAT_CONFIGS: Record<FormatId, FormatConfig> = {
+  CLASSIC_DM: {
+    id: 'CLASSIC_DM',
+    name: 'Classic Duel Monsters',
+    description: '8000 LP · 5+5 Zona · Main Phase 2 · 5 karata na startu',
+    startingLP: 8000,
+    startingHandSize: 5,
+    maxHandSize: 6,
+    monsterZoneCount: 5,
+    spellTrapZoneCount: 5,
+    hasMainPhase2: true,
+    hasExtraMonsterZones: false,
+    hasPendulumZones: false,
+    firstTurnPlayerDraws: false,
+    firstTurnCanAttack: false,
+    enabledSummons: ['NORMAL', 'TRIBUTE', 'FLIP', 'FUSION'],
+  },
+  SPEED_DUEL: {
+    id: 'SPEED_DUEL',
+    name: 'Speed Duel (Duel Links)',
+    description: '4000 LP · 3+3 Zone · Bez Main Phase 2 · 4 karte na startu',
+    startingLP: 4000,
+    startingHandSize: 4,
+    maxHandSize: 6,
+    monsterZoneCount: 3,
+    spellTrapZoneCount: 3,
+    hasMainPhase2: false,
+    hasExtraMonsterZones: false,
+    hasPendulumZones: false,
+    firstTurnPlayerDraws: false,
+    firstTurnCanAttack: false,
+    enabledSummons: ['NORMAL', 'TRIBUTE', 'FLIP', 'FUSION'],
+  },
+};

@@ -1,0 +1,9 @@
+{
+  "name": "Yu-Gi-Oh! Duel Monsters Arena",
+  "short_name": "Yu-Gi-Oh! DM",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#f59e0b",
+  "orientation": "any"
+}

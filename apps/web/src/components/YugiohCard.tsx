@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { getCardDefinition, type CardDefinition } from '@yugioh/shared';
+import type { EffectiveStats } from '@yugioh/engine';
+
+interface YugiohCardProps {
+  cardId: number | null;
+  faceDown?: boolean;
+  position?: 'ATK' | 'DEF';
+  stats?: EffectiveStats;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  highlighted?: 'action' | 'attack-target' | 'selected' | 'none';
+  disabled?: boolean;
+  badge?: string;
+  onClick?: () => void;
+  onHover?: () => void;
+}
+
+const FRAME_STYLES: Record<CardDefinition['frameType'], string> = {
+  normal: 'from-amber-200 via-yellow-600/90 to-amber-900 border-amber-300/80',
+  effect: 'from-orange-300 via-orange-700/90 to-amber-950 border-orange-300/80',
+  fusion: 'from-purple-300 via-purple-700/90 to-indigo-950 border-purple-300/80',
+  ritual: 'from-sky-300 via-blue-700/90 to-slate-950 border-sky-300/80',
+  synchro: 'from-slate-100 via-slate-300 to-slate-500 border-white',
+  xyz: 'from-zinc-700 via-zinc-900 to-black border-zinc-400',
+  pendulum: 'from-orange-400 via-teal-600 to-teal-900 border-teal-300',
+  link: 'from-blue-400 via-blue-800 to-slate-950 border-blue-300',
+  spell: 'from-emerald-300 via-teal-700/90 to-teal-950 border-teal-300/80',
+  trap: 'from-pink-300 via-fuchsia-800/90 to-rose-950 border-pink-300/80',
+};
+
+const SIZE_CLASSES: Record<NonNullable<YugiohCardProps['size']>, string> = {
+  xs: 'w-11 h-16 text-[7px]',
+  sm: 'w-14 h-20 sm:w-16 sm:h-24 text-[8px]',
+  md: 'w-16 h-24 sm:w-20 sm:h-28 md:w-24 md:h-34 text-[9px]',
+  lg: 'w-32 h-46 text-xs',
+};
+
+export function YugiohCard({
+  cardId,
+  faceDown = false,
+  position = 'ATK',
+  stats,
+  size = 'md',
+  highlighted = 'none',
+  disabled = false,
+  badge,
+  onClick,
+  onHover,
+}: YugiohCardProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const def = cardId !== null ? getCardDefinition(cardId) : null;
+
+  const ringClass =
+    highlighted === 'attack-target'
+      ? 'ring-2 ring-rose-500 shadow-[0_0_18px_rgba(244,63,94,0.75)]'
+      : highlighted === 'selected'
+        ? 'ring-2 ring-amber-400 shadow-[0_0_18px_rgba(251,191,36,0.8)]'
+        : highlighted === 'action'
+          ? 'ring-2 ring-emerald-400/90 shadow-[0_0_14px_rgba(52,211,153,0.55)]'
+          : 'ring-1 ring-white/15';
+
+  const isDef = position === 'DEF';
+
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      onMouseEnter={onHover}
+      disabled={disabled}
+      animate={{
+        rotate: isDef ? 90 : 0,
+        scale: highlighted === 'selected' ? 1.06 : 1,
+      }}
+      whileHover={!disabled ? { scale: isDef ? 1.04 : 1.06, y: isDef ? 0 : -4 } : undefined}
+      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+      className={`relative select-none rounded-md overflow-hidden shrink-0 transition-shadow ${SIZE_CLASSES[size]} ${ringClass} ${
+        disabled ? 'cursor-default opacity-80' : 'cursor-pointer'
+      }`}
+    >
+      {faceDown || !def ? (
+        <div className="w-full h-full card-back-pattern border border-amber-700/70 flex items-center justify-center p-1">
+          <div className="w-full h-full rounded-sm border border-amber-500/40 flex items-center justify-center bg-black/30">
+            <div className="w-2/3 h-3/5 rounded-full border-2 border-amber-500/50 bg-gradient-to-br from-indigo-950 via-black to-amber-950 shadow-inner" />
+          </div>
+          {badge && (
+            <span className="absolute top-0.5 right-0.5 rounded bg-black/80 px-1 py-0.5 text-[8px] font-bold text-amber-300">
+              {badge}
+            </span>
+          )}
+        </div>
+      ) : (
+        <div
+          className={`w-full h-full bg-gradient-to-b ${FRAME_STYLES[def.frameType]} p-[3px] flex flex-col justify-between text-left`}
+        >
+          {/* Full artwork when available */}
+          {def.imageUrl && !imgFailed ? (
+            <div className="relative w-full h-full rounded-[3px] overflow-hidden bg-slate-900">
+              <img
+                src={def.imageUrl}
+                alt={def.name}
+                loading="lazy"
+                onError={() => setImgFailed(true)}
+                className="w-full h-full object-cover"
+              />
+              {/* Live ATK/DEF overlay strip for Monsters */}
+              {def.cardType === 'MONSTER' && (
+                <StatBadge def={def} stats={stats} compact={size === 'xs' || size === 'sm'} />
+              )}
+              {badge && (
+                <span className="absolute top-0.5 right-0.5 rounded bg-slate-950/90 border border-amber-400/50 px-1 text-[8px] font-bold text-amber-300">
+                  {badge}
+                </span>
+              )}
+            </div>
+          ) : (
+            /* Rich Offline Fallback Card Frame */
+            <div className="w-full h-full rounded-[3px] bg-slate-950/80 p-1 flex flex-col justify-between border border-white/15">
+              <div className="truncate font-bold text-white leading-tight drop-shadow">
+                {def.name}
+              </div>
+
+              {def.level ? (
+                <div className="flex items-center gap-0.5 text-amber-400 text-[7px] leading-none">
+                  {'★'.repeat(Math.min(def.level, 8))}
+                  {def.level > 8 ? `+${def.level - 8}` : ''}
+                </div>
+              ) : (
+                <div className="text-[7px] uppercase tracking-wider text-teal-200 font-semibold">
+                  {def.spellType ?? def.trapType ?? def.cardType}
+                </div>
+              )}
+
+              <div
+                className="my-0.5 flex-1 rounded-sm flex items-center justify-center text-center px-1 text-[8px] font-semibold text-white/90"
+                style={{
+                  background: `radial-gradient(circle, ${def.accentColor ?? '#4f46e5'}66 0%, #0f172a 100%)`,
+                }}
+              >
+                {def.race}
+              </div>
+
+              {def.cardType === 'MONSTER' && (
+                <StatBadge def={def} stats={stats} compact={size === 'xs' || size === 'sm'} inline />
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </motion.button>
+  );
+}
+
+function StatBadge({
+  def,
+  stats,
+  compact,
+  inline = false,
+}: {
+  def: CardDefinition;
+  stats?: EffectiveStats;
+  compact: boolean;
+  inline?: boolean;
+}) {
+  const atk = stats ? stats.atk : (def.atk ?? 0);
+  const defense = stats ? stats.def : (def.def ?? 0);
+  const baseAtk = def.atk ?? 0;
+  const baseDef = def.def ?? 0;
+
+  const atkColor =
+    atk > baseAtk
+      ? 'text-emerald-300'
+      : atk < baseAtk
+        ? 'text-rose-400'
+        : 'text-amber-200';
+  const defColor =
+    defense > baseDef
+      ? 'text-emerald-300'
+      : defense < baseDef
+        ? 'text-rose-400'
+        : 'text-sky-200';
+
+  if (inline) {
+    return (
+      <div className="flex justify-between items-center bg-black/75 rounded px-1 py-0.5 font-mono font-bold text-[8px]">
+        <span className={atkColor}>{atk}</span>
+        <span className="text-slate-500">/</span>
+        <span className={defColor}>{defense}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`absolute bottom-0 inset-x-0 bg-slate-950/88 backdrop-blur-[2px] border-t border-white/15 flex items-center justify-center gap-1 font-mono font-bold ${
+        compact ? 'text-[8px] py-0.5' : 'text-[10px] py-0.5'
+      }`}
+    >
+      <span className={atkColor}>{atk}</span>
+      <span className="text-slate-500">/</span>
+      <span className={defColor}>{defense}</span>
+    </div>
+  );
+}
