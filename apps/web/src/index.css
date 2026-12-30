@@ -21,8 +21,8 @@
 .duel-theme-millennium {
   background-color: #020617;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(79, 70, 229, 0.18) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.18) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(79, 70, 229, 0.2) 0%, transparent 55%),
     linear-gradient(to right, rgba(251, 191, 36, 0.06) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(251, 191, 36, 0.06) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
@@ -31,8 +31,8 @@
 .duel-theme-kaiba {
   background-color: #020817;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.22) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(14, 165, 233, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.24) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(14, 165, 233, 0.16) 0%, transparent 55%),
     linear-gradient(to right, rgba(56, 189, 248, 0.09) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(56, 189, 248, 0.09) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
@@ -41,8 +41,8 @@
 .duel-theme-shadow {
   background-color: #070312;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.24) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(192, 38, 211, 0.15) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.26) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(192, 38, 211, 0.16) 0%, transparent 55%),
     linear-gradient(to right, rgba(192, 132, 252, 0.07) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(192, 132, 252, 0.07) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
@@ -51,8 +51,8 @@
 .duel-theme-slifer {
   background-color: #0a0406;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(239, 68, 68, 0.22) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(245, 158, 11, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 0%, rgba(239, 68, 68, 0.24) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(245, 158, 11, 0.15) 0%, transparent 55%),
     linear-gradient(to right, rgba(248, 113, 113, 0.08) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(248, 113, 113, 0.08) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
@@ -61,4 +61,82 @@
 .card-back-pattern {
   background:
     radial-gradient(ellipse at center, #1e1b4b 0%, #451a03 45%, #78350f 75%, #271005 100%);
+}
+
+/* ========================================================
+   3D Duel Links / Master Duel Perspective & Hologram FX
+   ======================================================== */
+@keyframes floorScroll {
+  0% {
+    background-position: 0 0, 0 0;
+  }
+  100% {
+    background-position: 0 44px, 0 44px;
+  }
+}
+
+@keyframes holoSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  55%,
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+@keyframes slowOrbitSpin {
+  0% {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+.arena-3d-viewport {
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+
+.arena-3d-floor {
+  transform: rotateX(64deg) translateY(18%);
+  transform-origin: center bottom;
+  background-image:
+    linear-gradient(to right, rgba(251, 191, 36, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.16) 1px, transparent 1px);
+  background-size: 44px 44px;
+  animation: floorScroll 3.6s linear infinite;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 62%, #000 30%, transparent 90%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 62%, #000 30%, transparent 90%);
+}
+
+.arena-3d-ring {
+  animation: slowOrbitSpin 22s linear infinite;
+}
+
+.holo-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 48%,
+    rgba(251, 191, 36, 0.22) 52%,
+    transparent 80%
+  );
+  animation: holoSweep 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Master Duel subtle 3D tilted Duel Board perspective */
+.playmat-3d-wrapper {
+  perspective: 1150px;
+}
+
+.playmat-3d-board {
+  transform: rotateX(9deg);
+  transform-origin: center 55%;
+  transform-style: preserve-3d;
 }

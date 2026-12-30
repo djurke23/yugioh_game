@@ -1,0 +1,577 @@
+import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  CHARACTER_LIST,
+  FORMAT_CONFIGS,
+  getCharacter,
+  validateDeck,
+  type CharacterId,
+  type FormatId,
+  type SkillId,
+} from '@yugioh/shared';
+import type { AiDifficulty } from '@yugioh/engine';
+import {
+  BookOpen,
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  Dices,
+  Lock,
+  Play,
+  Radio,
+  Swords,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react';
+import { useDeckStore } from '../stores/deckStore';
+import { useDuelStore } from '../stores/duelStore';
+import {
+  getCharacterLevel,
+  useProgressionStore,
+} from '../stores/progressionStore';
+import { useSettingsStore } from '../stores/settingsStore';
+import { triggerHaptic } from '../utils/haptics';
+import { playSfx } from '../utils/soundFx';
+import { MillenniumEyeIcon } from './YgoIcons';
+
+type HubScreen = 'GATE' | 'CASUAL' | 'LOCAL_1V1';
+
+interface PlayModeHubModalProps {
+  open: boolean;
+  initialCharId: CharacterId;
+  onClose: () => void;
+  onGoStory: (mode: 'ANIME_STORY' | 'CONQUEST') => void;
+  onGoPvp: () => void;
+}
+
+export function PlayModeHubModal({
+  open,
+  initialCharId,
+  onClose,
+  onGoStory,
+  onGoPvp,
+}: PlayModeHubModalProps) {
+  const startDuel = useDuelStore((s) => s.startDuel);
+  const customDecks = useDeckStore((s) => s.decks);
+  const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
+  const characterXp = useProgressionStore((s) => s.characterXp);
+  const defaultFormat = useSettingsStore((s) => s.defaultFormat);
+
+  const [screen, setScreen] = useState<HubScreen>('GATE');
+  const [formatId, setFormatId] = useState<FormatId>(defaultFormat);
+  const [aiDifficulty, setAiDifficulty] = useState<AiDifficulty>('PRO');
+
+  // P1 Selection
+  const [p1CharId, setP1CharId] = useState<CharacterId>(initialCharId);
+  const [p1SkillId, setP1SkillId] = useState<SkillId>(
+    getCharacter(initialCharId).skills[0].id,
+  );
+  const [p1DeckId, setP1DeckId] = useState<string>('');
+
+  // P2 / Opponent Selection
+  const [p2CharId, setP2CharId] = useState<CharacterId>(
+    initialCharId === 'kaiba' ? 'yugi' : 'kaiba',
+  );
+  const [p2SkillId, setP2SkillId] = useState<SkillId>(
+    getCharacter(initialCharId === 'kaiba' ? 'yugi' : 'kaiba').skills[0].id,
+  );
+  const [p2DeckId, setP2DeckId] = useState<string>('');
+
+  const p1Char = getCharacter(p1CharId);
+  const p2Char = getCharacter(p2CharId);
+  const p1Level = getCharacterLevel(characterXp[p1CharId] ?? 0).level;
+
+  const validDecksForFormat = useMemo(
+    () =>
+      customDecks.filter(
+        (d) =>
+          d.formatId === formatId &&
+          validateDeck(d.mainDeck, d.extraDeck, d.formatId).valid,
+      ),
+    [customDecks, formatId],
+  );
+
+  const handleClose = () => {
+    setScreen('GATE');
+    onClose();
+  };
+
+  const handleRandomOpponent = () => {
+    playSfx('click');
+    const others = CHARACTER_LIST.filter((c) => c.id !== p1CharId);
+    const pick = others[Math.floor(Math.random() * others.length)] ?? CHARACTER_LIST[0];
+    setP2CharId(pick.id);
+    setP2SkillId(pick.skills[0].id);
+  };
+
+  const launchMatch = (isLocal1v1: boolean) => {
+    playSfx('ace_summon');
+    triggerHaptic('heavy');
+    const p1Custom =
+      validDecksForFormat.find((d) => d.id === p1DeckId) ?? null;
+    const p2Custom = isLocal1v1
+      ? (validDecksForFormat.find((d) => d.id === p2DeckId) ?? null)
+      : null;
+
+    startDuel({
+      formatId,
+      mode: isLocal1v1 ? 'HOTSEAT' : 'VS_AI',
+      aiDifficulty,
+      p1CharacterId: p1CharId,
+      p1SkillId,
+      p2CharacterId: p2CharId,
+      p2SkillId,
+      customDeck: p1Custom,
+      p2CustomDeck: p2Custom,
+    });
+    handleClose();
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={handleClose}
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-950/85 backdrop-blur-md p-0 sm:p-4"
+        >
+          <motion.div
+            initial={{ y: 40, scale: 0.96, opacity: 0 }}
+            animate={{ y: 0, scale: 1, opacity: 1 }}
+            exit={{ y: 30, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-amber-400/40 bg-slate-900/98 shadow-[0_0_60px_rgba(0,0,0,0.75)] pb-[env(safe-area-inset-bottom)]"
+          >
+            {/* Modal Header */}
+            <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 border-b border-white/10 bg-slate-950/92 backdrop-blur-md">
+              <div className="flex items-center gap-2">
+                {screen !== 'GATE' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setScreen('GATE');
+                    }}
+                    className="rounded-lg bg-white/10 hover:bg-white/15 p-1.5 text-slate-200 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                )}
+                <div>
+                  <h3 className="text-base font-black text-white leading-none">
+                    {screen === 'GATE'
+                      ? 'IZABERI REŽIM DUELA'
+                      : screen === 'CASUAL'
+                        ? 'CASUAL / FREE MATCH'
+                        : 'LOCAL 1v1 (CO-OP / HOTSEAT)'}
+                  </h3>
+                  <p className="text-[10px] text-amber-300/85 mt-0.5">
+                    {screen === 'GATE'
+                      ? 'Duel Gate · Izaberi kako želiš da igraš'
+                      : screen === 'CASUAL'
+                        ? 'Izaberi lika, špil, Skill i AI protivnika'
+                        : 'Dva igrača na istom telefonu — izaberite oba špila'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="rounded-xl bg-white/10 hover:bg-white/20 p-1.5 text-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* ========================================
+                SCREEN 1: MASTER DUEL / DUEL LINKS GATE
+               ======================================== */}
+            {screen === 'GATE' && (
+              <div className="p-4 space-y-3">
+                {/* 1. ANIME STORY MODE */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerHaptic('medium');
+                    handleClose();
+                    onGoStory('ANIME_STORY');
+                  }}
+                  className="w-full text-left rounded-2xl border border-amber-400/45 bg-gradient-to-r from-amber-500/20 via-orange-950/50 to-slate-950 hover:border-amber-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+                      <BookOpen className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-black text-sm sm:text-base text-white">
+                          ANIME STORY MODE
+                        </span>
+                        <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-black text-amber-300">
+                          CANON
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                        Prati priču animea (Duelist Kingdom · Battle City · GX) — igraš prave anime parove (Joey vs Mai, Kaiba vs Pegasus, Jaden vs Yugi) sa njihovim špilovima!
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-amber-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                </button>
+
+                {/* 2. CASUAL / FREE MATCH */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerHaptic('light');
+                    setScreen('CASUAL');
+                  }}
+                  className="w-full text-left rounded-2xl border border-sky-400/45 bg-gradient-to-r from-sky-500/20 via-indigo-950/50 to-slate-950 hover:border-sky-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+                      <Bot className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-black text-sm sm:text-base text-white">
+                        CASUAL / FREE MATCH
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                        Slobodan duel protiv AI-ja — biraš svog lika, custom ili kanonski špil, Skill, protivnika i format (Classic / Speed).
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-sky-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                </button>
+
+                {/* 3. ONLINE MULTIPLAYER (PvP) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerHaptic('medium');
+                    handleClose();
+                    onGoPvp();
+                  }}
+                  className="w-full text-left rounded-2xl border border-emerald-400/45 bg-gradient-to-r from-emerald-500/20 via-teal-950/50 to-slate-950 hover:border-emerald-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+                      <Radio className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-black text-sm sm:text-base text-white">
+                          ONLINE MULTIPLAYER (PvP)
+                        </span>
+                        <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-300">
+                          LIVE
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                        Quick Match ili Privatna soba sa kodom protiv drugara — sa 90s reconnect zaštitom.
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                </button>
+
+                {/* 4. LOCAL 1v1 (CO-OP / HOTSEAT) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerHaptic('light');
+                    setScreen('LOCAL_1V1');
+                  }}
+                  className="w-full text-left rounded-2xl border border-purple-400/45 bg-gradient-to-r from-purple-500/20 via-fuchsia-950/45 to-slate-950 hover:border-purple-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-400 to-fuchsia-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+                      <Users className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-black text-sm sm:text-base text-white">
+                        LOCAL 1v1 (HOTSEAT / CO-OP)
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                        Igrajte udvoje na istom telefonu ili ekranu — oboje birate lika, Skill i špil!
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-purple-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                </button>
+
+                {/* 5. CONQUEST PROGRESSION */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    handleClose();
+                    onGoStory('CONQUEST');
+                  }}
+                  className="w-full text-left rounded-2xl border border-white/15 bg-slate-950/75 hover:border-indigo-400/50 px-4 py-3 flex items-center justify-between gap-3 transition cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <Trophy className="w-5 h-5 text-indigo-400 shrink-0" />
+                    <div>
+                      <div className="font-bold text-xs text-indigo-200">
+                        CONQUEST KAMPANJA (Tvoj Sopstveni Špil)
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        Osvajaj sva poglavlja sa sopstvenim špilom za Gold, Gems i XP!
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                </button>
+              </div>
+            )}
+
+            {/* ========================================
+                SCREEN 2 & 3: CASUAL MATCH OR LOCAL 1v1
+               ======================================== */}
+            {(screen === 'CASUAL' || screen === 'LOCAL_1V1') && (
+              <div className="p-4 space-y-4">
+                {/* Format Selector */}
+                <div className="grid grid-cols-2 gap-2">
+                  {(['CLASSIC_DM', 'SPEED_DUEL'] as FormatId[]).map((id) => {
+                    const cfg = FORMAT_CONFIGS[id];
+                    const active = formatId === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          setFormatId(id);
+                          setP1DeckId('');
+                          setP2DeckId('');
+                        }}
+                        className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                          active
+                            ? 'border-amber-400 bg-amber-400/15'
+                            : 'border-white/10 bg-slate-950/70'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-xs font-black text-white">
+                          <span>{cfg.name}</span>
+                          <span className="font-mono text-amber-300">
+                            {cfg.startingLP}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          {id === 'CLASSIC_DM' ? '5+5 Zona · Main 2' : '3+3 Zona · Brzi duel'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* PLAYER 1 LOADOUT */}
+                <div className="rounded-2xl border border-amber-400/30 bg-slate-950/70 p-3.5 space-y-2.5">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                    <Swords className="w-3.5 h-3.5" />
+                    {screen === 'CASUAL' ? 'Tvoj Duelista & Špil' : 'Igrač 1 (P1)'}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {CHARACTER_LIST.map((ch) => {
+                      const unlocked =
+                        screen === 'LOCAL_1V1' ||
+                        unlockedCharacters.includes(ch.id);
+                      const picked = p1CharId === ch.id;
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          disabled={!unlocked}
+                          onClick={() => {
+                            playSfx('click');
+                            setP1CharId(ch.id);
+                            setP1SkillId(ch.skills[0].id);
+                          }}
+                          className={`relative rounded-xl border p-1 flex flex-col items-center gap-0.5 transition ${
+                            !unlocked
+                              ? 'border-white/5 opacity-35 cursor-not-allowed'
+                              : picked
+                                ? 'border-amber-400 bg-amber-400/15 cursor-pointer'
+                                : 'border-white/10 bg-slate-900/70 cursor-pointer'
+                          }`}
+                        >
+                          <img
+                            src={ch.portraitUrl}
+                            alt={ch.name}
+                            className="w-8 h-8 rounded-full object-cover border"
+                            style={{ borderColor: ch.accentColor }}
+                          />
+                          {!unlocked && (
+                            <Lock className="w-3 h-3 text-slate-300 absolute top-1 right-1" />
+                          )}
+                          <span className="text-[8px] font-bold text-white truncate w-full text-center">
+                            {ch.name.split(' ')[0]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select
+                      value={p1SkillId}
+                      onChange={(e) => setP1SkillId(e.target.value as SkillId)}
+                      className="rounded-xl border border-white/15 bg-slate-900 px-2.5 py-2 text-xs font-bold text-amber-200"
+                    >
+                      {p1Char.skills.map((sk) => {
+                        const locked =
+                          screen === 'CASUAL' && p1Level < sk.unlockLevel;
+                        return (
+                          <option key={sk.id} value={sk.id} disabled={locked}>
+                            ★ {sk.name} {locked ? `(Lv.${sk.unlockLevel})` : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+
+                    <select
+                      value={p1DeckId}
+                      onChange={(e) => setP1DeckId(e.target.value)}
+                      className="rounded-xl border border-white/15 bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-100"
+                    >
+                      <option value="">
+                        Kanonski špil ({p1Char.name.split(' ')[0]})
+                      </option>
+                      {validDecksForFormat.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          ★ {d.name} ({d.mainDeck.length}+{d.extraDeck.length})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* PLAYER 2 / AI OPPONENT LOADOUT */}
+                <div className="rounded-2xl border border-sky-400/30 bg-slate-950/70 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[11px] font-black uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                      <MillenniumEyeIcon className="w-3.5 h-3.5" />
+                      {screen === 'CASUAL' ? 'Protivnik (AI)' : 'Igrač 2 (P2)'}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleRandomOpponent}
+                        className="rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200 flex items-center gap-1 cursor-pointer"
+                      >
+                        <Dices className="w-3 h-3 text-amber-300" />
+                        Random
+                      </button>
+                      {screen === 'CASUAL' && (
+                        <div className="inline-flex rounded-lg bg-slate-900 border border-white/10 p-0.5">
+                          {(['NORMAL', 'PRO'] as AiDifficulty[]).map((d) => (
+                            <button
+                              key={d}
+                              type="button"
+                              onClick={() => setAiDifficulty(d)}
+                              className={`px-2 py-0.5 rounded text-[10px] font-black cursor-pointer ${
+                                aiDifficulty === d
+                                  ? 'bg-sky-400 text-slate-950'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {d}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {CHARACTER_LIST.map((ch) => {
+                      const picked = p2CharId === ch.id;
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          onClick={() => {
+                            playSfx('click');
+                            setP2CharId(ch.id);
+                            setP2SkillId(ch.skills[0].id);
+                          }}
+                          className={`rounded-xl border p-1 flex flex-col items-center gap-0.5 transition cursor-pointer ${
+                            picked
+                              ? 'border-sky-400 bg-sky-400/15'
+                              : 'border-white/10 bg-slate-900/70'
+                          }`}
+                        >
+                          <img
+                            src={ch.portraitUrl}
+                            alt={ch.name}
+                            className="w-8 h-8 rounded-full object-cover border"
+                            style={{ borderColor: ch.accentColor }}
+                          />
+                          <span className="text-[8px] font-bold text-white truncate w-full text-center">
+                            {ch.name.split(' ')[0]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {screen === 'LOCAL_1V1' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <select
+                        value={p2SkillId}
+                        onChange={(e) => setP2SkillId(e.target.value as SkillId)}
+                        className="rounded-xl border border-white/15 bg-slate-900 px-2.5 py-2 text-xs font-bold text-sky-200"
+                      >
+                        {p2Char.skills.map((sk) => (
+                          <option key={sk.id} value={sk.id}>
+                            ★ {sk.name}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={p2DeckId}
+                        onChange={(e) => setP2DeckId(e.target.value)}
+                        className="rounded-xl border border-white/15 bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-100"
+                      >
+                        <option value="">
+                          Kanonski špil ({p2Char.name.split(' ')[0]})
+                        </option>
+                        {validDecksForFormat.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            ★ {d.name} ({d.mainDeck.length}+{d.extraDeck.length})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {/* Launch Match CTA */}
+                <button
+                  type="button"
+                  onClick={() => launchMatch(screen === 'LOCAL_1V1')}
+                  className="w-full rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 hover:brightness-110 active:scale-[0.98] py-3.5 px-5 font-black text-slate-950 text-sm shadow-[0_0_26px_rgba(251,191,36,0.45)] flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-slate-950" />
+                  {screen === 'CASUAL'
+                    ? `DUEL: ${p1Char.name.split(' ')[0]} vs ${p2Char.name.split(' ')[0]}!`
+                    : `POKRENI 1v1: ${p1Char.name.split(' ')[0]} vs ${p2Char.name.split(' ')[0]}!`}
+                </button>
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

@@ -103,6 +103,8 @@ export function DuelBoard() {
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
   const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
+  const board3dEnabled = useSettingsStore((s) => s.board3dEnabled);
+  const setBoard3dEnabled = useSettingsStore((s) => s.setBoard3dEnabled);
 
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
   const [mobileLogOpen, setMobileLogOpen] = useState(false);
@@ -316,6 +318,21 @@ export function DuelBoard() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                playSfx('click');
+                setBoard3dEnabled(!board3dEnabled);
+              }}
+              className={`rounded-lg border px-2 py-1 text-[10px] font-black cursor-pointer transition ${
+                board3dEnabled
+                  ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
+                  : 'border-white/10 bg-white/5 text-slate-400'
+              }`}
+              title="Prebaci 3D / 2D perspektivu table"
+            >
+              {board3dEnabled ? '3D' : '2D'}
+            </button>
+            <button
+              type="button"
               onClick={() => setMobileLogOpen(true)}
               className="lg:hidden rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title="Duel Log"
@@ -411,8 +428,17 @@ export function DuelBoard() {
           </div>
         </section>
 
-        {/* Arena Playmat */}
-        <main className="flex-1 flex flex-col justify-center gap-2 px-2 sm:px-4 py-1 max-w-5xl w-full mx-auto">
+        {/* Arena Playmat (Optional Master Duel 3D Perspective Tilt) */}
+        <div
+          className={`flex-1 flex flex-col justify-center ${
+            board3dEnabled ? 'playmat-3d-wrapper' : ''
+          }`}
+        >
+        <main
+          className={`flex-1 flex flex-col justify-center gap-2 px-2 sm:px-4 py-1 max-w-5xl w-full mx-auto transition-transform duration-300 ${
+            board3dEnabled ? 'playmat-3d-board' : ''
+          }`}
+        >
           {/* OPPONENT SIDE */}
           <div className="rounded-2xl border border-sky-500/20 bg-slate-900/55 p-2 sm:p-3 space-y-1.5 sm:space-y-2 shadow-inner">
             {/* Opponent Spell/Trap + Deck/Extra */}
@@ -885,6 +911,7 @@ export function DuelBoard() {
             </div>
           </div>
         </main>
+        </div>
 
         {/* Floating Card Action Menu */}
         <AnimatePresence>

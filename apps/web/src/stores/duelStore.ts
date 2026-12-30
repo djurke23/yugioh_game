@@ -87,6 +87,7 @@ export interface StartDuelOptions {
   p2SkillId?: SkillId;
   aiDifficulty?: AiDifficulty;
   customDeck?: CustomDeck | null;
+  p2CustomDeck?: CustomDeck | null;
   campaignContext?: CampaignDuelContext | null;
 }
 
@@ -557,6 +558,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         humanSide = 'YUGI',
         aiDifficulty = 'PRO',
         customDeck = null,
+        p2CustomDeck = null,
         campaignContext = null,
       } = opts;
 
@@ -586,9 +588,25 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         ? customDeck.extraDeck
         : p1Char.decks[formatId].extraDeck;
 
+      const p2Main = p2CustomDeck
+        ? p2CustomDeck.mainDeck
+        : p2Char.decks[formatId].mainDeck;
+      const p2Extra = p2CustomDeck
+        ? p2CustomDeck.extraDeck
+        : p2Char.decks[formatId].extraDeck;
+
       const p1Name = customDeck
         ? `${p1Char.name} (${customDeck.name})`
         : p1Char.name;
+
+      const p2Name = p2CustomDeck
+        ? `${p2Char.name} (${p2CustomDeck.name})`
+        : p2Char.name +
+          (mode === 'VS_AI'
+            ? aiDifficulty === 'PRO'
+              ? ' (Pro AI)'
+              : ' (AI)'
+            : '');
 
       const { state, events } = createGame({
         formatId,
@@ -603,15 +621,9 @@ export const useDuelStore = create<DuelStore>((set, get) => {
           skillId: p1SkillId,
         },
         p2: {
-          name:
-            p2Char.name +
-            (mode === 'VS_AI'
-              ? aiDifficulty === 'PRO'
-                ? ' (Pro AI)'
-                : ' (AI)'
-              : ''),
-          mainDeck: p2Char.decks[formatId].mainDeck,
-          extraDeck: p2Char.decks[formatId].extraDeck,
+          name: p2Name,
+          mainDeck: p2Main,
+          extraDeck: p2Extra,
           accentColor: p2Char.accentColor,
           aceCardId: p2Char.aceCardId,
           portraitUrl: p2Char.portraitUrl,

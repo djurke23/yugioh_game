@@ -30,7 +30,11 @@ import { DialogueModal } from './DialogueModal';
 
 type CampaignMode = 'ANIME_STORY' | 'CONQUEST';
 
-export function CampaignView() {
+interface CampaignViewProps {
+  initialMode?: CampaignMode;
+}
+
+export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps) {
   const startDuel = useDuelStore((s) => s.startDuel);
   const customDecks = useDeckStore((s) => s.decks);
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
@@ -38,7 +42,7 @@ export function CampaignView() {
   const clearedStory = useProgressionStore((s) => s.clearedStoryStages);
   const clearedConquest = useProgressionStore((s) => s.clearedConquestStages);
 
-  const [mode, setMode] = useState<CampaignMode>('ANIME_STORY');
+  const [mode, setMode] = useState<CampaignMode>(initialMode);
   const [conquestCharId, setConquestCharId] = useState<CharacterId>('yugi');
   const [conquestSkillId, setConquestSkillId] = useState<SkillId>('destiny_draw');
   const [conquestDeckId, setConquestDeckId] = useState<string>('');
@@ -254,10 +258,12 @@ export function CampaignView() {
               </p>
             </div>
 
-            <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {chapter.stages.map((stage) => {
                 const opp = getCharacter(stage.opponentCharacterId);
                 const canonPlayer = getCharacter(stage.canonPlayerCharacterId);
+                const playerChar =
+                  mode === 'ANIME_STORY' ? canonPlayer : selectedChar;
                 const isCleared =
                   mode === 'ANIME_STORY'
                     ? clearedStory.includes(stage.id)
@@ -266,52 +272,88 @@ export function CampaignView() {
                 return (
                   <div
                     key={stage.id}
-                    className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
+                    className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition relative overflow-hidden ${
                       isCleared
                         ? 'border-emerald-400/35 bg-emerald-950/15'
-                        : 'border-white/10 bg-slate-950/70 hover:border-amber-400/40'
+                        : 'border-white/10 bg-slate-950/75 hover:border-amber-400/45'
                     }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                          {stage.formatId === 'CLASSIC_DM'
-                            ? 'Classic 8000'
-                            : 'Speed 4000'}
+                        <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-black tracking-wide text-amber-300">
+                          {stage.episodeLabel}
                         </span>
-                        {isCleared && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Pobeđeno
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-md bg-slate-900 border border-white/10 px-1.5 py-0.5 text-[9px] font-bold text-slate-300">
+                            {stage.formatId === 'CLASSIC_DM'
+                              ? 'Classic 8000'
+                              : 'Speed 4000'}
                           </span>
-                        )}
+                          {isCleared && (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                          )}
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={opp.portraitUrl}
-                          alt={opp.name}
-                          className="w-14 h-14 rounded-2xl object-cover border-2 shrink-0"
-                          style={{ borderColor: opp.accentColor }}
-                        />
-                        <div className="min-w-0">
-                          <div className="font-black text-sm text-white leading-tight">
-                            {stage.title}
+                      {/* Face-to-Face Anime Matchup Visual */}
+                      <div
+                        className="rounded-xl border border-white/10 p-2.5 flex items-center justify-between gap-2"
+                        style={{
+                          background: `linear-gradient(90deg, ${playerChar.accentColor}28 0%, rgba(15,23,42,0.85) 50%, ${opp.accentColor}28 100%)`,
+                        }}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <img
+                            src={playerChar.portraitUrl}
+                            alt={playerChar.name}
+                            className="w-11 h-11 rounded-xl object-cover border-2 shrink-0"
+                            style={{ borderColor: playerChar.accentColor }}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[9px] uppercase font-black text-emerald-300">
+                              Ti igraš
+                            </div>
+                            <div className="text-xs font-black text-white truncate">
+                              {playerChar.name.split(' ')[0]}
+                            </div>
                           </div>
-                          <div className="text-xs text-slate-300 mt-0.5">
-                            {mode === 'ANIME_STORY'
-                              ? `${canonPlayer.name.split(' ')[0]} vs ${opp.name}`
-                              : `Ti vs ${opp.name}`}
-                          </div>
-                          <div className="text-[10px] text-amber-300/80 mt-0.5">
-                            Skill protivnika:{' '}
-                            {opp.skills.find((s) => s.id === stage.opponentSkillId)?.name}
+                        </div>
+
+                        <span className="text-xs font-black italic text-amber-400 px-1 shrink-0">
+                          VS
+                        </span>
+
+                        <div className="flex items-center gap-2 min-w-0 flex-row-reverse text-right">
+                          <img
+                            src={opp.portraitUrl}
+                            alt={opp.name}
+                            className="w-11 h-11 rounded-xl object-cover border-2 shrink-0"
+                            style={{ borderColor: opp.accentColor }}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[9px] uppercase font-black text-rose-300">
+                              Rival
+                            </div>
+                            <div className="text-xs font-black text-white truncate">
+                              {opp.name.split(' ')[0]}
+                            </div>
                           </div>
                         </div>
                       </div>
 
+                      <div>
+                        <div className="font-black text-sm text-white leading-tight">
+                          {stage.title}
+                        </div>
+                        <div className="text-[11px] text-slate-300 mt-0.5">
+                          {mode === 'ANIME_STORY'
+                            ? `Kanonski špilovi · ${canonPlayer.name.split(' ')[0]} (${canonPlayer.skills.find((s) => s.id === stage.canonPlayerSkillId)?.name})`
+                            : `Tvoj špil protiv ${opp.name} (${opp.skills.find((s) => s.id === stage.opponentSkillId)?.name})`}
+                        </div>
+                      </div>
+
                       {/* Rewards */}
-                      <div className="flex flex-wrap gap-1.5 text-[10px] font-bold pt-1">
+                      <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
                         <span className="inline-flex items-center gap-1 rounded bg-amber-400/15 px-2 py-0.5 text-amber-300">
                           <Coins className="w-3 h-3" />+{stage.rewards.gold}
                         </span>
@@ -333,7 +375,7 @@ export function CampaignView() {
                     <button
                       type="button"
                       onClick={() => handleStageClick(stage)}
-                      className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-110 py-2.5 text-xs font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-110 active:scale-[0.98] py-2.5 text-xs font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer shadow"
                     >
                       <Play className="w-3.5 h-3.5 fill-slate-950" />
                       {mode === 'ANIME_STORY' ? 'Pokreni Epizodu' : 'Započni Duel'}

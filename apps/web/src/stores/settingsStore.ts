@@ -36,6 +36,7 @@ interface SettingsState {
   cardSleeve: CardSleeveId;
   chainPromptMode: ChainPromptMode;
   confirmEndPhase: boolean;
+  board3dEnabled: boolean;
 
   completeOnboarding: (character?: PreferredCharacter | 'YUGI' | 'KAIBA') => void;
   resetOnboarding: () => void;
@@ -52,6 +53,7 @@ interface SettingsState {
   setCardSleeve: (sleeve: CardSleeveId) => void;
   setChainPromptMode: (mode: ChainPromptMode) => void;
   setConfirmEndPhase: (confirm: boolean) => void;
+  setBoard3dEnabled: (enabled: boolean) => void;
 }
 
 const STORAGE_KEY = 'yugioh_dm_settings_v1';
@@ -72,6 +74,7 @@ type PersistedFields = Pick<
   | 'cardSleeve'
   | 'chainPromptMode'
   | 'confirmEndPhase'
+  | 'board3dEnabled'
 >;
 
 const DEFAULTS: PersistedFields = {
@@ -89,6 +92,7 @@ const DEFAULTS: PersistedFields = {
   cardSleeve: 'millennium',
   chainPromptMode: 'AUTO',
   confirmEndPhase: true,
+  board3dEnabled: true,
 };
 
 function loadInitial(): PersistedFields {
@@ -132,6 +136,7 @@ function persistFrom(s: SettingsState): void {
     cardSleeve: s.cardSleeve,
     chainPromptMode: s.chainPromptMode,
     confirmEndPhase: s.confirmEndPhase,
+    board3dEnabled: s.board3dEnabled,
   });
 }
 
@@ -201,6 +206,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setConfirmEndPhase: (confirmEndPhase) => {
     set({ confirmEndPhase });
+    persistFrom(get());
+  },
+  setBoard3dEnabled: (board3dEnabled) => {
+    set({ board3dEnabled });
     persistFrom(get());
   },
 }));

@@ -10,6 +10,7 @@ export interface CampaignStage {
   id: string;
   chapterId: 'duelist_kingdom' | 'battle_city' | 'gx_academy';
   order: number;
+  episodeLabel: string;
   title: string;
   subtitle: string;
   formatId: FormatId;
@@ -43,15 +44,16 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
     title: 'Poglavlje 1: Duelist Kingdom',
     era: 'DM',
     description:
-      'Ostrvo Maximilliona Pegasusa — osvoji zvezdane čipove, savladaj rivale i uđi u Dvorac Iluzija.',
+      'Ostrvo Maximilliona Pegasusa — prati priču prve sezone kroz ključne anime duele sa pravim likovima i njihovim kanonskim špilovima!',
     accentColor: '#f59e0b',
     stages: [
       {
         id: 'dk_1_joey',
         chapterId: 'duelist_kingdom',
         order: 1,
-        title: 'Prijateljski obračun',
-        subtitle: 'Yugi vs Joey Wheeler',
+        episodeLabel: 'EP 01 · Domino & Brod',
+        title: 'Zagrevanje prijatelja',
+        subtitle: 'Yugi Muto vs Joey Wheeler',
         formatId: 'SPEED_DUEL',
         aiDifficulty: 'NORMAL',
         canonPlayerCharacterId: 'yugi',
@@ -61,7 +63,7 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         preDuelDialogue: [
           {
             speakerId: 'joey',
-            text: 'Hej Yugi! Pre nego što krenemo u lov na zvezdane čipove, hajde da zagrejemo špilove jednim pravim duelom!',
+            text: 'Hej Yugi! Pre nego što stignemo na Pegasusovo ostrvo, hajde da testiramo špilove jednim pravim duelom!',
           },
           {
             speakerId: 'yugi',
@@ -89,8 +91,9 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         id: 'dk_2_mai',
         chapterId: 'duelist_kingdom',
         order: 2,
-        title: 'Olujna kraljica',
-        subtitle: 'Joey vs Mai Valentine',
+        episodeLabel: 'EP 02 · Polufinale Ostrva',
+        title: 'Kraljica Harpie Lady',
+        subtitle: 'Joey Wheeler vs Mai Valentine',
         formatId: 'SPEED_DUEL',
         aiDifficulty: 'NORMAL',
         canonPlayerCharacterId: 'joey',
@@ -104,17 +107,17 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           },
           {
             speakerId: 'joey',
-            text: 'Nemoj da me potcenjuješ, Mai! Imam par kečeva u rukavu — vreme je za duel!',
+            text: 'Nemoj da me potcenjuješ, Mai! Red-Eyes i moja sreća će te iznenaditi — vreme je za duel!',
           },
         ],
         postDuelDialogue: [
           {
             speakerId: 'mai',
-            text: 'Moram priznati... imaš više sreće i hrabrosti nego što sam očekivala.',
+            text: 'Moram priznati... imaš više srca i hrabrosti nego što sam očekivala, Joey.',
           },
           {
             speakerId: 'joey',
-            text: 'Nije to samo sreća, to je srce pravog duelistu!',
+            text: 'Nije to samo sreća — to je duh pravog duelistu! Idem u finale!',
           },
         ],
         rewards: {
@@ -125,11 +128,51 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         },
       },
       {
-        id: 'dk_3_pegasus',
+        id: 'dk_2b_kaiba_pegasus',
         chapterId: 'duelist_kingdom',
         order: 3,
-        title: 'Finale Dvorca Iluzija',
-        subtitle: 'Yugi vs Maximillion Pegasus',
+        episodeLabel: 'EP 03 · Dvorac Iluzija',
+        title: 'Bitka za Mokubu',
+        subtitle: 'Seto Kaiba vs Maximillion Pegasus',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'kaiba',
+        canonPlayerSkillId: 'peak_performance',
+        opponentCharacterId: 'pegasus',
+        opponentSkillId: 'creator',
+        preDuelDialogue: [
+          {
+            speakerId: 'kaiba',
+            text: 'Pegasuse! Oslobodi mog brata Mokubu odmah! Moja tri Blue-Eyes White Dragona razneće tvoj smešni dvorac!',
+          },
+          {
+            speakerId: 'pegasus',
+            text: 'Oh, Kaiba-boy, toliko besa... Hajde da vidimo kako tvoji zmajevi izlaze na kraj sa mojim Millennium Okom!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'kaiba',
+            text: 'Hmph! Pokazao sam ti da nijedan trik ne može zaustaviti sirovu snagu Blue-Eyes-a!',
+          },
+          {
+            speakerId: 'pegasus',
+            text: 'Impresivno, Kaiba-boy... ali prava Igra Senki tek čeka Yugija!',
+          },
+        ],
+        rewards: {
+          gold: 600,
+          gems: 75,
+          xp: 200,
+        },
+      },
+      {
+        id: 'dk_3_pegasus',
+        chapterId: 'duelist_kingdom',
+        order: 4,
+        episodeLabel: 'EP 04 · Finale Sezone 1',
+        title: 'Shadow Game: Kralj Igara',
+        subtitle: 'Yugi Muto vs Maximillion Pegasus',
         formatId: 'CLASSIC_DM',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'yugi',
@@ -157,9 +200,9 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           },
         ],
         rewards: {
-          gold: 700,
-          gems: 90,
-          xp: 240,
+          gold: 750,
+          gems: 95,
+          xp: 250,
           unlockCharacterId: 'pegasus',
         },
       },
@@ -171,15 +214,94 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
     title: 'Poglavlje 2: Battle City',
     era: 'DM',
     description:
-      'Turnir Seta Kaibe na ulicama Domino City-ja — sudar titana i konačni obračun protiv Marika i Igre Senki.',
+      'Turnir Seta Kaibe na ulicama Domino City-ja i vrh Battle City tornja — egipatski bogovi, rivalstva i konačni obračun sa Marikom!',
     accentColor: '#0ea5e9',
     stages: [
       {
+        id: 'bc_0_mai_marik',
+        chapterId: 'battle_city',
+        order: 5,
+        episodeLabel: 'EP 05 · Četvrtfinale Cepelina',
+        title: 'Krila protiv Tame',
+        subtitle: 'Mai Valentine vs Yami Marik',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'mai',
+        canonPlayerSkillId: 'harpies_hunting_ground',
+        opponentCharacterId: 'marik',
+        opponentSkillId: 'shadow_game',
+        preDuelDialogue: [
+          {
+            speakerId: 'mai',
+            text: 'Ne bojim se tvojih mračnih trikova, Marik! Moje Harpie ratnice će te srušiti sa ovog cepelina!',
+          },
+          {
+            speakerId: 'marik',
+            text: 'Hehehe... Hrabre reči, Mai Valentine. Hajde da vidimo koliko ćeš izdržati u Igri Senki!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'mai',
+            text: 'Uspela sam! Moja taktika je probila tvoju tamu, Marik!',
+          },
+          {
+            speakerId: 'marik',
+            text: 'Grr... Nemoguće! Moć Ra će uskoro spržiti sve pred sobom!',
+          },
+        ],
+        rewards: {
+          gold: 600,
+          gems: 75,
+          xp: 210,
+        },
+      },
+      {
+        id: 'bc_1b_joey_marik',
+        chapterId: 'battle_city',
+        order: 6,
+        episodeLabel: 'EP 06 · Polufinale Tornja',
+        title: 'Nesalomivi duh duelistu',
+        subtitle: 'Joey Wheeler vs Yami Marik',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'joey',
+        canonPlayerSkillId: 'field_of_warriors',
+        opponentCharacterId: 'marik',
+        opponentSkillId: 'shadow_game',
+        preDuelDialogue: [
+          {
+            speakerId: 'joey',
+            text: 'Ovaj duel je za Mai i za sve koje si povredio, Marik! Neću pasti makar me spržio tvoj Bog!',
+          },
+          {
+            speakerId: 'marik',
+            text: 'Amaterski duelistu! Suočićeš se sa pravim bolom Igre Senki!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'joey',
+            text: 'Jesi video to, Yugi?! Izdržao sam do kraja i oborio Marika!',
+          },
+          {
+            speakerId: 'marik',
+            text: 'Prokletstvo... kako običan smrtnik može da preživi moj napad?!',
+          },
+        ],
+        rewards: {
+          gold: 720,
+          gems: 90,
+          xp: 250,
+        },
+      },
+      {
         id: 'bc_1_kaiba',
         chapterId: 'battle_city',
-        order: 4,
-        title: 'Sudar Titana',
-        subtitle: 'Yugi vs Seto Kaiba',
+        order: 7,
+        episodeLabel: 'EP 07 · Polufinale Bogova',
+        title: 'Sudar Titana: Yugi vs Kaiba',
+        subtitle: 'Yugi Muto vs Seto Kaiba',
         formatId: 'CLASSIC_DM',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'yugi',
@@ -207,17 +329,18 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           },
         ],
         rewards: {
-          gold: 650,
-          gems: 80,
-          xp: 220,
+          gold: 750,
+          gems: 95,
+          xp: 260,
         },
       },
       {
         id: 'bc_2_marik_kaiba',
         chapterId: 'battle_city',
-        order: 5,
-        title: 'Senka nad Dominom',
-        subtitle: 'Kaiba vs Marik Ishtar',
+        order: 8,
+        episodeLabel: 'EP 08 · Borba ponosa',
+        title: 'Kaiba protiv Tame',
+        subtitle: 'Seto Kaiba vs Yami Marik',
         formatId: 'SPEED_DUEL',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'kaiba',
@@ -241,21 +364,22 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           },
           {
             speakerId: 'marik',
-            text: 'Hehehe... Ovo je bio samo uvod za pravi pakao!',
+            text: 'Hehehe... Ovo je bio samo uvod za finale!',
           },
         ],
         rewards: {
-          gold: 750,
-          gems: 95,
-          xp: 260,
+          gold: 800,
+          gems: 100,
+          xp: 280,
         },
       },
       {
         id: 'bc_3_marik_final',
         chapterId: 'battle_city',
-        order: 6,
+        order: 9,
+        episodeLabel: 'EP 09 · Veliko Finale',
         title: 'Finale Battle City-ja',
-        subtitle: 'Yugi vs Marik Ishtar',
+        subtitle: 'Yugi Muto vs Yami Marik',
         formatId: 'CLASSIC_DM',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'yugi',
@@ -297,45 +421,85 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
     title: 'Poglavlje 3: Yu-Gi-Oh! GX — Duel Academy',
     era: 'GX',
     description:
-      'Nova era počinje! Elemental HERO fuzije i Skyscraper strategija na Duel Akademiji protiv Jadena Yukija.',
+      'Nova generacija na ostrvu Duel Akademije! Igraj kao Jaden Yuki sa Elemental HERO fuzijama protiv legendi!',
     accentColor: '#ef4444',
     stages: [
       {
         id: 'gx_1_jaden',
         chapterId: 'gx_academy',
-        order: 7,
+        order: 10,
+        episodeLabel: 'GX 01 · Slifer Red Izazov',
         title: 'Get Your Game On!',
-        subtitle: 'Yugi vs Jaden Yuki (GX Crossover)',
+        subtitle: 'Jaden Yuki vs Seto Kaiba',
         formatId: 'SPEED_DUEL',
         aiDifficulty: 'PRO',
-        canonPlayerCharacterId: 'yugi',
-        canonPlayerSkillId: 'destiny_draw',
-        opponentCharacterId: 'jaden',
-        opponentSkillId: 'hero_skyscraper',
+        canonPlayerCharacterId: 'jaden',
+        canonPlayerSkillId: 'hero_skyscraper',
+        opponentCharacterId: 'kaiba',
+        opponentSkillId: 'peak_performance',
         preDuelDialogue: [
           {
             speakerId: 'jaden',
-            text: 'Hej, ti si Kralj Igara — Yugi Muto! Moji Elemental HERO-i jedva čekaju ovaj duel! Get your game on!',
+            text: 'Čoveče, ovo je osnivač Duel Akademije — Seto Kaiba! Pokazaću ti šta Slifer Red i moji Elemental HERO-i umeju! Get your game on!',
           },
           {
-            speakerId: 'yugi',
-            text: 'Osećam snažnu vezu između tebe i tvog špila, Jaden! Pokaži mi moć nove generacije!',
+            speakerId: 'kaiba',
+            text: 'Slifer Red student izaziva mene? Pokaži mi da li zaslužuješ da nosiš moj Duel Disk!',
           },
         ],
         postDuelDialogue: [
           {
-            speakerId: 'jaden',
-            text: 'Vau, to je bio najluđi duel mog života! Jedva čekam revanš!',
+            speakerId: 'kaiba',
+            text: 'Hmph... Nije loše za Slifer Red-a. Možda u toj akademiji ipak ima potencijala.',
           },
           {
-            speakerId: 'yugi',
-            text: 'Budućnost Duel Monsters-a je u sigurnim rukama, Jaden!',
+            speakerId: 'jaden',
+            text: 'To je bio strašan duel! Jedva čekam sledeći izazov!',
           },
         ],
         rewards: {
-          gold: 900,
-          gems: 120,
-          xp: 320,
+          gold: 850,
+          gems: 110,
+          xp: 300,
+        },
+      },
+      {
+        id: 'gx_2_graduation',
+        chapterId: 'gx_academy',
+        order: 11,
+        episodeLabel: 'GX 02 · Graduation Duel',
+        title: 'Legenda protiv Nove Generacije',
+        subtitle: 'Jaden Yuki vs Yugi Muto',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'jaden',
+        canonPlayerSkillId: 'hero_skyscraper',
+        opponentCharacterId: 'yugi',
+        opponentSkillId: 'destiny_draw',
+        preDuelDialogue: [
+          {
+            speakerId: 'jaden',
+            text: 'Kralj Igara — Yugi Muto! Od prvog dana sam sanjao o ovom duelu. Idemo svim snagama — Elemental HERO-i, napred!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Osećam tvoju strast prema kartama, Jaden! Prihvati ovaj izazov i pokaži mi budućnost Duel Monsters-a!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'yugi',
+            text: 'Fantastično, Jaden! Budućnost igre je u pravim rukama!',
+          },
+          {
+            speakerId: 'jaden',
+            text: 'Hvala ti, Yugi! Ovo je bio najbolji duel mog života!',
+          },
+        ],
+        rewards: {
+          gold: 1300,
+          gems: 165,
+          xp: 450,
         },
       },
     ],
@@ -346,6 +510,6 @@ export const ALL_CAMPAIGN_STAGES: CampaignStage[] = CAMPAIGN_CHAPTERS.flatMap(
   (c) => c.stages,
 );
 
-export function getCampaignStage(id: string): CampaignStage | undefined {
-  return ALL_CAMPAIGN_STAGES.find((s) => s.id === id);
+export function getCampaignStage(stageId: string): CampaignStage | undefined {
+  return ALL_CAMPAIGN_STAGES.find((s) => s.id === stageId);
 }
