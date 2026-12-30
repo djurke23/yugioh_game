@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import {
   getCardActions,
   getCardsInZone,
@@ -13,16 +14,24 @@ import {
   ArrowRight,
   Crown,
   Eye,
+  Hand,
   Home,
   Layers,
   Link2,
   RotateCcw,
+  ScrollText,
   Shield,
   Sparkles,
   Swords,
+  Volume2,
+  VolumeX,
+  X,
 } from 'lucide-react';
-import { useDuelStore } from '../stores/duelStore';
+import { useDuelStore, type FloatingLpDelta } from '../stores/duelStore';
+import { useSettingsStore } from '../stores/settingsStore';
+import { playSfx } from '../utils/soundFx';
 import { CardInspector } from './CardInspector';
+import { DuelFxOverlay } from './DuelFxOverlay';
 import { PromptModal } from './PromptModal';
 import { YugiohCard } from './YugiohCard';
 import { ZoneModal } from './ZoneModal';
@@ -44,7 +53,9 @@ export function DuelBoard() {
   const perspective = useDuelStore((s) => s.perspective);
   const selectedCardId = useDuelStore((s) => s.selectedCardId);
   const attackingCardId = useDuelStore((s) => s.attackingCardId);
-  const activeBanner = useDuelStore((s) => s.activeBanner);
+  const floatingDeltas = useDuelStore((s) => s.floatingDeltas);
+  const screenShakeSeq = useDuelStore((s) => s.screenShakeSeq);
+  const logs = useDuelStore((s) => s.logs);
   const lastError = useDuelStore((s) => s.lastError);
   const aiThinking = useDuelStore((s) => s.aiThinking);
 
@@ -55,6 +66,15 @@ export function DuelBoard() {
   const openZoneViewer = useDuelStore((s) => s.openZoneViewer);
   const startDuel = useDuelStore((s) => s.startDuel);
   const exitToMenu = useDuelStore((s) => s.exitToMenu);
+
+  const dragToPlayEnabled = useSettingsStore((s) => s.dragToPlayEnabled);
+  const showHints = useSettingsStore((s) => s.showHints);
+  const sfxEnabled = useSettingsStore((s) => s.sfxEnabled);
+  const setSfxEnabled = useSettingsStore((s) => s.setSfxEnabled);
+
+  const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
+  const [mobileLogOpen, setMobileLogOpen] = useState(false);
+  const viewerBoardRef = useRef<HTMLDivElement | null>(null);
 
   if (!gameState) return null;
 
@@ -92,6 +112,9 @@ export function DuelBoard() {
       ? getCardActions(gameState, viewerId, selectedInstance.instanceId)
       : null;
 
+  const draggingCard = draggingCardId ? gameState.cards[draggingCardId] : null;
+  const draggingDef = draggingCard ? getCardDefinition(draggingCard.cardId) : null;
+
   const canEnterBattle =
     isViewerTurn &&
     gameState.phase === 'MAIN1' &&
@@ -114,7 +137,6 @@ export function DuelBoard() {
     const projCard = projected.cards[instanceId];
     if (!projCard) return;
 
-    // If attacking and clicked opponent monster -> declare attack!
     if (attackingCardId && ownerSide === 'OPP') {
       performAction({
         type: 'DECLARE_ATTACK',
@@ -134,16 +156,80 @@ export function DuelBoard() {
     }
   };
 
+  const handleHandCardDragEnd = (cardInstanceId: string, info: PanInfo) => {
+    setDraggingCardId(null);
+    if (!isViewerTurn) return;
+
+    // Detect if card was dragged up onto the board area
+    const boardRect = viewerBoardRef.current?.getBoundingClientRect();
+    const droppedOnBoard =
+      info.offset.y < -70 ||
+      (boardRect &&
+        info.point.y >= boardRect.top - 40 &&
+        info.point.y <= boardRect.bottom + 20);
+
+    if (!droppedOnBoard) return;
+
+    const card = gameState.cards[cardInstanceId];
+    if (!card) return;
+    const def = getCardDefinition(card.cardId);
+    const acts = getCardActions(gameState, viewerId, cardInstanceId);
+
+    if (def.cardType === 'MONSTER') {
+      if (acts.canNormalSummon) {
+        performAction({
+          type: 'NORMAL_SUMMON',
+          playerId: viewerId,
+          cardInstanceId,
+          position: 'ATK',
+          faceUp: true,
+        });
+      }
+    } else if (def.cardType === 'SPELL') {
+      if (acts.canActivate) {
+        performAction({
+          type: 'ACTIVATE_CARD',
+          playerId: viewerId,
+          cardInstanceId,
+        });
+      } else if (acts.canSetSpellTrap) {
+        performAction({
+          type: 'SET_SPELL_TRAP',
+          playerId: viewerId,
+          cardInstanceId,
+        });
+      }
+    } else if (def.cardType === 'TRAP' && acts.canSetSpellTrap) {
+      performAction({
+        type: 'SET_SPELL_TRAP',
+        playerId: viewerId,
+        cardInstanceId,
+      });
+    }
+  };
+
   return (
-    <div className="min-h-dvh flex flex-col lg:flex-row bg-slate-950 text-slate-100">
-      {/* Main Duel Arena Column */}
-      <div className="flex-1 min-w-0 flex flex-col duel-mat-grid relative">
+    <div className="min-h-dvh flex flex-col lg:flex-row bg-slate-950 text-slate-100 overflow-hidden">
+      {/* Main Duel Arena Column (with Screen Shake on heavy impact!) */}
+      <motion.div
+        key={`shake_${screenShakeSeq}`}
+        animate={
+          screenShakeSeq > 0
+            ? { x: [0, -7, 7, -5, 5, -2, 0], y: [0, 3, -3, 2, -2, 0] }
+            : undefined
+        }
+        transition={{ duration: 0.36 }}
+        className="flex-1 min-w-0 flex flex-col duel-mat-grid relative"
+      >
         {/* Top HUD Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-amber-500/20 bg-slate-950/90 backdrop-blur-md">
-          <div className="flex items-center gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-amber-500/20 bg-slate-950/92 backdrop-blur-md">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={exitToMenu}
+              onClick={() => {
+                playSfx('click');
+                exitToMenu();
+              }}
               className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title="Nazad u meni"
             >
@@ -151,23 +237,43 @@ export function DuelBoard() {
             </button>
             <button
               type="button"
-              onClick={() => startDuel({ formatId, mode, humanSide })}
+              onClick={() => {
+                playSfx('click');
+                startDuel({ formatId, mode, humanSide });
+              }}
               className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title="Restartuj duel"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
-            <span className="rounded-md bg-amber-400/15 border border-amber-400/30 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-              {gameState.format.id === 'CLASSIC_DM' ? 'Classic 5+5' : 'Speed Duel 3+3'}
-            </span>
-            <span className="hidden sm:inline-block rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-[11px] text-slate-300">
-              {mode === 'VS_AI' ? 'vs AI' : 'Hotseat 1v1'}
+            <button
+              type="button"
+              onClick={() => setSfxEnabled(!sfxEnabled)}
+              className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
+              title={sfxEnabled ? 'Isključi zvuk' : 'Uključi zvuk'}
+            >
+              {sfxEnabled ? (
+                <Volume2 className="w-4 h-4 text-amber-300" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-slate-500" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileLogOpen(true)}
+              className="lg:hidden rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
+              title="Duel Log"
+            >
+              <ScrollText className="w-4 h-4" />
+            </button>
+            <span className="hidden sm:inline-block rounded-md bg-amber-400/15 border border-amber-400/30 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+              {gameState.format.id === 'CLASSIC_DM' ? 'Classic 5+5' : 'Speed 3+3'}
             </span>
           </div>
 
           {/* Turn & Phase Indicator */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-mono font-bold text-amber-300 mr-1">
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-mono font-black text-amber-300 mr-1">
               T{gameState.turnNumber}
             </span>
             {phasesToDisplay.map((ph) => {
@@ -188,12 +294,11 @@ export function DuelBoard() {
           </div>
 
           {/* Active Player Status */}
-          <div className="text-xs font-semibold flex items-center gap-2">
+          <div className="text-[11px] font-semibold">
             {aiThinking ? (
               <span className="text-sky-300 animate-pulse">AI razmišlja...</span>
             ) : (
               <span className="text-slate-300">
-                Potez:{' '}
                 <strong className="text-white">
                   {gameState.players[gameState.activePlayerId].name}
                 </strong>
@@ -203,23 +308,24 @@ export function DuelBoard() {
         </header>
 
         {/* Opponent Life Bar & Hand */}
-        <section className="px-3 pt-2 pb-1 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-3 max-w-4xl w-full mx-auto">
+        <section className="px-3 pt-2 pb-1">
+          <div className="flex items-center justify-between gap-2.5 max-w-4xl w-full mx-auto">
             <PlayerLpBar
               name={opp.name}
               lp={opp.lp}
               maxLp={gameState.format.startingLP}
               accent={opp.accentColor}
               isTurn={gameState.activePlayerId === oppId}
+              deltas={floatingDeltas.filter((d) => d.playerId === oppId)}
             />
-            <div className="flex items-center gap-1 overflow-x-auto max-w-[48%] py-0.5">
+            <div className="flex items-center gap-0.5 sm:gap-1 overflow-x-auto max-w-[44%] py-0.5">
               {oppHand.map((c) => (
                 <div
                   key={c.instanceId}
-                  className="w-7 h-10 sm:w-9 sm:h-12 rounded-[4px] card-back-pattern border border-amber-600/60 shrink-0 shadow"
+                  className="w-6 h-9 sm:w-8 sm:h-11 rounded-[4px] card-back-pattern border border-amber-600/60 shrink-0 shadow"
                 />
               ))}
-              <span className="text-[11px] font-mono text-slate-400 ml-1 shrink-0">
+              <span className="text-[10px] font-mono text-slate-400 ml-1 shrink-0">
                 ({oppHand.length})
               </span>
             </div>
@@ -228,17 +334,17 @@ export function DuelBoard() {
 
         {/* Arena Playmat */}
         <main className="flex-1 flex flex-col justify-center gap-2 px-2 sm:px-4 py-1 max-w-5xl w-full mx-auto">
-          {/* OPPONENT SIDE (Spell/Trap Row on top, Monster Row below) */}
-          <div className="rounded-2xl border border-sky-500/20 bg-slate-900/50 p-2 sm:p-3 space-y-2">
+          {/* OPPONENT SIDE */}
+          <div className="rounded-2xl border border-sky-500/20 bg-slate-900/55 p-2 sm:p-3 space-y-1.5 sm:space-y-2 shadow-inner">
             {/* Opponent Spell/Trap + Deck/Extra */}
-            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center justify-between gap-1 sm:gap-2">
               <ZonePile
                 label="EXTRA"
                 count={getCardsInZone(gameState, oppId, 'EXTRA').length}
                 onClick={() => openZoneViewer({ playerId: oppId, zone: 'EXTRA' })}
               />
               <div
-                className="flex-1 grid gap-1.5 sm:gap-2 justify-items-center"
+                className="flex-1 grid gap-1 sm:gap-2 justify-items-center"
                 style={{ gridTemplateColumns: `repeat(${slotCount}, minmax(0, 1fr))` }}
               >
                 {slots.map((slot) => {
@@ -246,13 +352,20 @@ export function DuelBoard() {
                   return (
                     <ZoneSlot key={slot} label="S/T">
                       {card && (
-                        <YugiohCard
-                          cardId={card.cardId}
-                          faceDown={card.hidden || !card.faceUp}
-                          size="sm"
-                          onHover={() => card.cardId && inspectCard(card.cardId)}
-                          onClick={() => card.cardId && inspectCard(card.cardId)}
-                        />
+                        <motion.div
+                          key={card.instanceId}
+                          initial={{ scale: 1.35, y: -16, opacity: 0 }}
+                          animate={{ scale: 1, y: 0, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                        >
+                          <YugiohCard
+                            cardId={card.cardId}
+                            faceDown={card.hidden || !card.faceUp}
+                            size="sm"
+                            onHover={() => card.cardId && inspectCard(card.cardId)}
+                            onClick={() => card.cardId && inspectCard(card.cardId)}
+                          />
+                        </motion.div>
                       )}
                     </ZoneSlot>
                   );
@@ -266,7 +379,7 @@ export function DuelBoard() {
             </div>
 
             {/* Opponent Monster Row + GY + Field */}
-            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center justify-between gap-1 sm:gap-2">
               <ZonePile
                 label="GY"
                 count={gameState.gyOrder[oppId].length}
@@ -281,7 +394,7 @@ export function DuelBoard() {
               />
 
               <div
-                className="flex-1 grid gap-1.5 sm:gap-2 justify-items-center"
+                className="flex-1 grid gap-1 sm:gap-2 justify-items-center"
                 style={{ gridTemplateColumns: `repeat(${slotCount}, minmax(0, 1fr))` }}
               >
                 {slots.map((slot) => {
@@ -289,20 +402,27 @@ export function DuelBoard() {
                   return (
                     <ZoneSlot key={slot} label="MON">
                       {card && (
-                        <YugiohCard
-                          cardId={card.cardId}
-                          faceDown={card.hidden || !card.faceUp}
-                          position={card.position}
-                          stats={
-                            card.faceUp
-                              ? getEffectiveStats(gameState, card.instanceId)
-                              : undefined
-                          }
-                          size="sm"
-                          highlighted={attackingCardId ? 'attack-target' : 'none'}
-                          onHover={() => card.cardId && inspectCard(card.cardId)}
-                          onClick={() => handleMonsterClick(card.instanceId, 'OPP')}
-                        />
+                        <motion.div
+                          key={card.instanceId}
+                          initial={{ scale: 1.4, y: -20, opacity: 0 }}
+                          animate={{ scale: 1, y: 0, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+                        >
+                          <YugiohCard
+                            cardId={card.cardId}
+                            faceDown={card.hidden || !card.faceUp}
+                            position={card.position}
+                            stats={
+                              card.faceUp
+                                ? getEffectiveStats(gameState, card.instanceId)
+                                : undefined
+                            }
+                            size="sm"
+                            highlighted={attackingCardId ? 'attack-target' : 'none'}
+                            onHover={() => card.cardId && inspectCard(card.cardId)}
+                            onClick={() => handleMonsterClick(card.instanceId, 'OPP')}
+                          />
+                        </motion.div>
                       )}
                     </ZoneSlot>
                   );
@@ -323,14 +443,14 @@ export function DuelBoard() {
             </div>
           </div>
 
-          {/* CENTER ACTION / PHASE / DIRECT ATTACK STRIP */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-amber-400/25 bg-slate-900/90">
+          {/* CENTER PHASE & BATTLE ACTION STRIP */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-amber-400/30 bg-slate-900/92 shadow-lg">
             <div className="flex items-center gap-2 text-xs">
               {attackingCardId ? (
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-rose-300 font-bold flex items-center gap-1">
                     <Swords className="w-4 h-4" />
-                    Izaberi metu napada
+                    Izaberi metu
                   </span>
                   {oppMonsters.length === 0 && (
                     <button
@@ -343,7 +463,7 @@ export function DuelBoard() {
                           targetId: null,
                         })
                       }
-                      className="rounded-lg bg-rose-500 hover:bg-rose-400 px-3 py-1 text-xs font-black text-white shadow-[0_0_16px_rgba(244,63,94,0.6)] cursor-pointer"
+                      className="rounded-lg bg-rose-500 hover:bg-rose-400 px-3 py-1 text-xs font-black text-white shadow-[0_0_16px_rgba(244,63,94,0.65)] cursor-pointer animate-pulse"
                     >
                       DIREKTAN NAPAD!
                     </button>
@@ -361,59 +481,69 @@ export function DuelBoard() {
                   <Link2 className="w-4 h-4" />
                   Chain aktivan ({gameState.chain.length} linkova)
                 </span>
-              ) : (
-                <span className="text-slate-400">
-                  {isViewerTurn
-                    ? 'Izaberi kartu u ruci ili na tabli za akciju.'
-                    : `Čeka se potez igrača ${gameState.players[gameState.activePlayerId].name}...`}
+              ) : draggingDef ? (
+                <span className="flex items-center gap-1.5 text-emerald-300 font-bold">
+                  <Hand className="w-4 h-4" />
+                  Spusti kartu na svoju tablu ({draggingDef.cardType === 'MONSTER' ? 'Summon' : draggingDef.cardType === 'TRAP' ? 'Set' : 'Aktiviraj'})
                 </span>
-              )}
+              ) : showHints ? (
+                <span className="text-slate-400 text-[11px]">
+                  {isViewerTurn
+                    ? dragToPlayEnabled
+                      ? 'Prevuci kartu na tablu ili je dodirni za opcije.'
+                      : 'Dodirni kartu za opcije.'
+                    : `Čeka se ${gameState.players[gameState.activePlayerId].name}...`}
+                </span>
+              ) : null}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 ml-auto">
               {canEnterBattle && (
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    playSfx('click');
                     performAction({
                       type: 'CHANGE_PHASE',
                       playerId: viewerId,
                       nextPhase: 'BATTLE',
-                    })
-                  }
-                  className="rounded-lg bg-rose-500/90 hover:bg-rose-400 px-3 py-1.5 text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
+                    });
+                  }}
+                  className="rounded-lg bg-rose-500/95 hover:bg-rose-400 px-3 py-1.5 text-xs font-black text-white flex items-center gap-1 cursor-pointer shadow"
                 >
                   <Swords className="w-3.5 h-3.5" />
-                  Battle Phase
+                  Battle
                 </button>
               )}
               {canEnterMain2 && (
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    playSfx('click');
                     performAction({
                       type: 'CHANGE_PHASE',
                       playerId: viewerId,
                       nextPhase: 'MAIN2',
-                    })
-                  }
-                  className="rounded-lg bg-indigo-500/90 hover:bg-indigo-400 px-3 py-1.5 text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
+                    });
+                  }}
+                  className="rounded-lg bg-indigo-500/95 hover:bg-indigo-400 px-3 py-1.5 text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
                 >
-                  Main Phase 2
+                  MP2
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
               {canEndTurn && (
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    playSfx('click');
                     performAction({
                       type: 'CHANGE_PHASE',
                       playerId: viewerId,
                       nextPhase: 'END',
-                    })
-                  }
-                  className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer"
+                    });
+                  }}
+                  className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer shadow"
                 >
                   End Turn
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -422,40 +552,60 @@ export function DuelBoard() {
             </div>
           </div>
 
-          {/* VIEWER SIDE (Monster Row on top, Spell/Trap Row below) */}
-          <div className="rounded-2xl border border-amber-400/25 bg-slate-900/60 p-2 sm:p-3 space-y-2">
+          {/* VIEWER SIDE (Drop Target when Dragging!) */}
+          <div
+            ref={viewerBoardRef}
+            className={`rounded-2xl border p-2 sm:p-3 space-y-1.5 sm:space-y-2 transition-all ${
+              draggingCardId
+                ? 'border-emerald-400 bg-emerald-950/30 shadow-[0_0_28px_rgba(52,211,153,0.3)]'
+                : 'border-amber-400/25 bg-slate-900/65'
+            }`}
+          >
             {/* Viewer Monster Row + Field + GY */}
-            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-              <ZoneSlot label="FIELD" compact>
+            <div className="flex items-center justify-between gap-1 sm:gap-2">
+              <ZoneSlot
+                label="FIELD"
+                compact
+                dropGlow={!!draggingDef && draggingDef.spellType === 'Field'}
+              >
                 {viewerField && (
-                  <YugiohCard
-                    cardId={viewerField.cardId}
-                    faceDown={!viewerField.faceUp}
-                    size="xs"
-                    highlighted={
-                      selectedCardId === viewerField.instanceId
-                        ? 'selected'
-                        : isViewerTurn &&
-                            getCardActions(gameState, viewerId, viewerField.instanceId)
-                              .canActivate
-                          ? 'action'
-                          : 'none'
-                    }
-                    onHover={() => inspectCard(viewerField.cardId)}
-                    onClick={() => {
-                      inspectCard(viewerField.cardId);
-                      selectCard(
+                  <motion.div
+                    key={viewerField.instanceId}
+                    initial={{ scale: 1.3, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                  >
+                    <YugiohCard
+                      cardId={viewerField.cardId}
+                      faceDown={!viewerField.faceUp}
+                      size="xs"
+                      highlighted={
                         selectedCardId === viewerField.instanceId
-                          ? null
-                          : viewerField.instanceId,
-                      );
-                    }}
-                  />
+                          ? 'selected'
+                          : isViewerTurn &&
+                              getCardActions(
+                                gameState,
+                                viewerId,
+                                viewerField.instanceId,
+                              ).canActivate
+                            ? 'action'
+                            : 'none'
+                      }
+                      onHover={() => inspectCard(viewerField.cardId)}
+                      onClick={() => {
+                        inspectCard(viewerField.cardId);
+                        selectCard(
+                          selectedCardId === viewerField.instanceId
+                            ? null
+                            : viewerField.instanceId,
+                        );
+                      }}
+                    />
+                  </motion.div>
                 )}
               </ZoneSlot>
 
               <div
-                className="flex-1 grid gap-1.5 sm:gap-2 justify-items-center"
+                className="flex-1 grid gap-1 sm:gap-2 justify-items-center"
                 style={{ gridTemplateColumns: `repeat(${slotCount}, minmax(0, 1fr))` }}
               >
                 {slots.map((slot) => {
@@ -468,26 +618,47 @@ export function DuelBoard() {
                     !!acts &&
                     (acts.canAttack || acts.canChangePosition || acts.canFlipSummon);
                   return (
-                    <ZoneSlot key={slot} label="MON">
+                    <ZoneSlot
+                      key={slot}
+                      label="MON"
+                      dropGlow={
+                        !card && !!draggingDef && draggingDef.cardType === 'MONSTER'
+                      }
+                    >
                       {card && (
-                        <YugiohCard
-                          cardId={card.cardId}
-                          faceDown={!card.faceUp}
-                          position={card.position}
-                          stats={getEffectiveStats(gameState, card.instanceId)}
-                          size="sm"
-                          badge={!card.faceUp ? 'SET' : card.hasAttacked ? 'ATK✓' : undefined}
-                          highlighted={
-                            selectedCardId === card.instanceId ||
-                            attackingCardId === card.instanceId
-                              ? 'selected'
-                              : hasAction
-                                ? 'action'
-                                : 'none'
-                          }
-                          onHover={() => card.cardId && inspectCard(card.cardId)}
-                          onClick={() => handleMonsterClick(card.instanceId, 'VIEWER')}
-                        />
+                        <motion.div
+                          key={card.instanceId}
+                          initial={{ scale: 1.4, y: 22, opacity: 0 }}
+                          animate={{ scale: 1, y: 0, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                        >
+                          <YugiohCard
+                            cardId={card.cardId}
+                            faceDown={!card.faceUp}
+                            position={card.position}
+                            stats={getEffectiveStats(gameState, card.instanceId)}
+                            size="sm"
+                            badge={
+                              !card.faceUp
+                                ? 'SET'
+                                : card.hasAttacked
+                                  ? 'ATK✓'
+                                  : undefined
+                            }
+                            highlighted={
+                              selectedCardId === card.instanceId ||
+                              attackingCardId === card.instanceId
+                                ? 'selected'
+                                : hasAction
+                                  ? 'action'
+                                  : 'none'
+                            }
+                            onHover={() => card.cardId && inspectCard(card.cardId)}
+                            onClick={() =>
+                              handleMonsterClick(card.instanceId, 'VIEWER')
+                            }
+                          />
+                        </motion.div>
                       )}
                     </ZoneSlot>
                   );
@@ -511,7 +682,7 @@ export function DuelBoard() {
             </div>
 
             {/* Viewer Spell/Trap Row + Extra + Deck */}
-            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center justify-between gap-1 sm:gap-2">
               <ZonePile
                 label="EXTRA"
                 count={getCardsInZone(gameState, viewerId, 'EXTRA').length}
@@ -521,7 +692,7 @@ export function DuelBoard() {
               />
 
               <div
-                className="flex-1 grid gap-1.5 sm:gap-2 justify-items-center"
+                className="flex-1 grid gap-1 sm:gap-2 justify-items-center"
                 style={{ gridTemplateColumns: `repeat(${slotCount}, minmax(0, 1fr))` }}
               >
                 {slots.map((slot) => {
@@ -531,30 +702,47 @@ export function DuelBoard() {
                       ? getCardActions(gameState, viewerId, card.instanceId)
                       : null;
                   return (
-                    <ZoneSlot key={slot} label="S/T">
+                    <ZoneSlot
+                      key={slot}
+                      label="S/T"
+                      dropGlow={
+                        !card &&
+                        !!draggingDef &&
+                        (draggingDef.cardType === 'SPELL' ||
+                          draggingDef.cardType === 'TRAP') &&
+                        draggingDef.spellType !== 'Field'
+                      }
+                    >
                       {card && (
-                        <YugiohCard
-                          cardId={card.cardId}
-                          faceDown={!card.faceUp}
-                          size="sm"
-                          badge={!card.faceUp ? 'SET' : undefined}
-                          highlighted={
-                            selectedCardId === card.instanceId
-                              ? 'selected'
-                              : acts?.canActivate
-                                ? 'action'
-                                : 'none'
-                          }
-                          onHover={() => card.cardId && inspectCard(card.cardId)}
-                          onClick={() => {
-                            if (card.cardId) inspectCard(card.cardId);
-                            selectCard(
+                        <motion.div
+                          key={card.instanceId}
+                          initial={{ scale: 1.35, y: 18, opacity: 0 }}
+                          animate={{ scale: 1, y: 0, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                        >
+                          <YugiohCard
+                            cardId={card.cardId}
+                            faceDown={!card.faceUp}
+                            size="sm"
+                            badge={!card.faceUp ? 'SET' : undefined}
+                            highlighted={
                               selectedCardId === card.instanceId
-                                ? null
-                                : card.instanceId,
-                            );
-                          }}
-                        />
+                                ? 'selected'
+                                : acts?.canActivate
+                                  ? 'action'
+                                  : 'none'
+                            }
+                            onHover={() => card.cardId && inspectCard(card.cardId)}
+                            onClick={() => {
+                              if (card.cardId) inspectCard(card.cardId);
+                              selectCard(
+                                selectedCardId === card.instanceId
+                                  ? null
+                                  : card.instanceId,
+                              );
+                            }}
+                          />
+                        </motion.div>
                       )}
                     </ZoneSlot>
                   );
@@ -570,20 +758,20 @@ export function DuelBoard() {
           </div>
         </main>
 
-        {/* Floating Card Action Menu (for clicked card in Hand or Field) */}
+        {/* Floating Card Action Menu */}
         <AnimatePresence>
           {selectedInstance && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
-              className="mx-3 mb-2 max-w-4xl w-full self-center rounded-xl border border-amber-400/40 bg-slate-900/95 px-3.5 py-2.5 shadow-xl flex flex-wrap items-center justify-between gap-2"
+              className="mx-2.5 mb-2 max-w-4xl w-[calc(100%-1.25rem)] self-center rounded-2xl border border-amber-400/45 bg-slate-900/96 px-3.5 py-2.5 shadow-2xl flex flex-wrap items-center justify-between gap-2"
             >
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-amber-300 truncate">
+                <div className="text-xs font-black text-amber-300 truncate">
                   {getCardDefinition(selectedInstance.cardId).name}
                 </div>
-                <div className="text-[11px] text-slate-300 line-clamp-1">
+                <div className="text-[11px] text-slate-300 line-clamp-2 leading-snug">
                   {getCardDefinition(selectedInstance.cardId).description}
                 </div>
               </div>
@@ -604,8 +792,8 @@ export function DuelBoard() {
                     className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 cursor-pointer"
                   >
                     {selectedActions.tributesNeeded > 0
-                      ? `Tribute Summon (${selectedActions.tributesNeeded}★)`
-                      : 'Normal Summon'}
+                      ? `Tribute (${selectedActions.tributesNeeded}★)`
+                      : 'Summon'}
                   </button>
                 )}
 
@@ -623,9 +811,7 @@ export function DuelBoard() {
                     }
                     className="rounded-lg bg-slate-700 hover:bg-slate-600 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
                   >
-                    {selectedActions.tributesNeeded > 0
-                      ? `Tribute Set (${selectedActions.tributesNeeded}★)`
-                      : 'Set (DEF)'}
+                    Set (DEF)
                   </button>
                 )}
 
@@ -642,7 +828,7 @@ export function DuelBoard() {
                     className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    Flip Summon
+                    Flip
                   </button>
                 )}
 
@@ -659,7 +845,7 @@ export function DuelBoard() {
                     className="rounded-lg bg-indigo-500 hover:bg-indigo-400 px-3 py-1.5 text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
                   >
                     <Shield className="w-3.5 h-3.5" />
-                    Promeni u {selectedInstance.position === 'ATK' ? 'DEF' : 'ATK'}
+                    {selectedInstance.position === 'ATK' ? 'DEF' : 'ATK'}
                   </button>
                 )}
 
@@ -714,15 +900,15 @@ export function DuelBoard() {
                   onClick={() => selectCard(null)}
                   className="rounded-lg bg-white/5 hover:bg-white/10 px-2 py-1.5 text-xs text-slate-400 cursor-pointer"
                 >
-                  Zatvori
+                  ✕
                 </button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Bottom Viewer Life Bar & Interactive Hand */}
-        <footer className="border-t border-amber-500/20 bg-slate-950/90 backdrop-blur-md px-3 py-2.5">
+        {/* Bottom Viewer Life Bar & Draggable Hand */}
+        <footer className="border-t border-amber-500/20 bg-slate-950/92 backdrop-blur-md px-3 py-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
           <div className="max-w-4xl mx-auto space-y-2">
             <PlayerLpBar
               name={viewer.name}
@@ -730,9 +916,10 @@ export function DuelBoard() {
               maxLp={gameState.format.startingLP}
               accent={viewer.accentColor}
               isTurn={gameState.activePlayerId === viewerId}
+              deltas={floatingDeltas.filter((d) => d.playerId === viewerId)}
             />
 
-            <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 overflow-x-auto pb-1 pt-1">
+            <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 overflow-x-auto pb-1 pt-2 px-1">
               {viewerHand.map((card) => {
                 const acts = isViewerTurn
                   ? getCardActions(gameState, viewerId, card.instanceId)
@@ -743,27 +930,46 @@ export function DuelBoard() {
                     acts.canSetMonster ||
                     acts.canActivate ||
                     acts.canSetSpellTrap);
+                const canDrag = dragToPlayEnabled && playable;
+
                 return (
-                  <YugiohCard
+                  <motion.div
                     key={card.instanceId}
-                    cardId={card.cardId}
-                    size="md"
-                    highlighted={
-                      selectedCardId === card.instanceId
-                        ? 'selected'
-                        : playable
-                          ? 'action'
-                          : 'none'
+                    drag={canDrag}
+                    dragSnapToOrigin
+                    dragElastic={0.18}
+                    whileDrag={{ scale: 1.15, zIndex: 50, rotate: 0 }}
+                    onDragStart={() => {
+                      if (canDrag) {
+                        setDraggingCardId(card.instanceId);
+                        inspectCard(card.cardId);
+                      }
+                    }}
+                    onDragEnd={(_, info) =>
+                      handleHandCardDragEnd(card.instanceId, info)
                     }
-                    onHover={() => inspectCard(card.cardId)}
-                    onClick={() =>
-                      selectCard(
+                    className={canDrag ? 'touch-none' : undefined}
+                  >
+                    <YugiohCard
+                      cardId={card.cardId}
+                      size="md"
+                      highlighted={
                         selectedCardId === card.instanceId
-                          ? null
-                          : card.instanceId,
-                      )
-                    }
-                  />
+                          ? 'selected'
+                          : playable
+                            ? 'action'
+                            : 'none'
+                      }
+                      onHover={() => inspectCard(card.cardId)}
+                      onClick={() =>
+                        selectCard(
+                          selectedCardId === card.instanceId
+                            ? null
+                            : card.instanceId,
+                        )
+                      }
+                    />
+                  </motion.div>
                 );
               })}
               {viewerHand.length === 0 && (
@@ -773,27 +979,8 @@ export function DuelBoard() {
           </div>
         </footer>
 
-        {/* Animated Event Cut-In Banner */}
-        <AnimatePresence>
-          {activeBanner && (
-            <motion.div
-              key={activeBanner.id}
-              initial={{ opacity: 0, y: -24, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -16, scale: 0.95 }}
-              className="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-2xl border border-amber-300/50 bg-slate-950/92 shadow-2xl text-center backdrop-blur-md"
-            >
-              <div className="text-sm sm:text-base font-black tracking-wide text-amber-300">
-                {activeBanner.title}
-              </div>
-              {activeBanner.subtitle && (
-                <div className="text-xs text-slate-200 mt-0.5">
-                  {activeBanner.subtitle}
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Rich Visual FX Overlay */}
+        <DuelFxOverlay />
 
         {/* Error Toast */}
         <AnimatePresence>
@@ -809,15 +996,63 @@ export function DuelBoard() {
           )}
         </AnimatePresence>
 
+        {/* Mobile Duel Log Sheet */}
+        <AnimatePresence>
+          {mobileLogOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileLogOpen(false)}
+              className="lg:hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end"
+            >
+              <motion.div
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-h-[70vh] rounded-t-3xl border-t border-amber-400/30 bg-slate-900 p-4 flex flex-col"
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                  <span className="font-bold text-sm text-amber-300 flex items-center gap-2">
+                    <ScrollText className="w-4 h-4" />
+                    Duel Log
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileLogOpen(false)}
+                    className="rounded-lg p-1 text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="overflow-y-auto space-y-1.5 pt-3 text-xs">
+                  {logs.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="rounded-lg bg-white/[0.04] px-2.5 py-2 text-slate-200 border border-white/5"
+                    >
+                      <span className="text-amber-400 font-mono mr-1.5">
+                        T{entry.turn}
+                      </span>
+                      {entry.text}
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Victory Overlay */}
         {gameState.winnerId && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
             <motion.div
-              initial={{ scale: 0.85, opacity: 0 }}
+              initial={{ scale: 0.82, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               className="w-full max-w-md rounded-3xl border border-amber-400/50 bg-slate-900 p-7 text-center shadow-2xl"
             >
-              <Crown className="w-12 h-12 text-amber-400 mx-auto mb-3" />
+              <Crown className="w-12 h-12 text-amber-400 mx-auto mb-3 drop-shadow-[0_0_20px_rgba(251,191,36,0.7)]" />
               <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
                 DUEL ZAVRŠEN
               </div>
@@ -845,7 +1080,7 @@ export function DuelBoard() {
             </motion.div>
           </div>
         )}
-      </div>
+      </motion.div>
 
       {/* Right Desktop Inspector & Log */}
       <CardInspector />
@@ -863,37 +1098,57 @@ function PlayerLpBar({
   maxLp,
   accent,
   isTurn,
+  deltas,
 }: {
   name: string;
   lp: number;
   maxLp: number;
   accent: string;
   isTurn: boolean;
+  deltas: FloatingLpDelta[];
 }) {
   const pct = Math.max(0, Math.min(100, (lp / maxLp) * 100));
   return (
-    <div className="flex-1 min-w-[160px] max-w-sm">
+    <div className="relative flex-1 min-w-[150px] max-w-sm">
+      {/* Floating LP Change Popups */}
+      <AnimatePresence>
+        {deltas.map((d) => (
+          <motion.div
+            key={d.id}
+            initial={{ opacity: 1, y: 0, scale: 0.9 }}
+            animate={{ opacity: 0, y: -28, scale: 1.15 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.25, ease: 'easeOut' }}
+            className={`pointer-events-none absolute -top-4 right-0 z-30 font-mono font-black text-base drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${
+              d.delta < 0 ? 'text-rose-400' : 'text-emerald-300'
+            }`}
+          >
+            {d.delta > 0 ? `+${d.delta}` : d.delta} LP
+          </motion.div>
+        ))}
+      </AnimatePresence>
+
       <div className="flex items-center justify-between text-xs mb-1">
-        <span className="font-bold text-white flex items-center gap-1.5">
+        <span className="font-bold text-white flex items-center gap-1.5 truncate">
           <span
-            className="w-2 h-2 rounded-full"
+            className="w-2 h-2 rounded-full shrink-0"
             style={{ backgroundColor: accent }}
           />
-          {name}
+          <span className="truncate">{name}</span>
           {isTurn && (
-            <span className="rounded bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.2 text-[9px] text-amber-300 uppercase">
+            <span className="rounded bg-amber-400/20 border border-amber-400/40 px-1.5 text-[9px] text-amber-300 uppercase shrink-0">
               Turn
             </span>
           )}
         </span>
-        <span className="font-mono font-black text-sm text-amber-300">
+        <span className="font-mono font-black text-sm text-amber-300 shrink-0 ml-2">
           {lp} <span className="text-[10px] text-slate-400">LP</span>
         </span>
       </div>
       <div className="h-2 rounded-full bg-slate-800 overflow-hidden border border-white/10">
         <motion.div
           animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.45 }}
           className="h-full rounded-full"
           style={{
             background:
@@ -912,22 +1167,32 @@ function PlayerLpBar({
 function ZoneSlot({
   label,
   compact = false,
+  dropGlow = false,
   children,
 }: {
   label: string;
   compact?: boolean;
+  dropGlow?: boolean;
   children?: React.ReactNode;
 }) {
   return (
     <div
-      className={`relative rounded-lg border border-dashed border-amber-400/20 bg-slate-950/55 flex items-center justify-center ${
+      className={`relative rounded-lg border border-dashed flex items-center justify-center transition-colors ${
+        dropGlow
+          ? 'border-emerald-400 bg-emerald-400/15 shadow-[0_0_14px_rgba(52,211,153,0.45)]'
+          : 'border-amber-400/20 bg-slate-950/55'
+      } ${
         compact
-          ? 'w-12 h-18 sm:w-14 sm:h-20'
-          : 'w-15 h-21 sm:w-18 sm:h-25'
+          ? 'w-11 h-16 sm:w-14 sm:h-20'
+          : 'w-14 h-20 sm:w-18 sm:h-25'
       }`}
     >
       {!children && (
-        <span className="text-[9px] font-bold tracking-widest text-slate-600 select-none">
+        <span
+          className={`text-[8px] sm:text-[9px] font-bold tracking-widest select-none ${
+            dropGlow ? 'text-emerald-300' : 'text-slate-600'
+          }`}
+        >
           {label}
         </span>
       )}
@@ -954,7 +1219,7 @@ function ZonePile({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`relative w-12 h-18 sm:w-14 sm:h-20 rounded-lg border flex flex-col items-center justify-center shrink-0 transition ${
+      className={`relative w-11 h-16 sm:w-14 sm:h-20 rounded-lg border flex flex-col items-center justify-center shrink-0 transition ${
         deck
           ? 'card-back-pattern border-amber-600/50 cursor-default'
           : 'border-white/15 bg-slate-950/75 hover:border-amber-400/50 cursor-pointer'
@@ -965,12 +1230,12 @@ function ZonePile({
           <YugiohCard cardId={topCardId} size="xs" disabled />
         </div>
       ) : null}
-      <div className="relative z-10 flex flex-col items-center bg-slate-950/75 rounded px-1.5 py-0.5">
-        <span className="text-[8px] font-bold tracking-wider text-slate-300 flex items-center gap-0.5">
+      <div className="relative z-10 flex flex-col items-center bg-slate-950/75 rounded px-1 py-0.5">
+        <span className="text-[7px] sm:text-[8px] font-bold tracking-wider text-slate-300 flex items-center gap-0.5">
           {!deck && <Layers className="w-2.5 h-2.5 text-amber-400" />}
           {label}
         </span>
-        <span className="font-mono text-xs font-black text-amber-300">
+        <span className="font-mono text-[11px] sm:text-xs font-black text-amber-300">
           {count}
         </span>
       </div>

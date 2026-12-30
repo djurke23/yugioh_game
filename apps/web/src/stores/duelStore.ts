@@ -9,15 +9,44 @@ import {
   type PlayerId,
 } from '@yugioh/engine';
 import { getCardDefinition, getStarterDecks, type FormatId } from '@yugioh/shared';
+import { playSfx } from '../utils/soundFx';
+import { useSettingsStore } from './settingsStore';
 
 export type DuelMode = 'VS_AI' | 'HOTSEAT';
 export type PlayerCharacter = 'YUGI' | 'KAIBA';
 
-export interface BannerEvent {
+export type FxKind =
+  | 'SUMMON'
+  | 'ACE_SUMMON'
+  | 'SET_CARD'
+  | 'SPELL_ACTIVATE'
+  | 'TRAP_ACTIVATE'
+  | 'CHAIN_LINK'
+  | 'ATTACK_SLASH'
+  | 'DAMAGE_HIT'
+  | 'LP_HEAL'
+  | 'FLIP'
+  | 'DESTROY'
+  | 'TURN'
+  | 'VICTORY';
+
+export interface DuelFxItem {
   id: number;
+  kind: FxKind;
   title: string;
   subtitle?: string;
-  tone: 'gold' | 'purple' | 'rose' | 'sky' | 'emerald';
+  cardId?: number;
+  linkNumber?: number;
+  spellSpeed?: number;
+  amount?: number;
+  targetPlayerId?: PlayerId;
+}
+
+export interface FloatingLpDelta {
+  id: number;
+  playerId: PlayerId;
+  delta: number;
+  reason: 'BATTLE' | 'EFFECT' | 'COST';
 }
 
 export interface LogEntry {
@@ -31,14 +60,15 @@ interface DuelStore {
   mode: DuelMode;
   formatId: FormatId;
   humanSide: PlayerCharacter;
-  /** Which player's perspective is rendered at the bottom of the board */
   perspective: PlayerId;
   selectedCardId: string | null;
   inspectedCardId: number | null;
   attackingCardId: string | null;
   zoneViewer: { playerId: PlayerId; zone: 'GY' | 'EXTRA' } | null;
-  bannerQueue: BannerEvent[];
-  activeBanner: BannerEvent | null;
+  fxQueue: DuelFxItem[];
+  activeFx: DuelFxItem | null;
+  floatingDeltas: FloatingLpDelta[];
+  screenShakeSeq: number;
   logs: LogEntry[];
   lastError: string | null;
   aiThinking: boolean;
@@ -55,33 +85,42 @@ interface DuelStore {
   startAttackSelection: (attackerInstanceId: string | null) => void;
   openZoneViewer: (viewer: { playerId: PlayerId; zone: 'GY' | 'EXTRA' } | null) => void;
   clearError: () => void;
-  dismissBanner: () => void;
+  dismissFx: () => void;
   triggerAiStepIfNeeded: () => void;
 }
 
-let bannerSeq = 1;
+let fxSeq = 1;
 let logSeq = 1;
+let deltaSeq = 1;
 let aiTimer: ReturnType<typeof setTimeout> | null = null;
-let bannerTimer: ReturnType<typeof setTimeout> | null = null;
+let fxTimer: ReturnType<typeof setTimeout> | null = null;
 
-function formatEventToBannerAndLog(
+const ACE_CARD_IDS = new Set([46986414, 89631139, 70781052, 66889139, 23995346]);
+
+function mapEventToFxAndLog(
   ev: GameEvent,
   state: GameState,
-): { banner?: BannerEvent; log?: string } {
+): { fx?: DuelFxItem; log?: string; lpDelta?: FloatingLpDelta; shake?: boolean } {
   const pName = (id: PlayerId) => state.players[id].name;
 
   switch (ev.type) {
     case 'TURN_STARTED':
       return {
-        banner: {
-          id: bannerSeq++,
-          title: `POTEZ ${ev.turnNumber} — ${pName(ev.playerId)}`,
-          tone: ev.playerId === 'P1' ? 'purple' : 'sky',
+        fx: {
+          id: fxSeq++,
+          kind: 'TURN',
+          title: `POTEZ ${ev.turnNumber}`,
+          subtitle: pName(ev.playerId),
+          targetPlayerId: ev.playerId,
         },
         log: `--- Potez ${ev.turnNumber}: ${pName(ev.playerId)} ---`,
       };
+    case 'CARD_DRAWN':
+      playSfx('draw');
+      return {};
     case 'MONSTER_SUMMONED': {
       const def = getCardDefinition(ev.cardId);
+      const isAce = ACE_CARD_IDS.has(ev.cardId) || ev.summonType === 'FUSION';
       const label =
         ev.summonType === 'FUSION'
           ? 'FUSION SUMMON!'
@@ -91,41 +130,82 @@ function formatEventToBannerAndLog(
               ? 'SPECIAL SUMMON!'
               : ev.summonType === 'FLIP'
                 ? 'FLIP SUMMON!'
-                : 'SUMMON';
-      const isAce = ev.cardId === 46986414 || ev.cardId === 89631139 || ev.cardId === 66889139 || ev.cardId === 23995346;
+                : 'NORMAL SUMMON';
       return {
-        banner: {
-          id: bannerSeq++,
-          title: `${label} ${def.name}`,
-          subtitle: `${pName(ev.playerId)} · ATK ${def.atk ?? 0} / DEF ${def.def ?? 0}`,
-          tone: isAce ? 'gold' : 'purple',
+        fx: {
+          id: fxSeq++,
+          kind: isAce ? 'ACE_SUMMON' : 'SUMMON',
+          title: label,
+          subtitle: `${def.name} · ATK ${def.atk ?? 0} / DEF ${def.def ?? 0}`,
+          cardId: ev.cardId,
+          targetPlayerId: ev.playerId,
         },
         log: `${pName(ev.playerId)} priziva ${def.name} (${ev.summonType}).`,
+        shake: isAce,
       };
     }
     case 'MONSTER_SET':
-      return { log: `${pName(ev.playerId)} postavlja čudovište face-down.` };
+      return {
+        fx: {
+          id: fxSeq++,
+          kind: 'SET_CARD',
+          title: 'MONSTER SET',
+          subtitle: `${pName(ev.playerId)} postavlja kartu face-down`,
+          targetPlayerId: ev.playerId,
+        },
+        log: `${pName(ev.playerId)} postavlja čudovište face-down.`,
+      };
+    case 'SPELL_TRAP_SET':
+      return {
+        fx: {
+          id: fxSeq++,
+          kind: 'SET_CARD',
+          title: 'CARD SET',
+          subtitle: `${pName(ev.playerId)} postavlja Spell/Trap kartu`,
+          targetPlayerId: ev.playerId,
+        },
+        log: `${pName(ev.playerId)} postavlja 1 Spell/Trap kartu.`,
+      };
     case 'MONSTER_FLIPPED': {
       const def = getCardDefinition(ev.cardId);
       return {
-        banner: {
-          id: bannerSeq++,
-          title: `FLIP: ${def.name}!`,
-          tone: 'gold',
+        fx: {
+          id: fxSeq++,
+          kind: 'FLIP',
+          title: 'FLIP EFFECT / REVEAL!',
+          subtitle: def.name,
+          cardId: ev.cardId,
         },
         log: `${def.name} se okreće face-up!`,
       };
     }
-    case 'SPELL_TRAP_SET':
-      return { log: `${pName(ev.playerId)} postavlja 1 Spell/Trap kartu.` };
     case 'CHAIN_LINK_ADDED': {
       const def = getCardDefinition(ev.cardId);
+      const isTrap = def.cardType === 'TRAP';
+      const isSpell = def.cardType === 'SPELL';
       return {
-        banner: {
-          id: bannerSeq++,
-          title: `CHAIN LINK ${ev.linkNumber}: ${def.name}`,
-          subtitle: `${pName(ev.playerId)} · Spell Speed ${ev.spellSpeed}`,
-          tone: ev.spellSpeed === 3 ? 'rose' : 'emerald',
+        fx: {
+          id: fxSeq++,
+          kind:
+            ev.linkNumber > 1
+              ? 'CHAIN_LINK'
+              : isTrap
+                ? 'TRAP_ACTIVATE'
+                : isSpell
+                  ? 'SPELL_ACTIVATE'
+                  : 'CHAIN_LINK',
+          title:
+            ev.linkNumber > 1
+              ? `CHAIN LINK ${ev.linkNumber}!`
+              : isTrap
+                ? 'TRAP ACTIVATED!'
+                : isSpell
+                  ? 'SPELL ACTIVATED!'
+                  : 'EFFECT ACTIVATED!',
+          subtitle: `${def.name} (Spell Speed ${ev.spellSpeed})`,
+          cardId: ev.cardId,
+          linkNumber: ev.linkNumber,
+          spellSpeed: ev.spellSpeed,
         },
         log: `[CL${ev.linkNumber} SS${ev.spellSpeed}] ${pName(ev.playerId)} aktivira ${def.name}.`,
       };
@@ -133,33 +213,62 @@ function formatEventToBannerAndLog(
     case 'CHAIN_LINK_NEGATED': {
       const def = getCardDefinition(ev.cardId);
       return {
-        banner: {
-          id: bannerSeq++,
-          title: `NEGATED: ${def.name}!`,
-          tone: 'rose',
+        fx: {
+          id: fxSeq++,
+          kind: 'DESTROY',
+          title: 'EFFECT NEGATED!',
+          subtitle: `${def.name} je blokiran`,
+          cardId: ev.cardId,
         },
         log: `Aktivacija karte ${def.name} (CL${ev.linkNumber}) je negirana!`,
+        shake: true,
       };
     }
     case 'ATTACK_DECLARED': {
       const atkDef = getCardDefinition(ev.attackerCardId);
       const tgtName = ev.targetCardId
         ? getCardDefinition(ev.targetCardId).name
-        : 'DIREKTAN NAPAD';
+        : 'DIREKTAN NAPAD!';
       return {
-        banner: {
-          id: bannerSeq++,
+        fx: {
+          id: fxSeq++,
+          kind: 'ATTACK_SLASH',
           title: `${atkDef.name} NAPADA!`,
-          subtitle: `Meta: ${tgtName}`,
-          tone: 'rose',
+          subtitle: tgtName,
+          cardId: ev.attackerCardId,
         },
-        log: `${pName(ev.attackerPlayerId)}: ${atkDef.name} napada ${tgtName}!`,
+        log: `${pName(ev.attackerPlayerId)}: ${atkDef.name} napada ${tgtName}`,
       };
     }
     case 'LP_CHANGED': {
       const sign = ev.delta > 0 ? '+' : '';
+      const isDamage = ev.delta < 0;
       return {
+        fx: isDamage
+          ? {
+              id: fxSeq++,
+              kind: 'DAMAGE_HIT',
+              title: `${ev.delta} LP`,
+              subtitle: `${pName(ev.playerId)} · ${ev.reason}`,
+              amount: Math.abs(ev.delta),
+              targetPlayerId: ev.playerId,
+            }
+          : {
+              id: fxSeq++,
+              kind: 'LP_HEAL',
+              title: `+${ev.delta} LP`,
+              subtitle: pName(ev.playerId),
+              amount: ev.delta,
+              targetPlayerId: ev.playerId,
+            },
+        lpDelta: {
+          id: deltaSeq++,
+          playerId: ev.playerId,
+          delta: ev.delta,
+          reason: ev.reason,
+        },
         log: `${pName(ev.playerId)} LP: ${sign}${ev.delta} (Sada: ${ev.newLp} LP).`,
+        shake: isDamage && Math.abs(ev.delta) >= 500,
       };
     }
     case 'CARD_DESTROYED': {
@@ -176,18 +285,59 @@ function formatEventToBannerAndLog(
     }
     case 'GAME_OVER':
       return {
-        banner: {
-          id: bannerSeq++,
+        fx: {
+          id: fxSeq++,
+          kind: 'VICTORY',
           title: `POBEDNIK: ${pName(ev.winnerId)}!`,
           subtitle: ev.reason,
-          tone: 'gold',
         },
-        log: `🏆 KRAJ DUELA! Pobednik: ${pName(ev.winnerId)} — ${ev.reason}`,
+        log: `KRAJ DUELA! Pobednik: ${pName(ev.winnerId)} — ${ev.reason}`,
       };
     case 'LOG':
       return { log: ev.message };
     default:
       return {};
+  }
+}
+
+function playFxSound(fx: DuelFxItem): void {
+  switch (fx.kind) {
+    case 'ACE_SUMMON':
+      playSfx('ace_summon');
+      break;
+    case 'SUMMON':
+      playSfx('summon');
+      break;
+    case 'SET_CARD':
+      playSfx('set');
+      break;
+    case 'SPELL_ACTIVATE':
+      playSfx('spell');
+      break;
+    case 'TRAP_ACTIVATE':
+      playSfx('trap');
+      break;
+    case 'CHAIN_LINK':
+      playSfx('chain');
+      break;
+    case 'ATTACK_SLASH':
+      playSfx('attack');
+      break;
+    case 'DAMAGE_HIT':
+      playSfx('damage');
+      break;
+    case 'LP_HEAL':
+      playSfx('heal');
+      break;
+    case 'FLIP':
+      playSfx('flip');
+      break;
+    case 'DESTROY':
+      playSfx('destroy');
+      break;
+    case 'VICTORY':
+      playSfx('victory');
+      break;
   }
 }
 
@@ -198,35 +348,63 @@ function computePerspective(state: GameState, mode: DuelMode): PlayerId {
 }
 
 export const useDuelStore = create<DuelStore>((set, get) => {
+  const pumpFxQueue = () => {
+    const { activeFx, fxQueue } = get();
+    if (activeFx || fxQueue.length === 0) return;
+
+    const [next, ...rest] = fxQueue;
+    playFxSound(next);
+    set({ activeFx: next, fxQueue: rest });
+
+    const fast = useSettingsStore.getState().animationSpeed === 'fast';
+    const baseMs =
+      next.kind === 'ACE_SUMMON'
+        ? 1550
+        : next.kind === 'ATTACK_SLASH' || next.kind === 'TRAP_ACTIVATE' || next.kind === 'SPELL_ACTIVATE'
+          ? 1100
+          : next.kind === 'SET_CARD' || next.kind === 'TURN'
+            ? 780
+            : 1050;
+    const duration = fast ? Math.round(baseMs * 0.55) : baseMs;
+
+    if (fxTimer) clearTimeout(fxTimer);
+    fxTimer = setTimeout(() => {
+      set({ activeFx: null });
+      pumpFxQueue();
+    }, duration);
+  };
+
   const processEvents = (events: GameEvent[], nextState: GameState) => {
-    const newBanners: BannerEvent[] = [];
+    const newFx: DuelFxItem[] = [];
     const newLogs: LogEntry[] = [];
+    const newDeltas: FloatingLpDelta[] = [];
+    let shouldShake = false;
+
     for (const ev of events) {
-      const { banner, log } = formatEventToBannerAndLog(ev, nextState);
-      if (banner) newBanners.push(banner);
-      if (log) newLogs.push({ id: logSeq++, turn: nextState.turnNumber, text: log });
+      const mapped = mapEventToFxAndLog(ev, nextState);
+      if (mapped.fx) newFx.push(mapped.fx);
+      if (mapped.log) newLogs.push({ id: logSeq++, turn: nextState.turnNumber, text: mapped.log });
+      if (mapped.lpDelta) newDeltas.push(mapped.lpDelta);
+      if (mapped.shake) shouldShake = true;
     }
 
     set((s) => ({
-      logs: [...newLogs.reverse(), ...s.logs].slice(0, 60),
-      bannerQueue: [...s.bannerQueue, ...newBanners],
+      logs: [...newLogs.reverse(), ...s.logs].slice(0, 80),
+      fxQueue: [...s.fxQueue, ...newFx].slice(-6),
+      floatingDeltas: [...s.floatingDeltas, ...newDeltas],
+      screenShakeSeq: shouldShake ? s.screenShakeSeq + 1 : s.screenShakeSeq,
     }));
 
-    pumpBannerQueue();
-  };
+    if (newDeltas.length > 0) {
+      const ids = new Set(newDeltas.map((d) => d.id));
+      setTimeout(() => {
+        set((s) => ({
+          floatingDeltas: s.floatingDeltas.filter((d) => !ids.has(d.id)),
+        }));
+      }, 1500);
+    }
 
-  const pumpBannerQueue = () => {
-    const { activeBanner, bannerQueue } = get();
-    if (activeBanner || bannerQueue.length === 0) return;
-
-    const [next, ...rest] = bannerQueue;
-    set({ activeBanner: next, bannerQueue: rest });
-
-    if (bannerTimer) clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(() => {
-      set({ activeBanner: null });
-      pumpBannerQueue();
-    }, 1500);
+    pumpFxQueue();
   };
 
   return {
@@ -239,15 +417,17 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     inspectedCardId: null,
     attackingCardId: null,
     zoneViewer: null,
-    bannerQueue: [],
-    activeBanner: null,
+    fxQueue: [],
+    activeFx: null,
+    floatingDeltas: [],
+    screenShakeSeq: 0,
     logs: [],
     lastError: null,
     aiThinking: false,
 
     startDuel: ({ formatId, mode, humanSide = 'YUGI' }) => {
       if (aiTimer) clearTimeout(aiTimer);
-      if (bannerTimer) clearTimeout(bannerTimer);
+      if (fxTimer) clearTimeout(fxTimer);
 
       const { yugi, kaiba } = getStarterDecks(formatId);
       const p1Deck = humanSide === 'YUGI' ? yugi : kaiba;
@@ -281,8 +461,9 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         inspectedCardId: p1Deck.aceCardId,
         attackingCardId: null,
         zoneViewer: null,
-        bannerQueue: [],
-        activeBanner: null,
+        fxQueue: [],
+        activeFx: null,
+        floatingDeltas: [],
         logs: [],
         lastError: null,
         aiThinking: false,
@@ -294,14 +475,15 @@ export const useDuelStore = create<DuelStore>((set, get) => {
 
     exitToMenu: () => {
       if (aiTimer) clearTimeout(aiTimer);
-      if (bannerTimer) clearTimeout(bannerTimer);
+      if (fxTimer) clearTimeout(fxTimer);
       set({
         gameState: null,
         selectedCardId: null,
         attackingCardId: null,
         zoneViewer: null,
-        bannerQueue: [],
-        activeBanner: null,
+        fxQueue: [],
+        activeFx: null,
+        floatingDeltas: [],
         aiThinking: false,
       });
     },
@@ -334,6 +516,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     selectCard: (instanceId) => {
       const { gameState } = get();
       const card = instanceId && gameState ? gameState.cards[instanceId] : null;
+      if (instanceId) playSfx('click');
       set({
         selectedCardId: instanceId,
         inspectedCardId: card ? card.cardId : get().inspectedCardId,
@@ -342,17 +525,19 @@ export const useDuelStore = create<DuelStore>((set, get) => {
 
     inspectCard: (cardId) => set({ inspectedCardId: cardId }),
 
-    startAttackSelection: (attackerInstanceId) =>
-      set({ attackingCardId: attackerInstanceId, selectedCardId: null }),
+    startAttackSelection: (attackerInstanceId) => {
+      if (attackerInstanceId) playSfx('click');
+      set({ attackingCardId: attackerInstanceId, selectedCardId: null });
+    },
 
     openZoneViewer: (zoneViewer) => set({ zoneViewer }),
 
     clearError: () => set({ lastError: null }),
 
-    dismissBanner: () => {
-      if (bannerTimer) clearTimeout(bannerTimer);
-      set({ activeBanner: null });
-      pumpBannerQueue();
+    dismissFx: () => {
+      if (fxTimer) clearTimeout(fxTimer);
+      set({ activeFx: null });
+      pumpFxQueue();
     },
 
     triggerAiStepIfNeeded: () => {
@@ -374,6 +559,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       set({ aiThinking: true });
       if (aiTimer) clearTimeout(aiTimer);
 
+      const fast = useSettingsStore.getState().animationSpeed === 'fast';
       aiTimer = setTimeout(() => {
         const current = get().gameState;
         if (!current || current.winnerId) {
@@ -386,7 +572,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         } else {
           set({ aiThinking: false });
         }
-      }, 650);
+      }, fast ? 420 : 820);
     },
   };
 });
