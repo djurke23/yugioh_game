@@ -73,7 +73,7 @@ export function DeckBuilderView() {
   );
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
-  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX'>('ALL');
+  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX' | '5DS'>('ALL');
   const [attrFilter, setAttrFilter] = useState<Attribute | 'ALL'>('ALL');
   const [sortBy, setSortBy] = useState<SortMode>('ATK');
   const [onlyScripted, setOnlyScripted] = useState(false);
@@ -968,7 +968,8 @@ export function DeckBuilderView() {
                   ['ALL', 'Sve ere'],
                   ['DM', 'DM'],
                   ['GX', 'GX'],
-                ] as ['ALL' | 'DM' | 'GX', string][]
+                  ['5DS', "5D's"],
+                ] as ['ALL' | 'DM' | 'GX' | '5DS', string][]
               ).map(([k, label]) => (
                 <button
                   key={k}

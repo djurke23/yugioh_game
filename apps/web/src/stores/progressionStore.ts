@@ -45,7 +45,7 @@ interface PersistedProgression {
 const DEFAULT_PROGRESSION: PersistedProgression = {
   gold: 1500,
   gems: 200,
-  unlockedCharacters: ['yugi', 'kaiba', 'jaden'],
+  unlockedCharacters: ['yugi', 'kaiba', 'jaden', 'zane', 'yusei'],
   characterXp: {
     yugi: 0,
     kaiba: 0,
@@ -54,6 +54,8 @@ const DEFAULT_PROGRESSION: PersistedProgression = {
     pegasus: 0,
     marik: 0,
     jaden: 0,
+    zane: 0,
+    yusei: 0,
   },
   clearedStoryStages: [],
   clearedConquestStages: [],
@@ -91,7 +93,12 @@ function loadProgression(): PersistedProgression {
     if (!raw) return DEFAULT_PROGRESSION;
     const parsed = JSON.parse(raw) as Partial<PersistedProgression>;
     const unlocked = Array.from(
-      new Set([...(parsed.unlockedCharacters ?? ['yugi', 'kaiba']), 'jaden']),
+      new Set([
+        ...(parsed.unlockedCharacters ?? ['yugi', 'kaiba']),
+        'jaden',
+        'zane',
+        'yusei',
+      ]),
     ) as CharacterId[];
     return {
       ...DEFAULT_PROGRESSION,
@@ -128,6 +135,7 @@ interface ProgressionStore extends PersistedProgression {
     pulled: BoosterPackPoolItem[],
   ) => boolean;
   unlockCharacterWithGold: (characterId: CharacterId) => boolean;
+  addRewardCurrency: (gold: number, gems: number) => void;
   recordMatch: (entry: Omit<MatchHistoryRecord, 'id' | 'timestamp'>) => void;
   hydrateFromCloud: (partial: Partial<PersistedProgression>) => void;
 }
@@ -242,6 +250,12 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
       });
       persist();
       return true;
+    },
+
+    addRewardCurrency: (goldAdd, gemsAdd) => {
+      const s = get();
+      set({ gold: s.gold + goldAdd, gems: s.gems + gemsAdd });
+      persist();
     },
 
     recordMatch: (entry) => {

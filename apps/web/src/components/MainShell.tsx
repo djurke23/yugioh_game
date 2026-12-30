@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   Trophy,
 } from 'lucide-react';
+import { useMissionsStore } from '../stores/missionsStore';
 import {
   getCharacterLevel,
   useProgressionStore,
@@ -24,6 +25,7 @@ import { CharacterProfileModal } from './CharacterProfileModal';
 import { DeckBuilderView } from './DeckBuilderView';
 import { EncyclopediaView } from './EncyclopediaView';
 import { HomeArenaStage } from './HomeArenaStage';
+import { MissionsModal } from './MissionsModal';
 import { PlayModeHubModal } from './PlayModeHubModal';
 import { PvpLobbyView } from './PvpLobbyView';
 import { SettingsView } from './SettingsView';
@@ -67,6 +69,10 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
     null,
   );
   const [duelHubOpen, setDuelHubOpen] = useState(false);
+  const [missionsOpen, setMissionsOpen] = useState(false);
+
+  const equippedTitle = useMissionsStore((s) => s.equippedTitle);
+  const claimableMissions = useMissionsStore((s) => s.getClaimableCount());
 
   const activeTheme =
     DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
@@ -150,7 +156,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
               </div>
               <div className="text-[10px] text-slate-400 mt-0.5 truncate flex items-center gap-1.5">
                 <span className="text-amber-300/90 font-bold truncate">
-                  {activeChar.name.split(' ')[0]}
+                  {equippedTitle}
                 </span>
                 <span className="text-slate-600">·</span>
                 <span className="font-mono text-emerald-300">{wins}W</span>
@@ -236,11 +242,13 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
             >
               <HomeArenaStage
                 activeCharId={p1CharId}
+                claimableMissions={claimableMissions}
                 onSelectCharacter={handleSelectCharacter}
                 onOpenProfile={(id) => setProfileModalChar(id)}
                 onOpenDuelHub={() => setDuelHubOpen(true)}
                 onOpenStory={() => openCampaignMode('ANIME_STORY')}
                 onOpenPvp={() => setTab('PVP')}
+                onOpenMissions={() => setMissionsOpen(true)}
               />
             </motion.div>
           )}
@@ -347,6 +355,12 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
         onClose={() => setDuelHubOpen(false)}
         onGoStory={(mode) => openCampaignMode(mode)}
         onGoPvp={() => setTab('PVP')}
+      />
+
+      {/* Daily Missions, Achievements & Titles Modal */}
+      <MissionsModal
+        open={missionsOpen}
+        onClose={() => setMissionsOpen(false)}
       />
 
       {/* Character Profile & Level Rewards Modal */}

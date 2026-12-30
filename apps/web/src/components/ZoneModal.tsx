@@ -19,7 +19,16 @@ export function ZoneModal() {
           .reverse()
           .map((id) => gameState.cards[id])
           .filter(Boolean)
-      : getCardsInZone(gameState, zoneViewer.playerId, 'EXTRA');
+      : zoneViewer.zone === 'BANISHED'
+        ? getCardsInZone(gameState, zoneViewer.playerId, 'BANISHED')
+        : getCardsInZone(gameState, zoneViewer.playerId, 'EXTRA');
+
+  const zoneTitle =
+    zoneViewer.zone === 'GY'
+      ? 'Graveyard (Groblje)'
+      : zoneViewer.zone === 'BANISHED'
+        ? 'Banished (Uklonjene karte)'
+        : 'Extra Deck (Fusion / Synchro)';
 
   return (
     <div
@@ -33,7 +42,7 @@ export function ZoneModal() {
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-slate-950/60">
           <div>
             <h3 className="font-bold text-sm text-amber-300">
-              {zoneViewer.zone === 'GY' ? 'Graveyard' : 'Extra Deck'} — {player.name}
+              {zoneTitle} — {player.name}
             </h3>
             <p className="text-xs text-slate-400">{cards.length} karata</p>
           </div>

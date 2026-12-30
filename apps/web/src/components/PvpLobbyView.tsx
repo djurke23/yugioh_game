@@ -71,6 +71,26 @@ export function PvpLobbyView() {
   const [deckChoiceId, setDeckChoiceId] = useState<string>('');
   const [chatInput, setChatInput] = useState('');
   const [copied, setCopied] = useState(false);
+  const [pingResult, setPingResult] = useState<string | null>(null);
+  const [showDeployGuide, setShowDeployGuide] = useState(false);
+
+  const handlePingServer = async () => {
+    playSfx('click');
+    const cleanBase = serverUrl.replace(/\/+$/, '');
+    const t0 = performance.now();
+    setPingResult('Proveravam...');
+    try {
+      const res = await fetch(`${cleanBase}/health`);
+      const ms = Math.round(performance.now() - t0);
+      if (res.ok) {
+        setPingResult(`✓ Online (${ms} ms)`);
+      } else {
+        setPingResult(`⚠️ HTTP ${res.status}`);
+      }
+    } catch {
+      setPingResult('✕ Server nedostupan (proveri URL ili Render status)');
+    }
+  };
 
   const effectiveFormat = room ? room.formatId : formatId;
   const selectedChar = getCharacter(charId);
@@ -149,28 +169,63 @@ export function PvpLobbyView() {
         </div>
       </div>
 
-      {/* Server Address Config Bar */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0">
-          <Server className="w-4 h-4 text-amber-400" />
-          <span>PvP Server:</span>
+      {/* Server Address Config Bar + 1-Click Ping & Deploy Guide */}
+      <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3 space-y-2.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0">
+            <Server className="w-4 h-4 text-amber-400" />
+            <span>PvP Server:</span>
+          </div>
+          <input
+            type="text"
+            value={serverUrl}
+            onChange={(e) => setServerUrl(e.target.value)}
+            className="flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400"
+          />
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handlePingServer()}
+              className="rounded-xl border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-1.5 text-xs font-bold text-sky-200 cursor-pointer"
+            >
+              Ping
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                connect();
+              }}
+              className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-1.5 text-xs font-bold text-emerald-200 cursor-pointer"
+            >
+              Poveži se
+            </button>
+          </div>
         </div>
-        <input
-          type="text"
-          value={serverUrl}
-          onChange={(e) => setServerUrl(e.target.value)}
-          className="flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400"
-        />
-        <button
-          type="button"
-          onClick={() => {
-            playSfx('click');
-            connect();
-          }}
-          className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-1.5 text-xs font-bold text-emerald-200 cursor-pointer"
-        >
-          Poveži se
-        </button>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="font-mono text-slate-300">
+            {pingResult ?? 'Unesi Render https:// URL za igranje sa drugarima van Wi-Fi mreže.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowDeployGuide((v) => !v)}
+            className="font-bold text-amber-300 hover:underline cursor-pointer"
+          >
+            {showDeployGuide ? 'Sakrij uputstvo' : 'Kako podići Online Server (Render)?'}
+          </button>
+        </div>
+
+        {showDeployGuide && (
+          <div className="rounded-xl border border-amber-400/30 bg-slate-950/90 p-3 text-[11px] text-slate-300 space-y-1 leading-relaxed">
+            <div className="font-black text-amber-300">
+              3 koraka za besplatan Online PvP (Render.com):
+            </div>
+            <div>1. Otvori <strong>dashboard.render.com</strong> → New → <strong>Blueprint</strong> → poveži repo <code>djurke23/yugioh_game</code>.</div>
+            <div>2. Render automatski čita naš <code>render.yaml</code> i podiže Socket.io server na <code>https://yugioh-pvp-server.onrender.com</code>.</div>
+            <div>3. Kopiraj taj <code>https://...</code> URL ovde iznad (ti i drugar) → klikni <strong>Poveži se</strong> i igrajte sa bilo koje mreže ili 4G/5G!</div>
+          </div>
+        )}
       </div>
 
       {error && (

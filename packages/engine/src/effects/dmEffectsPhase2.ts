@@ -4,7 +4,10 @@ import {
   getAllSpellTrapsOnField,
   getCardsInZone,
   getEffectiveStats,
+  getFreeSlot,
+  getFusionMaterialMatches,
   getOpponent,
+  getSummonableFusionMonsters,
 } from '../queries.js';
 import { nextRandom } from '../rng.js';
 import {
@@ -942,6 +945,545 @@ export function registerDmPhase2Effects(): void {
             if (totalAtk > 0) {
               changeLP(state, playerId, -Math.floor(totalAtk / 2), 'EFFECT', events);
             }
+          }
+        },
+      },
+    ],
+  });
+
+  // =========================================================================
+  // PHASE 5: RITUALS + GX CYBER DRAGONS + 5D's TUNERS & SYNCHROS
+  // =========================================================================
+
+  // 55761792: Black Luster Ritual — Tribute monsters from hand/field (total Lv >= 8) to Ritual Summon Black Luster Soldier!
+  registerCardScript(55761792, {
+    effects: [
+      {
+        id: 'black_luster_ritual',
+        label: 'Black Luster Ritual (Ritual Summon Black Luster Soldier)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId }) => {
+          const hand = getCardsInZone(state, playerId, 'HAND');
+          const bls = hand.find((c) => c.cardId === 5405694);
+          if (!bls) return false;
+          const pool = [
+            ...hand.filter((c) => c.instanceId !== bls.instanceId),
+            ...getCardsInZone(state, playerId, 'MONSTER'),
+          ].filter((c) => getCardDefinition(c.cardId).cardType === 'MONSTER');
+          const totalLv = pool.reduce(
+            (sum, c) => sum + (getCardDefinition(c.cardId).level ?? 0),
+            0,
+          );
+          const hasSpace =
+            getFreeSlot(state, playerId, 'MONSTER') !== null ||
+            getCardsInZone(state, playerId, 'MONSTER').length > 0;
+          return totalLv >= 8 && hasSpace;
+        },
+        resolve: ({ state, playerId, events }) => {
+          const hand = getCardsInZone(state, playerId, 'HAND');
+          const bls = hand.find((c) => c.cardId === 5405694);
+          if (!bls) return;
+          const pool = [
+            ...getCardsInZone(state, playerId, 'MONSTER'),
+            ...hand.filter((c) => c.instanceId !== bls.instanceId),
+          ]
+            .filter((c) => getCardDefinition(c.cardId).cardType === 'MONSTER')
+            .sort(
+              (a, b) =>
+                (getCardDefinition(a.cardId).level ?? 0) -
+                (getCardDefinition(b.cardId).level ?? 0),
+            );
+          let acc = 0;
+          const toTribute: string[] = [];
+          for (const c of pool) {
+            toTribute.push(c.instanceId);
+            acc += getCardDefinition(c.cardId).level ?? 0;
+            if (acc >= 8) break;
+          }
+          if (acc < 8) return;
+          for (const id of toTribute) sendToGY(state, id, events);
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          bls.zone = 'MONSTER';
+          bls.slotIndex = slot;
+          bls.position = 'ATK';
+          bls.faceUp = true;
+          bls.turnSummoned = state.turnNumber;
+          bls.turnPlaced = state.turnNumber;
+          bls.hasAttacked = false;
+          bls.hasChangedPosition = false;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: bls.instanceId,
+            cardId: bls.cardId,
+            summonType: 'RITUAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // 41426869: Black Illusion Ritual — Tribute 1 monster (Lv >= 1) to Ritual Summon Relinquished!
+  registerCardScript(41426869, {
+    effects: [
+      {
+        id: 'black_illusion_ritual',
+        label: 'Black Illusion Ritual (Ritual Summon Relinquished)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId }) => {
+          const hand = getCardsInZone(state, playerId, 'HAND');
+          const rel = hand.find((c) => c.cardId === 64631466);
+          if (!rel) return false;
+          const pool = [
+            ...hand.filter((c) => c.instanceId !== rel.instanceId),
+            ...getCardsInZone(state, playerId, 'MONSTER'),
+          ].filter((c) => getCardDefinition(c.cardId).cardType === 'MONSTER');
+          const hasSpace =
+            getFreeSlot(state, playerId, 'MONSTER') !== null ||
+            getCardsInZone(state, playerId, 'MONSTER').length > 0;
+          return pool.length >= 1 && hasSpace;
+        },
+        selectTargets: ({ state, playerId }) => {
+          const hand = getCardsInZone(state, playerId, 'HAND');
+          const rel = hand.find((c) => c.cardId === 64631466);
+          const pool = [
+            ...hand.filter((c) => c.instanceId !== rel?.instanceId),
+            ...getCardsInZone(state, playerId, 'MONSTER'),
+          ].filter((c) => getCardDefinition(c.cardId).cardType === 'MONSTER');
+          return {
+            min: 1,
+            max: 1,
+            title: 'Black Illusion Ritual — Izaberi 1 čudovište kao žrtvu za Relinquished',
+            validCardIds: pool.map((c) => c.instanceId),
+          };
+        },
+        resolve: ({ state, playerId, targetIds, events }) => {
+          const tribId = targetIds[0];
+          const rel = getCardsInZone(state, playerId, 'HAND').find(
+            (c) => c.cardId === 64631466,
+          );
+          if (!tribId || !rel) return;
+          sendToGY(state, tribId, events);
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          rel.zone = 'MONSTER';
+          rel.slotIndex = slot;
+          rel.position = 'ATK';
+          rel.faceUp = true;
+          rel.turnSummoned = state.turnNumber;
+          rel.turnPlaced = state.turnNumber;
+          rel.hasAttacked = false;
+          rel.hasChangedPosition = false;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: rel.instanceId,
+            cardId: rel.cardId,
+            summonType: 'RITUAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // 5405694: Black Luster Soldier — Ritual Warrior (3000/2500)
+  registerCardScript(5405694, { effects: [] });
+
+  // 64631466: Relinquished — Ignition: Absorb 1 opponent monster to steal its ATK/DEF!
+  registerCardScript(64631466, {
+    effects: [
+      {
+        id: 'relinquished_absorb',
+        label: 'Relinquished: Apsorbuj protivničko čudovište',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const rel = state.cards[sourceId];
+          return (
+            !!rel &&
+            rel.zone === 'MONSTER' &&
+            rel.faceUp &&
+            (rel.counters.usedTurn ?? 0) !== state.turnNumber &&
+            getCardsInZone(state, getOpponent(playerId), 'MONSTER').length > 0
+          );
+        },
+        selectTargets: ({ state, playerId }) => {
+          const oppMon = getCardsInZone(state, getOpponent(playerId), 'MONSTER');
+          return {
+            min: 1,
+            max: 1,
+            title: 'Relinquished — Izaberi protivničko čudovište za apsorpciju',
+            validCardIds: oppMon.map((c) => c.instanceId),
+          };
+        },
+        resolve: ({ state, sourceId, targetIds, events }) => {
+          const rel = state.cards[sourceId];
+          const target = targetIds[0] ? state.cards[targetIds[0]] : undefined;
+          if (!rel || !target || target.zone !== 'MONSTER') return;
+          const tDef = getCardDefinition(target.cardId);
+          rel.counters.usedTurn = state.turnNumber;
+          rel.counters.absorbedAtk = target.faceUp ? (tDef.atk ?? 0) : 0;
+          rel.counters.absorbedDef = target.faceUp ? (tDef.def ?? 0) : 0;
+          banishCard(state, target.instanceId, events);
+          events.push({
+            type: 'LOG',
+            message: `Relinquished apsorbuje ${tDef.name} (${rel.counters.absorbedAtk}/${rel.counters.absorbedDef})!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 70095154: Cyber Dragon (GX) — Special Summon from hand if opp controls a monster & you control none!
+  registerCardScript(70095154, {
+    effects: [
+      {
+        id: 'cyber_dragon_ss',
+        label: 'Cyber Dragon (Specijalno prizovi iz ruke)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const card = state.cards[sourceId];
+          if (!card || card.zone !== 'HAND') return false;
+          const ownMon = getCardsInZone(state, playerId, 'MONSTER');
+          const oppMon = getCardsInZone(state, getOpponent(playerId), 'MONSTER');
+          return (
+            ownMon.length === 0 &&
+            oppMon.length > 0 &&
+            getFreeSlot(state, playerId, 'MONSTER') !== null
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const card = state.cards[sourceId];
+          if (!card || card.zone !== 'HAND') return;
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          card.zone = 'MONSTER';
+          card.slotIndex = slot;
+          card.position = 'ATK';
+          card.faceUp = true;
+          card.turnSummoned = state.turnNumber;
+          card.turnPlaced = state.turnNumber;
+          card.hasAttacked = false;
+          card.hasChangedPosition = false;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: card.instanceId,
+            cardId: card.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // 37630732: Power Bond (GX) — Fusion Summon a Machine Fusion Monster with DOUBLE ATK!
+  registerCardScript(37630732, {
+    effects: [
+      {
+        id: 'power_bond',
+        label: 'Power Bond (Machine Fusion sa DUPLIM ATK!)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId }) =>
+          getSummonableFusionMonsters(state, playerId).some(
+            (f) => getCardDefinition(f.cardId).race === 'Machine',
+          ),
+        resolve: ({ state, playerId, events }) => {
+          const machineFusions = getSummonableFusionMonsters(
+            state,
+            playerId,
+          ).filter((f) => getCardDefinition(f.cardId).race === 'Machine');
+          const fusion = machineFusions.sort(
+            (a, b) =>
+              (getCardDefinition(b.cardId).atk ?? 0) -
+              (getCardDefinition(a.cardId).atk ?? 0),
+          )[0];
+          if (!fusion) return;
+          const mats = getFusionMaterialMatches(state, playerId, fusion.cardId);
+          if (!mats) return;
+          for (const mId of mats) sendToGY(state, mId, events);
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          const fDef = getCardDefinition(fusion.cardId);
+          const baseAtk = fDef.atk ?? 0;
+          fusion.zone = 'MONSTER';
+          fusion.slotIndex = slot;
+          fusion.position = 'ATK';
+          fusion.faceUp = true;
+          fusion.turnSummoned = state.turnNumber;
+          fusion.turnPlaced = state.turnNumber;
+          fusion.hasAttacked = false;
+          fusion.hasChangedPosition = false;
+          fusion.counters.bonusAtk = (fusion.counters.bonusAtk ?? 0) + baseAtk;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: fusion.instanceId,
+            cardId: fusion.cardId,
+            summonType: 'FUSION',
+            position: 'ATK',
+          });
+          events.push({
+            type: 'LOG',
+            message: `Power Bond! ${fDef.name} dobija DUPLI ATK (+${baseAtk})!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 63977008: Junk Synchron (5D's Tuner) — Ignition on summon turn: Revive 1 Level <= 2 monster from GY!
+  registerCardScript(63977008, {
+    effects: [
+      {
+        id: 'junk_synchron_revive',
+        label: 'Junk Synchron: Oživi Lv ≤ 2 čudovište iz GY',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const card = state.cards[sourceId];
+          if (
+            !card ||
+            card.zone !== 'MONSTER' ||
+            !card.faceUp ||
+            card.turnSummoned !== state.turnNumber ||
+            card.counters.usedRevive
+          ) {
+            return false;
+          }
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          return getCardsInZone(state, playerId, 'GY').some((c) => {
+            const d = getCardDefinition(c.cardId);
+            return d.cardType === 'MONSTER' && (d.level ?? 99) <= 2;
+          });
+        },
+        selectTargets: ({ state, playerId }) => {
+          const valid = getCardsInZone(state, playerId, 'GY').filter((c) => {
+            const d = getCardDefinition(c.cardId);
+            return d.cardType === 'MONSTER' && (d.level ?? 99) <= 2;
+          });
+          return {
+            min: 1,
+            max: 1,
+            title: 'Junk Synchron — Izaberi Lv ≤ 2 čudovište iz GY za oživljavanje',
+            validCardIds: valid.map((c) => c.instanceId),
+          };
+        },
+        resolve: ({ state, playerId, sourceId, targetIds, events }) => {
+          const src = state.cards[sourceId];
+          const target = targetIds[0] ? state.cards[targetIds[0]] : undefined;
+          if (!src || !target || target.zone !== 'GY') return;
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          src.counters.usedRevive = 1;
+          state.gyOrder[target.ownerId] = state.gyOrder[target.ownerId].filter(
+            (id) => id !== target.instanceId,
+          );
+          target.controllerId = playerId;
+          target.zone = 'MONSTER';
+          target.slotIndex = slot;
+          target.position = 'DEF';
+          target.faceUp = true;
+          target.turnSummoned = state.turnNumber;
+          target.turnPlaced = state.turnNumber;
+          target.hasAttacked = false;
+          target.hasChangedPosition = false;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: target.instanceId,
+            cardId: target.cardId,
+            summonType: 'SPECIAL',
+            position: 'DEF',
+          });
+        },
+      },
+    ],
+  });
+
+  // 20932152: Quickdraw Synchron (5D's Lv5 Tuner) — Discard 1 monster from hand to Special Summon!
+  registerCardScript(20932152, {
+    effects: [
+      {
+        id: 'quickdraw_ss',
+        label: 'Quickdraw Synchron: Odbaci 1 čudovište za Specijalno prizivanje',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const card = state.cards[sourceId];
+          if (!card || card.zone !== 'HAND') return false;
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          return getCardsInZone(state, playerId, 'HAND').some(
+            (c) =>
+              c.instanceId !== sourceId &&
+              getCardDefinition(c.cardId).cardType === 'MONSTER',
+          );
+        },
+        selectTargets: ({ state, playerId, sourceId }) => {
+          const valid = getCardsInZone(state, playerId, 'HAND').filter(
+            (c) =>
+              c.instanceId !== sourceId &&
+              getCardDefinition(c.cardId).cardType === 'MONSTER',
+          );
+          return {
+            min: 1,
+            max: 1,
+            title: 'Quickdraw Synchron — Odbaci 1 čudovište iz ruke',
+            validCardIds: valid.map((c) => c.instanceId),
+          };
+        },
+        resolve: ({ state, playerId, sourceId, targetIds, events }) => {
+          const card = state.cards[sourceId];
+          const disc = targetIds[0];
+          if (!card || card.zone !== 'HAND' || !disc) return;
+          sendToGY(state, disc, events);
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          card.zone = 'MONSTER';
+          card.slotIndex = slot;
+          card.position = 'ATK';
+          card.faceUp = true;
+          card.turnSummoned = state.turnNumber;
+          card.turnPlaced = state.turnNumber;
+          card.hasAttacked = false;
+          card.hasChangedPosition = false;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: card.instanceId,
+            cardId: card.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // 71971554: Speed Warrior (5D's Lv2) — Doubles ATK on summon turn (computed in queries.ts)
+  registerCardScript(71971554, { effects: [] });
+
+  // 62125438: Synchron Explorer (5D's Lv2) — Ignition on summon turn: Revive 1 Tuner from GY!
+  registerCardScript(62125438, {
+    effects: [
+      {
+        id: 'synchron_explorer_revive',
+        label: 'Synchron Explorer: Oživi Tuner iz GY',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const card = state.cards[sourceId];
+          if (
+            !card ||
+            card.zone !== 'MONSTER' ||
+            !card.faceUp ||
+            card.turnSummoned !== state.turnNumber ||
+            card.counters.usedRevive
+          ) {
+            return false;
+          }
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          return getCardsInZone(state, playerId, 'GY').some((c) =>
+            getCardDefinition(c.cardId).subtypes?.includes('Tuner'),
+          );
+        },
+        selectTargets: ({ state, playerId }) => {
+          const valid = getCardsInZone(state, playerId, 'GY').filter((c) =>
+            getCardDefinition(c.cardId).subtypes?.includes('Tuner'),
+          );
+          return {
+            min: 1,
+            max: 1,
+            title: 'Synchron Explorer — Izaberi Tuner iz GY za oživljavanje',
+            validCardIds: valid.map((c) => c.instanceId),
+          };
+        },
+        resolve: ({ state, playerId, sourceId, targetIds, events }) => {
+          const src = state.cards[sourceId];
+          const target = targetIds[0] ? state.cards[targetIds[0]] : undefined;
+          if (!src || !target || target.zone !== 'GY') return;
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          src.counters.usedRevive = 1;
+          state.gyOrder[target.ownerId] = state.gyOrder[target.ownerId].filter(
+            (id) => id !== target.instanceId,
+          );
+          target.controllerId = playerId;
+          target.zone = 'MONSTER';
+          target.slotIndex = slot;
+          target.position = 'ATK';
+          target.faceUp = true;
+          target.turnSummoned = state.turnNumber;
+          target.turnPlaced = state.turnNumber;
+          target.hasAttacked = false;
+          target.hasChangedPosition = false;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: target.instanceId,
+            cardId: target.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // 60800381: Junk Warrior (5D's Lv5 Synchro) — Bonus ATK applied on Synchro Summon
+  registerCardScript(60800381, { effects: [] });
+
+  // 44508094: Stardust Dragon (5D's Lv8 Synchro Ace) — Ignition: Stardust Aura (+500 ATK & destroy 1 enemy S/T once per duel!)
+  registerCardScript(44508094, {
+    effects: [
+      {
+        id: 'stardust_starlight',
+        label: 'Stardust Dragon: Starlight Blast (Uništi 1 protivnički Spell/Trap)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const card = state.cards[sourceId];
+          if (
+            !card ||
+            card.zone !== 'MONSTER' ||
+            !card.faceUp ||
+            (card.counters.usedTurn ?? 0) === state.turnNumber
+          ) {
+            return false;
+          }
+          const opp = getOpponent(playerId);
+          return (
+            getCardsInZone(state, opp, 'SPELL_TRAP').length +
+              getCardsInZone(state, opp, 'FIELD').length >
+            0
+          );
+        },
+        selectTargets: ({ state, playerId }) => {
+          const opp = getOpponent(playerId);
+          const targets = [
+            ...getCardsInZone(state, opp, 'SPELL_TRAP'),
+            ...getCardsInZone(state, opp, 'FIELD'),
+          ];
+          return {
+            min: 1,
+            max: 1,
+            title: 'Stardust Dragon — Uništi 1 protivnički Spell/Trap',
+            validCardIds: targets.map((c) => c.instanceId),
+          };
+        },
+        resolve: ({ state, sourceId, targetIds, events }) => {
+          const card = state.cards[sourceId];
+          if (card) card.counters.usedTurn = state.turnNumber;
+          if (targetIds[0]) {
+            sendToGY(state, targetIds[0], events, 'EFFECT');
           }
         },
       },

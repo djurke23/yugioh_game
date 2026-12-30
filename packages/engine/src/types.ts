@@ -224,7 +224,7 @@ export type GameEvent =
       playerId: PlayerId;
       cardInstanceId: string;
       cardId: number;
-      summonType: 'NORMAL' | 'TRIBUTE' | 'FLIP' | 'SPECIAL' | 'FUSION';
+      summonType: 'NORMAL' | 'TRIBUTE' | 'FLIP' | 'SPECIAL' | 'FUSION' | 'SYNCHRO' | 'RITUAL';
       position: BattlePosition;
     }
   | { type: 'MONSTER_SET'; playerId: PlayerId; cardInstanceId: string }
@@ -316,6 +316,7 @@ export type GameAction =
   | { type: 'DECLARE_ATTACK'; playerId: PlayerId; attackerId: string; targetId: string | null }
   | { type: 'CHANGE_PHASE'; playerId: PlayerId; nextPhase: Phase }
   | { type: 'ACTIVATE_SKILL'; playerId: PlayerId }
+  | { type: 'SYNCHRO_SUMMON'; playerId: PlayerId; synchroInstanceId: string }
   | {
       type: 'SUBMIT_CHOICE';
       playerId: PlayerId;

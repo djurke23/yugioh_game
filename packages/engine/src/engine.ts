@@ -9,6 +9,7 @@ import {
   getFusionMaterialMatches,
   getOpponent,
   getSummonableFusionMonsters,
+  getSynchroMaterialCombo,
   getTributeRequirement,
   isJinzoActive,
 } from './queries.js';
@@ -252,6 +253,9 @@ export function dispatchAction(
     case 'ACTIVATE_SKILL':
       error = handleActivateSkill(state, action, events);
       break;
+    case 'SYNCHRO_SUMMON':
+      error = handleSynchroSummon(state, action, events);
+      break;
     case 'SUBMIT_CHOICE':
       error = 'Trenutno nema aktivnog izbora.';
       break;
@@ -293,6 +297,91 @@ function handleActivateSkill(
   });
   skill.execute(state, action.playerId, events);
   runStateBasedChecks(state, events);
+  return undefined;
+}
+
+function handleSynchroSummon(
+  state: GameState,
+  action: Extract<GameAction, { type: 'SYNCHRO_SUMMON' }>,
+  events: GameEvent[],
+): string | undefined {
+  if (!isMainPhase(state.phase)) {
+    return 'Synchro Summon je moguć samo u Main Phase.';
+  }
+  const synchro = state.cards[action.synchroInstanceId];
+  if (
+    !synchro ||
+    synchro.controllerId !== action.playerId ||
+    synchro.zone !== 'EXTRA'
+  ) {
+    return 'Synchro čudovište mora biti u tvom Extra Deck-u.';
+  }
+  const materials = getSynchroMaterialCombo(
+    state,
+    action.playerId,
+    synchro.cardId,
+  );
+  if (!materials) {
+    return 'Nemaš odgovarajući Tuner + non-Tuner zbir Levela na tabli.';
+  }
+
+  for (const mId of materials) {
+    sendToGY(state, mId, events);
+  }
+
+  const slot = getFreeSlot(state, action.playerId, 'MONSTER');
+  if (slot === null) {
+    return 'Nema slobodne Monster zone.';
+  }
+
+  synchro.zone = 'MONSTER';
+  synchro.slotIndex = slot;
+  synchro.position = 'ATK';
+  synchro.faceUp = true;
+  synchro.turnSummoned = state.turnNumber;
+  synchro.turnPlaced = state.turnNumber;
+  synchro.hasAttacked = false;
+  synchro.hasChangedPosition = false;
+
+  // Junk Warrior (60800381): gains ATK equal to total ATK of all Lv <= 2 monsters you control!
+  if (synchro.cardId === 60800381) {
+    const lv2Bonus = getCardsInZone(state, action.playerId, 'MONSTER')
+      .filter(
+        (c) =>
+          c.instanceId !== synchro.instanceId &&
+          c.faceUp &&
+          (getCardDefinition(c.cardId).level ?? 99) <= 2,
+      )
+      .reduce((acc, c) => acc + getEffectiveStats(state, c.instanceId).atk, 0);
+    if (lv2Bonus > 0) {
+      synchro.counters.bonusAtk = (synchro.counters.bonusAtk ?? 0) + lv2Bonus;
+    }
+  }
+
+  const summonEvent: GameEvent = {
+    type: 'MONSTER_SUMMONED',
+    playerId: action.playerId,
+    cardInstanceId: synchro.instanceId,
+    cardId: synchro.cardId,
+    summonType: 'SYNCHRO',
+    position: 'ATK',
+  };
+  events.push(summonEvent);
+  events.push({
+    type: 'LOG',
+    message: `SYNCHRO SUMMON! ${state.players[action.playerId].name} priziva ${getCardDefinition(synchro.cardId).name}!`,
+  });
+
+  openChainWindow(
+    state,
+    getOpponent(action.playerId),
+    {
+      windowType: 'POST_SUMMON',
+      triggerEvent: summonEvent,
+      passedPlayers: [],
+    },
+    events,
+  );
   return undefined;
 }
 
@@ -641,11 +730,14 @@ function handleActivateCard(
       return 'Ova Trap karta se aktivira samo kao odgovor na odgovarajući događaj.';
     }
   } else if (def.cardType === 'MONSTER') {
-    // Support Ignition Monster Effects on the field (e.g. Time Wizard)
+    // Support Ignition Monster Effects on field AND Hand Special Summon effects (Cyber Dragon, Quickdraw Synchron)
     if (!isMainPhase(state.phase)) {
       return 'Efekat ovog čudovišta se aktivira samo u Main Phase.';
     }
-    if (card.zone !== 'MONSTER' || !card.faceUp || effect.kind !== 'ACTIVATION') {
+    const isFieldIgnition = card.zone === 'MONSTER' && card.faceUp;
+    const isHandSS =
+      card.zone === 'HAND' && (card.cardId === 70095154 || card.cardId === 20932152);
+    if ((!isFieldIgnition && !isHandSS) || effect.kind !== 'ACTIVATION') {
       return 'Ova karta se ne aktivira ručno na ovaj način.';
     }
   } else {
@@ -1332,7 +1424,14 @@ function resolvePendingBattle(state: GameState, events: GameEvent[]): void {
       return;
     }
 
-    attacker.hasAttacked = true;
+    // Cyber Twin Dragon (74157028) can attack TWICE during each Battle Phase!
+    const attacks =
+      (attacker.counters.attacksTurn === state.turnNumber
+        ? (attacker.counters.attacksCount ?? 0)
+        : 0) + 1;
+    attacker.counters.attacksTurn = state.turnNumber;
+    attacker.counters.attacksCount = attacks;
+    attacker.hasAttacked = attacker.cardId === 74157028 ? attacks >= 2 : true;
     const atk = getEffectiveStats(state, attacker.instanceId).atk;
     changeLP(state, opp, -atk, 'BATTLE', events);
     events.push({
@@ -1354,7 +1453,13 @@ function resolvePendingBattle(state: GameState, events: GameEvent[]): void {
     return;
   }
 
-  attacker.hasAttacked = true;
+  const attacks =
+    (attacker.counters.attacksTurn === state.turnNumber
+      ? (attacker.counters.attacksCount ?? 0)
+      : 0) + 1;
+  attacker.counters.attacksTurn = state.turnNumber;
+  attacker.counters.attacksCount = attacks;
+  attacker.hasAttacked = attacker.cardId === 74157028 ? attacks >= 2 : true;
 
   // Damage Step — Flip face-down defender face-up
   let flipTriggerQueued = false;
@@ -1401,6 +1506,11 @@ function resolvePendingBattle(state: GameState, events: GameEvent[]): void {
     // Defender is in DEF position
     if (attackerStats.atk > defenderStats.def) {
       destroyDefender = true;
+      // Cyber End Dragon (1546123) deals Piercing Battle Damage!
+      if (attacker.cardId === 1546123) {
+        damageToPlayer = opp;
+        damageAmount = attackerStats.atk - defenderStats.def;
+      }
     } else if (attackerStats.atk < defenderStats.def) {
       damageToPlayer = battle.attackerPlayerId;
       damageAmount = defenderStats.def - attackerStats.atk;
@@ -1830,17 +1940,27 @@ export function getCardActions(
   const mainPhase = isMainPhase(state.phase);
 
   if (def.cardType === 'MONSTER') {
-    if (card.zone === 'HAND' && mainPhase && !player.normalSummonUsed) {
+    if (card.zone === 'HAND' && mainPhase) {
+      const isRitual = def.frameType === 'ritual';
       const tributes = getTributeRequirement(card.cardId);
       const myMonsters = getCardsInZone(state, playerId, 'MONSTER');
       const hasSpace =
-        tributes > 0
+        !isRitual &&
+        !player.normalSummonUsed &&
+        (tributes > 0
           ? myMonsters.length >= tributes
-          : getFreeSlot(state, playerId, 'MONSTER') !== null;
+          : getFreeSlot(state, playerId, 'MONSTER') !== null);
+      const handScript = getCardScript(card.cardId);
+      const handAct = handScript?.effects.find((e) => e.kind === 'ACTIVATION');
+      const canHandActivate =
+        (card.cardId === 70095154 || card.cardId === 20932152) &&
+        !!handAct &&
+        handAct.canActivate({ state, playerId, sourceId: card.instanceId });
       return {
         ...none,
         canNormalSummon: hasSpace,
         canSetMonster: hasSpace,
+        canActivate: canHandActivate,
         tributesNeeded: tributes,
       };
     }

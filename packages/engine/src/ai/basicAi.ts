@@ -5,6 +5,7 @@ import {
   getCardsInZone,
   getEffectiveStats,
   getOpponent,
+  getSummonableSynchroMonsters,
   getTributeRequirement,
 } from '../queries.js';
 import type { GameAction, GameState, PlayerId } from '../types.js';
@@ -57,7 +58,13 @@ export function chooseAiAction(
         skillId === 'harpies_hunting_ground' ||
         skillId === 'draw_sense_spell' ||
         skillId === 'destiny_draw' ||
-        ((skillId === 'beatdown' || skillId === 'power_of_tributed') &&
+        skillId === 'cyber_style' ||
+        skillId === 'fusion_reserve_cyber' ||
+        skillId === 'mark_of_the_dragon' ||
+        skillId === 'miracle_draw' ||
+        ((skillId === 'beatdown' ||
+          skillId === 'power_of_tributed' ||
+          skillId === 'tuning_accel') &&
           myMonsters.some((m) => m.faceUp && m.position === 'ATK') &&
           state.turnNumber > 1) ||
         (skillId === 'last_gamble' &&
@@ -65,6 +72,37 @@ export function chooseAiAction(
           state.players[aiPlayerId].lp <= 1500);
       if (shouldUseSkill) {
         return { type: 'ACTIVATE_SKILL', playerId: aiPlayerId };
+      }
+    }
+
+    // 0b. Synchro Summon whenever a Synchro Monster (Stardust Dragon / Junk Warrior) is available!
+    const synchros = getSummonableSynchroMonsters(state, aiPlayerId);
+    if (synchros.length > 0) {
+      const best = [...synchros].sort(
+        (a, b) =>
+          (getCardDefinition(b.cardId).atk ?? 0) -
+          (getCardDefinition(a.cardId).atk ?? 0),
+      )[0];
+      return {
+        type: 'SYNCHRO_SUMMON',
+        playerId: aiPlayerId,
+        synchroInstanceId: best.instanceId,
+      };
+    }
+
+    // 0c. Hand Special Summons & Power Bond & Ritual Spells!
+    for (const specialId of [70095154, 37630732, 55761792, 41426869]) {
+      const card = hand.find(
+        (c) =>
+          c.cardId === specialId &&
+          getCardActions(state, aiPlayerId, c.instanceId).canActivate,
+      );
+      if (card) {
+        return {
+          type: 'ACTIVATE_CARD',
+          playerId: aiPlayerId,
+          cardInstanceId: card.instanceId,
+        };
       }
     }
 

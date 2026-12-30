@@ -9,6 +9,7 @@ import {
   HelpCircle,
   Link2,
   LogOut,
+  Music,
   Palette,
   RotateCcw,
   Settings,
@@ -46,6 +47,8 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const duelistName = useSettingsStore((s) => s.duelistName);
   const sfxEnabled = useSettingsStore((s) => s.sfxEnabled);
   const sfxVolume = useSettingsStore((s) => s.sfxVolume);
+  const bgmEnabled = useSettingsStore((s) => s.bgmEnabled);
+  const bgmVolume = useSettingsStore((s) => s.bgmVolume);
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const animationSpeed = useSettingsStore((s) => s.animationSpeed);
   const defaultFormat = useSettingsStore((s) => s.defaultFormat);
@@ -60,6 +63,8 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const setDuelistName = useSettingsStore((s) => s.setDuelistName);
   const setSfxEnabled = useSettingsStore((s) => s.setSfxEnabled);
   const setSfxVolume = useSettingsStore((s) => s.setSfxVolume);
+  const setBgmEnabled = useSettingsStore((s) => s.setBgmEnabled);
+  const setBgmVolume = useSettingsStore((s) => s.setBgmVolume);
   const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
   const setAnimationSpeed = useSettingsStore((s) => s.setAnimationSpeed);
   const setDefaultFormat = useSettingsStore((s) => s.setDefaultFormat);
@@ -316,6 +321,48 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
                 value={sfxVolume}
                 onChange={(e) => setSfxVolume(Number(e.target.value))}
                 className="flex-1 accent-amber-400 cursor-pointer"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Dynamic Duel Arena BGM + Climax Music */}
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-sky-300 shrink-0">
+                <Music className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm text-white">
+                  Duel Arena Muzika (BGM + Climax)
+                </div>
+                <div className="text-xs text-slate-400 mt-0.5">
+                  Dinamična pozadinska muzika koja se ubrzava kad LP padne ispod 25%!
+                </div>
+              </div>
+            </div>
+            <Toggle
+              checked={bgmEnabled}
+              onChange={(v) => {
+                setBgmEnabled(v);
+                playSfx('click');
+              }}
+            />
+          </div>
+          {bgmEnabled && (
+            <div className="flex items-center gap-3 pt-1">
+              <span className="text-[11px] font-bold text-slate-400 w-16">
+                Jačina: {Math.round(bgmVolume * 100)}%
+              </span>
+              <input
+                type="range"
+                min={0.05}
+                max={1}
+                step={0.05}
+                value={bgmVolume}
+                onChange={(e) => setBgmVolume(Number(e.target.value))}
+                className="flex-1 accent-sky-400 cursor-pointer"
               />
             </div>
           )}

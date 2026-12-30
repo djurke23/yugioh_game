@@ -39,7 +39,7 @@ export function EncyclopediaView() {
   const [tab, setTab] = useState<CodexTab>('CARDS');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CardFilter>('ALL');
-  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX'>('ALL');
+  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX' | '5DS'>('ALL');
   const [sortBy, setSortBy] = useState<SortMode>('ATK');
   const [deckCharId, setDeckCharId] = useState<CharacterId>('yugi');
   const [deckFormat, setDeckFormat] = useState<FormatId>('CLASSIC_DM');
@@ -198,7 +198,8 @@ export function EncyclopediaView() {
                 ['ALL', 'Sve ere'],
                 ['DM', 'DM'],
                 ['GX', 'GX'],
-              ] as ['ALL' | 'DM' | 'GX', string][]
+                ['5DS', "5D's"],
+              ] as ['ALL' | 'DM' | 'GX' | '5DS', string][]
             ).map(([k, label]) => (
               <button
                 key={k}

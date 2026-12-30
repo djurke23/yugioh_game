@@ -52,7 +52,17 @@ export function parseDeckCode(
       const mainDeck = (parsed.m ?? []).filter((id) => Boolean(DM_CARDS[id]) && !isExtraDeckCard(id));
       const extraDeck = (parsed.e ?? []).filter((id) => Boolean(DM_CARDS[id]) && isExtraDeckCard(id));
       if (mainDeck.length === 0 && extraDeck.length === 0) return null;
-      const validChars: CharacterId[] = ['yugi', 'kaiba', 'joey', 'mai', 'pegasus', 'marik', 'jaden'];
+      const validChars: CharacterId[] = [
+        'yugi',
+        'kaiba',
+        'joey',
+        'mai',
+        'pegasus',
+        'marik',
+        'jaden',
+        'zane',
+        'yusei',
+      ];
       const charId = validChars.includes(parsed.c as CharacterId)
         ? (parsed.c as CharacterId)
         : 'yugi';

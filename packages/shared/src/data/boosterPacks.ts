@@ -9,7 +9,7 @@ export interface BoosterPackDefinition {
   id: string;
   name: string;
   code: string;
-  era: 'DM' | 'GX';
+  era: 'DM' | 'GX' | '5DS';
   description: string;
   priceGold: number;
   priceGems: number;
@@ -184,6 +184,37 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
       { cardId: 84327329, rarity: 'COMMON' },     // Clayman
       { cardId: 56120475, rarity: 'COMMON' },     // Sakuretsu Armor
       { cardId: 73134081, rarity: 'COMMON' },     // Final Flame
+    ],
+  },
+  {
+    id: 'stardust_overdrive',
+    name: '5D\'s & Cyber Ritual Overdrive',
+    code: '5DS1',
+    era: '5DS',
+    description:
+      'Synchro, Cyber Dragon & Ritual legende! Stardust Dragon, Junk Warrior, Cyber End Dragon, Power Bond, Black Luster Soldier i Relinquished!',
+    priceGold: 450,
+    priceGems: 65,
+    cardsPerPack: 5,
+    gradient: 'from-emerald-600 via-teal-800 to-slate-950',
+    spotlightCardId: 44508094,
+    pool: [
+      { cardId: 44508094, rarity: 'ULTRA_RARE' }, // Stardust Dragon
+      { cardId: 1546123, rarity: 'ULTRA_RARE' },  // Cyber End Dragon
+      { cardId: 5405694, rarity: 'ULTRA_RARE' },  // Black Luster Soldier
+      { cardId: 64631466, rarity: 'ULTRA_RARE' }, // Relinquished
+      { cardId: 60800381, rarity: 'SUPER_RARE' }, // Junk Warrior
+      { cardId: 74157028, rarity: 'SUPER_RARE' }, // Cyber Twin Dragon
+      { cardId: 70095154, rarity: 'SUPER_RARE' }, // Cyber Dragon
+      { cardId: 37630732, rarity: 'SUPER_RARE' }, // Power Bond
+      { cardId: 63977008, rarity: 'RARE' },       // Junk Synchron
+      { cardId: 20932152, rarity: 'RARE' },       // Quickdraw Synchron
+      { cardId: 55761792, rarity: 'RARE' },       // Black Luster Ritual
+      { cardId: 41426869, rarity: 'RARE' },       // Black Illusion Ritual
+      { cardId: 71971554, rarity: 'COMMON' },     // Speed Warrior
+      { cardId: 62125438, rarity: 'COMMON' },     // Synchron Explorer
+      { cardId: 24094653, rarity: 'COMMON' },     // Polymerization
+      { cardId: 70046172, rarity: 'COMMON' },     // Rush Recklessly
     ],
   },
 ];

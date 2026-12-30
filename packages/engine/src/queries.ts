@@ -140,6 +140,22 @@ export function getEffectiveStats(
       defense += card.counters.raPower;
     }
 
+    // Relinquished (64631466): gains absorbed enemy monster's ATK/DEF!
+    if (card.cardId === 64631466 && card.counters.absorbedAtk !== undefined) {
+      atk = card.counters.absorbedAtk;
+      defense = card.counters.absorbedDef ?? 0;
+    }
+
+    // Speed Warrior (71971554): doubles original ATK on the turn it was summoned!
+    if (card.cardId === 71971554 && card.turnSummoned === state.turnNumber) {
+      atk = baseAtk * 2;
+    }
+
+    // Junk Warrior (60800381) / Power Bond (37630732): permanent summon ATK bonus!
+    if (card.counters.bonusAtk) {
+      atk += card.counters.bonusAtk;
+    }
+
     // Dark Magician Girl (38033121): +300 ATK for each Dark Magician in either GY
     if (card.cardId === 38033121) {
       const dmInGy = Object.values(state.cards).filter(
@@ -324,4 +340,64 @@ export function getSummonableFusionMonsters(
     );
     return hasFree || materialOnField;
   });
+}
+
+/**
+ * 5D's Synchro Summon Helper:
+ * Finds 1 face-up Tuner + 1 or more face-up non-Tuner monsters on player's field
+ * whose Levels sum EXACTLY to the Synchro Monster's Level!
+ */
+export function getSynchroMaterialCombo(
+  state: GameState,
+  playerId: PlayerId,
+  synchroCardId: number,
+): string[] | null {
+  const def = getCardDefinition(synchroCardId);
+  if (def.frameType !== 'synchro' || !def.level) return null;
+  const targetLv = def.level;
+
+  const faceUpMonsters = getCardsInZone(state, playerId, 'MONSTER').filter(
+    (c) => c.faceUp,
+  );
+  const tuners = faceUpMonsters.filter((c) =>
+    getCardDefinition(c.cardId).subtypes?.includes('Tuner'),
+  );
+  const nonTuners = faceUpMonsters.filter(
+    (c) => !getCardDefinition(c.cardId).subtypes?.includes('Tuner'),
+  );
+  if (tuners.length === 0 || nonTuners.length === 0) return null;
+
+  for (const tuner of tuners) {
+    const tunerLv = getCardDefinition(tuner.cardId).level ?? 0;
+    const rem = targetLv - tunerLv;
+    if (rem <= 0) continue;
+
+    // Subset sum over non-tuners (max 5 slots -> at most 31 subsets, instant!)
+    const n = nonTuners.length;
+    for (let mask = 1; mask < 1 << n; mask++) {
+      let sum = 0;
+      const chosen: string[] = [tuner.instanceId];
+      for (let i = 0; i < n; i++) {
+        if (mask & (1 << i)) {
+          const m = nonTuners[i];
+          sum += getCardDefinition(m.cardId).level ?? 0;
+          chosen.push(m.instanceId);
+        }
+      }
+      if (sum === rem) return chosen;
+    }
+  }
+  return null;
+}
+
+export function getSummonableSynchroMonsters(
+  state: GameState,
+  playerId: PlayerId,
+): CardInstance[] {
+  if (state.winnerId || state.pendingPrompt) return [];
+  if (state.activePlayerId !== playerId) return [];
+  if (state.phase !== 'MAIN1' && state.phase !== 'MAIN2') return [];
+  return getCardsInZone(state, playerId, 'EXTRA').filter(
+    (c) => getSynchroMaterialCombo(state, playerId, c.cardId) !== null,
+  );
 }

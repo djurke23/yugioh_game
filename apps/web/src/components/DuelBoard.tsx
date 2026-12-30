@@ -7,6 +7,7 @@ import {
   getEffectiveStats,
   getOpponent,
   getSkillDefinition,
+  getSummonableSynchroMonsters,
   projectStateForPlayer,
   type Phase,
   type PlayerId,
@@ -24,6 +25,7 @@ import {
   Home,
   Layers,
   Link2,
+  Music,
   RotateCcw,
   ScrollText,
   Shield,
@@ -38,6 +40,11 @@ import { useCardZoomStore } from '../stores/cardZoomStore';
 import { useDuelStore, type FloatingLpDelta } from '../stores/duelStore';
 import { useMultiplayerStore } from '../stores/multiplayerStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import {
+  setDuelBgmClimax,
+  startDuelBgm,
+  stopDuelBgm,
+} from '../utils/bgmEngine';
 import { playSfx } from '../utils/soundFx';
 import { CardInspector } from './CardInspector';
 import { DialogueModal } from './DialogueModal';
@@ -84,6 +91,7 @@ export function DuelBoard() {
   const openZoneViewer = useDuelStore((s) => s.openZoneViewer);
   const campaignContext = useDuelStore((s) => s.campaignContext);
   const victoryRewards = useDuelStore((s) => s.victoryRewards);
+  const matchStats = useDuelStore((s) => s.matchStats);
   const onlineTurnTimeLeft = useDuelStore((s) => s.onlineTurnTimeLeft);
   const rematch = useDuelStore((s) => s.rematch);
   const exitToMenu = useDuelStore((s) => s.exitToMenu);
@@ -101,6 +109,8 @@ export function DuelBoard() {
   const showHints = useSettingsStore((s) => s.showHints);
   const sfxEnabled = useSettingsStore((s) => s.sfxEnabled);
   const setSfxEnabled = useSettingsStore((s) => s.setSfxEnabled);
+  const bgmEnabled = useSettingsStore((s) => s.bgmEnabled);
+  const setBgmEnabled = useSettingsStore((s) => s.setBgmEnabled);
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
   const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
@@ -130,6 +140,29 @@ export function DuelBoard() {
     setEndTurnArmed(false);
   }, [gameState?.turnNumber, gameState?.phase]);
 
+  // Dynamic Duel Arena BGM + Climax Music (<= 25% LP triggers Climax tempo!)
+  const p1Lp = gameState?.players.P1.lp ?? 8000;
+  const p2Lp = gameState?.players.P2.lp ?? 8000;
+  const maxStartLp = gameState?.format.startingLP ?? 8000;
+  const hasWinner = Boolean(gameState?.winnerId);
+  const isClimax =
+    Math.min(p1Lp, p2Lp) <= Math.floor(maxStartLp * 0.25);
+
+  useEffect(() => {
+    if (!gameState || hasWinner || !bgmEnabled) {
+      stopDuelBgm();
+      return;
+    }
+    startDuelBgm(isClimax);
+    return () => {
+      stopDuelBgm();
+    };
+  }, [bgmEnabled, hasWinner, Boolean(gameState)]);
+
+  useEffect(() => {
+    setDuelBgmClimax(isClimax);
+  }, [isClimax]);
+
   if (!gameState) return null;
 
   const activeTheme =
@@ -151,6 +184,16 @@ export function DuelBoard() {
   const oppMonsters = getCardsInZone(gameState, oppId, 'MONSTER');
   const viewerField = getCardsInZone(gameState, viewerId, 'FIELD')[0];
   const oppField = getCardsInZone(gameState, oppId, 'FIELD')[0];
+  const viewerBanished = getCardsInZone(gameState, viewerId, 'BANISHED');
+  const oppBanished = getCardsInZone(gameState, oppId, 'BANISHED');
+  const summonableSynchros = isViewerTurn
+    ? getSummonableSynchroMonsters(gameState, viewerId)
+    : [];
+  const equippedTargets = new Set(
+    Object.values(gameState.cards)
+      .filter((c) => c.zone === 'SPELL_TRAP' && c.faceUp && c.equippedToId)
+      .map((c) => c.equippedToId as string),
+  );
 
   const getSlotCard = (
     pId: PlayerId,
@@ -383,6 +426,24 @@ export function DuelBoard() {
             <button
               type="button"
               onClick={() => {
+                const next = !bgmEnabled;
+                setBgmEnabled(next);
+                if (!next) stopDuelBgm();
+              }}
+              className={`rounded-lg border p-1.5 cursor-pointer transition ${
+                bgmEnabled
+                  ? isClimax
+                    ? 'border-rose-400/50 bg-rose-500/20 text-rose-300 animate-pulse'
+                    : 'border-sky-400/35 bg-sky-500/15 text-sky-300'
+                  : 'border-white/10 bg-white/5 text-slate-500'
+              }`}
+              title={bgmEnabled ? 'Isključi Duel muziku (BGM)' : 'Uključi Duel muziku (BGM)'}
+            >
+              <Music className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 playSfx('click');
                 setBoard3dEnabled(!board3dEnabled);
               }}
@@ -563,18 +624,31 @@ export function DuelBoard() {
 
             {/* Opponent Monster Row + GY + Field */}
             <div className="relative flex items-center justify-between gap-1 sm:gap-2">
-              <ZonePile
-                label="GY"
-                count={gameState.gyOrder[oppId].length}
-                topCardId={
-                  gameState.gyOrder[oppId].length > 0
-                    ? gameState.cards[
-                        gameState.gyOrder[oppId][gameState.gyOrder[oppId].length - 1]
-                      ]?.cardId
-                    : undefined
-                }
-                onClick={() => openZoneViewer({ playerId: oppId, zone: 'GY' })}
-              />
+              <div className="flex flex-col items-center gap-1 shrink-0">
+                <ZonePile
+                  label="GY"
+                  count={gameState.gyOrder[oppId].length}
+                  topCardId={
+                    gameState.gyOrder[oppId].length > 0
+                      ? gameState.cards[
+                          gameState.gyOrder[oppId][gameState.gyOrder[oppId].length - 1]
+                        ]?.cardId
+                      : undefined
+                  }
+                  onClick={() => openZoneViewer({ playerId: oppId, zone: 'GY' })}
+                />
+                {oppBanished.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openZoneViewer({ playerId: oppId, zone: 'BANISHED' })
+                    }
+                    className="rounded-md border border-purple-400/50 bg-purple-950/80 px-1.5 py-0.5 text-[8px] font-mono font-black text-purple-200 cursor-pointer"
+                  >
+                    BAN {oppBanished.length}
+                  </button>
+                )}
+              </div>
 
               <div
                 className="relative flex-1 grid gap-1 sm:gap-2 justify-items-center"
@@ -716,7 +790,31 @@ export function DuelBoard() {
               ) : null}
             </div>
 
-            <div className="flex items-center gap-1.5 ml-auto">
+            <div className="flex items-center gap-1.5 ml-auto flex-wrap justify-end">
+              {/* 5D's Synchro Summon Button(s) when Tuner + non-Tuner Levels match! */}
+              {summonableSynchros.map((syn) => {
+                const sDef = getCardDefinition(syn.cardId);
+                return (
+                  <button
+                    key={syn.instanceId}
+                    type="button"
+                    onClick={() => {
+                      playSfx('ace_summon');
+                      performAction({
+                        type: 'SYNCHRO_SUMMON',
+                        playerId: viewerId,
+                        synchroInstanceId: syn.instanceId,
+                      });
+                    }}
+                    className="rounded-lg bg-gradient-to-r from-slate-100 via-emerald-200 to-white px-2.5 py-1.5 text-[11px] font-black text-slate-950 shadow-[0_0_18px_rgba(167,243,208,0.8)] animate-pulse flex items-center gap-1 cursor-pointer"
+                    title={`Synchro Summon: ${sDef.name}`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Synchro: {sDef.name.split(' ')[0]}</span>
+                  </button>
+                );
+              })}
+
               {/* Duel Links Character Skill Button */}
               {viewer.skillId &&
                 getSkillDefinition(viewer.skillId).kind ===
@@ -908,9 +1006,11 @@ export function DuelBoard() {
                             badge={
                               !card.faceUp
                                 ? 'SET'
-                                : card.hasAttacked
-                                  ? 'ATK✓'
-                                  : undefined
+                                : equippedTargets.has(card.instanceId)
+                                  ? 'EQ'
+                                  : card.hasAttacked
+                                    ? 'ATK✓'
+                                    : undefined
                             }
                             highlighted={
                               selectedCardId === card.instanceId ||
@@ -932,20 +1032,33 @@ export function DuelBoard() {
                 })}
               </div>
 
-              <ZonePile
-                label="GY"
-                count={gameState.gyOrder[viewerId].length}
-                topCardId={
-                  gameState.gyOrder[viewerId].length > 0
-                    ? gameState.cards[
-                        gameState.gyOrder[viewerId][
-                          gameState.gyOrder[viewerId].length - 1
-                        ]
-                      ]?.cardId
-                    : undefined
-                }
-                onClick={() => openZoneViewer({ playerId: viewerId, zone: 'GY' })}
-              />
+              <div className="flex flex-col items-center gap-1 shrink-0">
+                <ZonePile
+                  label="GY"
+                  count={gameState.gyOrder[viewerId].length}
+                  topCardId={
+                    gameState.gyOrder[viewerId].length > 0
+                      ? gameState.cards[
+                          gameState.gyOrder[viewerId][
+                            gameState.gyOrder[viewerId].length - 1
+                          ]
+                        ]?.cardId
+                      : undefined
+                  }
+                  onClick={() => openZoneViewer({ playerId: viewerId, zone: 'GY' })}
+                />
+                {viewerBanished.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openZoneViewer({ playerId: viewerId, zone: 'BANISHED' })
+                    }
+                    className="rounded-md border border-purple-400/50 bg-purple-950/80 px-1.5 py-0.5 text-[8px] font-mono font-black text-purple-200 cursor-pointer"
+                  >
+                    BAN {viewerBanished.length}
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Viewer Spell/Trap Row + Extra + Deck */}
@@ -991,7 +1104,13 @@ export function DuelBoard() {
                             cardId={card.cardId}
                             faceDown={!card.faceUp}
                             size="sm"
-                            badge={!card.faceUp ? 'SET' : undefined}
+                            badge={
+                              !card.faceUp
+                                ? 'SET'
+                                : gameState.cards[card.instanceId]?.equippedToId
+                                  ? 'EQ'
+                                  : undefined
+                            }
                             highlighted={
                               selectedCardId === card.instanceId
                                 ? 'selected'
@@ -1390,6 +1509,34 @@ export function DuelBoard() {
                   {gameState.players[gameState.winnerId].name} je pobedio!
                 </h2>
                 <p className="text-sm text-slate-300 mt-2">{gameState.winReason}</p>
+
+                {/* Post-Duel Battle Statistics Summary */}
+                <div className="mt-4 grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 p-2.5 text-center">
+                  <div>
+                    <div className="font-mono text-sm font-black text-rose-400">
+                      {matchStats.maxHit}
+                    </div>
+                    <div className="text-[9px] text-slate-400">Max Udarac</div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-sm font-black text-amber-300">
+                      {matchStats.summons}
+                    </div>
+                    <div className="text-[9px] text-slate-400">Prizivanja</div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-sm font-black text-teal-300">
+                      {matchStats.spellTraps}
+                    </div>
+                    <div className="text-[9px] text-slate-400">Spell/Trap</div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-sm font-black text-sky-300">
+                      T{gameState.turnNumber}
+                    </div>
+                    <div className="text-[9px] text-slate-400">Poteza</div>
+                  </div>
+                </div>
 
                 {victoryRewards && (
                   <div className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3.5 space-y-2">

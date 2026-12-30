@@ -20,9 +20,9 @@ import {
 const FILLER = [91152256, 91152256, 91152256, 91152256, 91152256, 91152256, 91152256];
 
 describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () => {
-  it('validates all 7 DM+GX character decks, 11 campaign stages, and ZERO unscripted cards in catalog', () => {
-    expect(CHARACTER_LIST).toHaveLength(7);
-    expect(ALL_CAMPAIGN_STAGES).toHaveLength(11);
+  it('validates all 9 DM+GX+5DS character decks, 14 campaign stages, and ZERO unscripted cards in catalog', () => {
+    expect(CHARACTER_LIST).toHaveLength(9);
+    expect(ALL_CAMPAIGN_STAGES).toHaveLength(14);
 
     // Bug Bash Guarantee: every single card in catalog is either Normal, Fusion with recipe, or scripted/passive!
     const scriptedSet = new Set([
@@ -147,5 +147,54 @@ describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () 
     res = dispatchAction(res.state, { type: 'ACTIVATE_SKILL', playerId: 'P2' });
     expect(res.state.players.P1.lp).toBe(2000);
     expect(res.state.players.P2.skillUsesRemaining).toBe(1);
+  });
+
+  it('executes 5D\'s Synchro Summon (Junk Synchron Lv3 + Synchron Carrier Lv2 -> Junk Warrior Lv5)', () => {
+    const p1Deck = [
+      63977008, // Junk Synchron (Lv3 Tuner)
+      62125438, // Synchron Carrier (Lv2 non-Tuner)
+      5405694,  // Black Luster Soldier (Lv8 Ritual)
+      55761792, // Black Luster Ritual
+      ...FILLER, ...FILLER, ...FILLER,
+    ];
+    const p2Deck = [91152256, ...FILLER, ...FILLER, ...FILLER];
+
+    const { state: s0 } = createGame({
+      formatId: 'SPEED_DUEL',
+      skipShuffle: true,
+      p1: { name: 'Yusei', mainDeck: p1Deck, extraDeck: [60800381, 44508094] },
+      p2: { name: 'Kaiba', mainDeck: p2Deck, extraDeck: [] },
+    });
+
+    // Place Synchron Carrier (Lv2 non-Tuner) & Normal Summon Junk Synchron (Lv3 Tuner)
+    const hand = getCardsInZone(s0, 'P1', 'HAND');
+    const junk = hand.find((c) => c.cardId === 63977008)!;
+    const carrier = hand.find((c) => c.cardId === 62125438)!;
+    carrier.zone = 'MONSTER';
+    carrier.slotIndex = 0;
+    carrier.faceUp = true;
+    carrier.position = 'ATK';
+
+    const r1 = dispatchAction(s0, {
+      type: 'NORMAL_SUMMON',
+      playerId: 'P1',
+      cardInstanceId: junk.instanceId,
+      position: 'ATK',
+      faceUp: true,
+    });
+    expect(r1.error).toBeUndefined();
+
+    // Synchro Summon Junk Warrior (Lv5 = 3 + 2)!
+    const extraJunkWarrior = getCardsInZone(r1.state, 'P1', 'EXTRA').find(
+      (c) => c.cardId === 60800381,
+    )!;
+    const r2 = dispatchAction(r1.state, {
+      type: 'SYNCHRO_SUMMON',
+      playerId: 'P1',
+      synchroInstanceId: extraJunkWarrior.instanceId,
+    });
+    expect(r2.error).toBeUndefined();
+    const fieldMons = getCardsInZone(r2.state, 'P1', 'MONSTER');
+    expect(fieldMons.some((c) => c.cardId === 60800381)).toBe(true);
   });
 });

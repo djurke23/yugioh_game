@@ -8,7 +8,7 @@ export interface DialogueLine {
 
 export interface CampaignStage {
   id: string;
-  chapterId: 'duelist_kingdom' | 'battle_city' | 'gx_academy';
+  chapterId: 'duelist_kingdom' | 'battle_city' | 'gx_academy' | 'five_ds_neo_domino';
   order: number;
   episodeLabel: string;
   title: string;
@@ -30,9 +30,9 @@ export interface CampaignStage {
 }
 
 export interface CampaignChapter {
-  id: 'duelist_kingdom' | 'battle_city' | 'gx_academy';
+  id: 'duelist_kingdom' | 'battle_city' | 'gx_academy' | 'five_ds_neo_domino';
   title: string;
-  era: 'DM' | 'GX';
+  era: 'DM' | 'GX' | '5DS';
   description: string;
   accentColor: string;
   stages: CampaignStage[];
@@ -500,6 +500,134 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           gold: 1300,
           gems: 165,
           xp: 450,
+        },
+      },
+      {
+        id: 'gx_3_jaden_zane',
+        chapterId: 'gx_academy',
+        order: 12,
+        episodeLabel: 'GX 03 · Kaiserov Ispit',
+        title: 'HERO protiv Cyber Zmaja',
+        subtitle: 'Jaden Yuki vs Zane Truesdale',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'jaden',
+        canonPlayerSkillId: 'hero_skyscraper',
+        opponentCharacterId: 'zane',
+        opponentSkillId: 'cyber_style',
+        preDuelDialogue: [
+          {
+            speakerId: 'zane',
+            text: 'Pokaži mi da zaslužuješ poštovanje, Jaden. Moj Cyber End Dragon ne prašta greške!',
+          },
+          {
+            speakerId: 'jaden',
+            text: 'Dugo sam čekao ovaj revanš, Zane! Moji Elemental HERO-i su spremni za tvoj Cyber stil!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'zane',
+            text: 'Impresivno. Prevazišao si granice Slifer Red-a, Jaden.',
+          },
+          {
+            speakerId: 'jaden',
+            text: 'To je bio najžešći duel na Akademiji! Hvala ti, Zane!',
+          },
+        ],
+        rewards: {
+          gold: 1100,
+          gems: 135,
+          xp: 380,
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'five_ds_neo_domino',
+    title: 'Poglavlje 4: Yu-Gi-Oh! 5D\'s — New Domino City',
+    era: '5DS',
+    description:
+      'Era Synchro Prizivanja! Udruži Tunere i non-Tunere sa Yuseijem Fudom i prizovi legendarnog Stardust Dragona!',
+    accentColor: '#10b981',
+    stages: [
+      {
+        id: '5ds_1_yusei_kaiba',
+        chapterId: 'five_ds_neo_domino',
+        order: 13,
+        episodeLabel: '5D\'s 01 · Sudar Zmajeva',
+        title: 'Stardust protiv Blue-Eyes',
+        subtitle: 'Yusei Fudo vs Seto Kaiba',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yusei',
+        canonPlayerSkillId: 'mark_of_the_dragon',
+        opponentCharacterId: 'kaiba',
+        opponentSkillId: 'peak_performance',
+        preDuelDialogue: [
+          {
+            speakerId: 'yusei',
+            text: 'Kaiba, pokazaću ti moć Synchro prizivanja iz New Domino City-ja — Stardust Dragon izlazi na scenu!',
+          },
+          {
+            speakerId: 'kaiba',
+            text: 'Synchro? Novi trikovi ne mogu da pariraju apsolutnoj snazi Blue-Eyes White Dragona!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'kaiba',
+            text: 'Zanimljiva mehanika, Yusei... Tvoj Stardust Dragon je dostojan rival.',
+          },
+          {
+            speakerId: 'yusei',
+            text: 'Veza između naših karata je ono što pokreće Synchro evoluciju!',
+          },
+        ],
+        rewards: {
+          gold: 950,
+          gems: 120,
+          xp: 340,
+        },
+      },
+      {
+        id: '5ds_2_yusei_yugi',
+        chapterId: 'five_ds_neo_domino',
+        order: 14,
+        episodeLabel: '5D\'s 02 · Bonds Beyond Time',
+        title: 'Veza kroz Vreme: 5D\'s vs DM',
+        subtitle: 'Yusei Fudo vs Yugi Muto',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yusei',
+        canonPlayerSkillId: 'mark_of_the_dragon',
+        opponentCharacterId: 'yugi',
+        opponentSkillId: 'destiny_draw',
+        preDuelDialogue: [
+          {
+            speakerId: 'yusei',
+            text: 'Čast mi je da stanem naspram legendarnog Kralja Igara! Spremam Synchro prizivanje!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Pokaži mi svetlost nove ere, Yusei! Dark Magician i ja dajemo sve od sebe!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'yugi',
+            text: 'Neverovatna sinhronizacija, Yusei! Tvoj Stardust Dragon sija poput prave zvezde!',
+          },
+          {
+            speakerId: 'yusei',
+            text: 'Hvala ti, Yugi! Nikada neću zaboraviti ovaj duel!',
+          },
+        ],
+        rewards: {
+          gold: 1500,
+          gems: 200,
+          xp: 500,
         },
       },
     ],

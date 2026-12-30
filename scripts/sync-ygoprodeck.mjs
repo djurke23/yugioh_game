@@ -107,6 +107,20 @@ const IMPLEMENTED_SCRIPT_IDS = new Set([
   10000000, // Obelisk the Tormentor (3 Tributes, 4000/4000 + Tribute 2 wipe!)
   10000010, // The Winged Dragon of Ra (3 Tributes, pay LP to 100 -> ATK/DEF!)
   63035430, // Skyscraper (GX Field Spell: Elemental HERO +1000 ATK)
+
+  // Phase 5: Rituals + GX Cyber Dragons + 5D's Tuners & Synchros!
+  5405694,  // Black Luster Soldier (Ritual)
+  55761792, // Black Luster Ritual (Ritual Spell)
+  64631466, // Relinquished (Ritual Effect - absorb opponent monster)
+  41426869, // Black Illusion Ritual (Ritual Spell)
+  70095154, // Cyber Dragon (GX - Special Summon from hand if empty board vs enemy monster)
+  37630732, // Power Bond (GX - Double ATK Machine Fusion!)
+  63977008, // Junk Synchron (5D's Lv3 Tuner - revives Lv<=2 from GY)
+  20932152, // Quickdraw Synchron (5D's Lv5 Tuner - discard 1 monster to Special Summon)
+  71971554, // Speed Warrior (5D's Lv2 - doubles ATK on summon turn)
+  62125438, // Synchron Explorer (5D's Lv2 - revives Tuner from GY)
+  60800381, // Junk Warrior (5D's Lv5 Synchro)
+  44508094, // Stardust Dragon (5D's Lv8 Synchro Ace!)
 ]);
 
 const GX_CARD_IDS = new Set([
@@ -117,6 +131,19 @@ const GX_CARD_IDS = new Set([
   35809262, // Elemental HERO Flame Wingman
   61204971, // Elemental HERO Thunder Giant
   63035430, // Skyscraper
+  70095154, // Cyber Dragon
+  74157028, // Cyber Twin Dragon
+  1546123,  // Cyber End Dragon
+  37630732, // Power Bond
+]);
+
+const FIVE_DS_CARD_IDS = new Set([
+  63977008, // Junk Synchron
+  20932152, // Quickdraw Synchron
+  71971554, // Speed Warrior
+  62125438, // Synchron Explorer
+  60800381, // Junk Warrior
+  44508094, // Stardust Dragon
 ]);
 
 const FUSION_RECIPES = {
@@ -125,6 +152,8 @@ const FUSION_RECIPES = {
   11901678: [70781052, 74677422],        // Black Skull Dragon
   35809262: [21844576, 58932615],        // Elemental HERO Flame Wingman (GX)
   61204971: [20721928, 84327329],        // Elemental HERO Thunder Giant (GX)
+  74157028: [70095154, 70095154],        // Cyber Twin Dragon (GX)
+  1546123:  [70095154, 70095154, 70095154], // Cyber End Dragon (GX)
 };
 
 // Guaranteed core IDs fetched directly
@@ -133,9 +162,11 @@ const GUARANTEED_IDS = [
   46986414, 70781052, 6368038, 28279543, 66889139, 50930991, 91152256,
   15025844, 13039848, 41392891, 87796900, 89631139, 23995346, 30113682,
   14898066, 97590747, 5053103, 24611934, 66602787, 74677422, 11901678,
-  // GX Elemental HEROes
+  // GX Elemental HEROes + Cyber Dragons
   ...GX_CARD_IDS,
-  // All implemented effects & Egyptian Gods
+  // 5D's Tuners & Synchros
+  ...FIVE_DS_CARD_IDS,
+  // All implemented effects, Rituals & Egyptian Gods
   ...IMPLEMENTED_SCRIPT_IDS,
 ];
 
@@ -164,18 +195,18 @@ function accentFor(raw) {
 
 function isCardPlayable(raw) {
   if (
-    raw.frameType === 'synchro' ||
     raw.frameType === 'xyz' ||
     raw.frameType === 'pendulum' ||
     raw.frameType === 'link' ||
     raw.frameType === 'token' ||
-    raw.frameType === 'skill' ||
-    raw.frameType === 'ritual'
+    raw.frameType === 'skill'
   ) {
     return false;
   }
   if (raw.frameType === 'normal') return true;
   if (raw.frameType === 'fusion') return Boolean(FUSION_RECIPES[raw.id]);
+  if (raw.frameType === 'synchro') return IMPLEMENTED_SCRIPT_IDS.has(raw.id);
+  if (raw.frameType === 'ritual') return IMPLEMENTED_SCRIPT_IDS.has(raw.id);
   return IMPLEMENTED_SCRIPT_IDS.has(raw.id);
 }
 
@@ -193,12 +224,19 @@ function mapRawCard(raw) {
     if (typeStr.includes('Effect')) subtypes.push('Effect');
     if (typeStr.includes('Flip')) subtypes.push('Flip');
     if (typeStr.includes('Fusion')) subtypes.push('Fusion');
+    if (typeStr.includes('Ritual')) subtypes.push('Ritual');
+    if (typeStr.includes('Tuner')) subtypes.push('Tuner');
+    if (typeStr.includes('Synchro')) subtypes.push('Synchro');
   }
 
   const card = {
     id: raw.id,
     name: raw.name,
-    era: GX_CARD_IDS.has(raw.id) ? 'GX' : 'DM',
+    era: FIVE_DS_CARD_IDS.has(raw.id)
+      ? '5DS'
+      : GX_CARD_IDS.has(raw.id)
+        ? 'GX'
+        : 'DM',
     cardType,
     frameType: raw.frameType,
     race: raw.race || 'Normal',
@@ -251,7 +289,7 @@ async function main() {
         `${API_BASE}?cardset=${encodeURIComponent(setName)}`,
       );
       for (const raw of data.data || []) {
-        if (byId.size >= 180) break;
+        if (byId.size >= 195) break;
         if (byId.has(raw.id)) continue;
         const mapped = mapRawCard(raw);
         if (mapped) byId.set(mapped.id, mapped);

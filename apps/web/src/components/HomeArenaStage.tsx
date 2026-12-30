@@ -7,6 +7,7 @@ import {
   type CharacterId,
 } from '@yugioh/shared';
 import {
+  Award,
   BookOpen,
   Info,
   Lock,
@@ -35,20 +36,24 @@ import { YugiohCard } from './YugiohCard';
 
 interface HomeArenaStageProps {
   activeCharId: CharacterId;
+  claimableMissions: number;
   onSelectCharacter: (id: CharacterId) => void;
   onOpenProfile: (id: CharacterId) => void;
   onOpenDuelHub: () => void;
   onOpenStory: () => void;
   onOpenPvp: () => void;
+  onOpenMissions: () => void;
 }
 
 export function HomeArenaStage({
   activeCharId,
+  claimableMissions,
   onSelectCharacter,
   onOpenProfile,
   onOpenDuelHub,
   onOpenStory,
   onOpenPvp,
+  onOpenMissions,
 }: HomeArenaStageProps) {
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
@@ -130,12 +135,36 @@ export function HomeArenaStage({
       <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-3.5">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/75 backdrop-blur-md px-3 py-1 text-[10px] font-black tracking-wider text-amber-300">
           <MillenniumPuzzleIcon className="w-3.5 h-3.5" />
-          <span>{activeChar.era === 'GX' ? 'YU-GI-OH! GX' : 'DUEL MONSTERS'}</span>
+          <span>
+            {activeChar.era === '5DS'
+              ? "YU-GI-OH! 5D's"
+              : activeChar.era === 'GX'
+                ? 'YU-GI-OH! GX'
+                : 'DUEL MONSTERS'}
+          </span>
           <span className="text-slate-500">·</span>
-          <span className="text-emerald-300">Story {clearedStory.length}/11</span>
+          <span className="text-emerald-300">Story {clearedStory.length}/14</span>
         </div>
 
         <div className="flex items-center gap-1.5">
+          {/* Missions & Duel Pass Pill with Claimable Badge */}
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('click');
+              onOpenMissions();
+            }}
+            className="relative inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-500/15 backdrop-blur-md px-2.5 py-1 text-[10px] font-black text-emerald-200 cursor-pointer hover:bg-emerald-500/25 transition"
+          >
+            <Award className="w-3.5 h-3.5 text-emerald-300" />
+            Misije
+            {claimableMissions > 0 && (
+              <span className="ml-0.5 rounded-full bg-rose-500 px-1.5 text-[9px] font-black text-white animate-pulse">
+                {claimableMissions}
+              </span>
+            )}
+          </button>
+
           {/* Quick Regular 8000 / Speed 4000 Pill right on Home */}
           <button
             type="button"
@@ -361,9 +390,13 @@ export function HomeArenaStage({
                       <Lock className="w-3.5 h-3.5 text-slate-300" />
                     </span>
                   )}
-                  {ch.era === 'GX' && (
-                    <span className="absolute -top-0.5 -right-0.5 rounded-full bg-rose-500 px-1 text-[7px] font-black text-white">
-                      GX
+                  {(ch.era === 'GX' || ch.era === '5DS') && (
+                    <span
+                      className={`absolute -top-0.5 -right-0.5 rounded-full px-1 text-[7px] font-black text-white ${
+                        ch.era === '5DS' ? 'bg-emerald-500' : 'bg-rose-500'
+                      }`}
+                    >
+                      {ch.era === '5DS' ? '5D' : 'GX'}
                     </span>
                   )}
                 </button>

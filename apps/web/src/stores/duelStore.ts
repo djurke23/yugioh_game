@@ -20,6 +20,7 @@ import {
 } from '@yugioh/shared';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { useMissionsStore } from './missionsStore';
 import {
   useProgressionStore,
   type StageClaimResult,
@@ -91,6 +92,14 @@ export interface StartDuelOptions {
   campaignContext?: CampaignDuelContext | null;
 }
 
+export interface MatchStats {
+  summons: number;
+  highSummons: number;
+  spellTraps: number;
+  skills: number;
+  maxHit: number;
+}
+
 interface DuelStore {
   gameState: GameState | null;
   lastLaunchOpts: StartDuelOptions | null;
@@ -101,12 +110,13 @@ interface DuelStore {
   customDeck: CustomDeck | null;
   campaignContext: CampaignDuelContext | null;
   victoryRewards: StageClaimResult | null;
+  matchStats: MatchStats;
   onlineTurnTimeLeft: number | null;
   perspective: PlayerId;
   selectedCardId: string | null;
   inspectedCardId: number | null;
   attackingCardId: string | null;
-  zoneViewer: { playerId: PlayerId; zone: 'GY' | 'EXTRA' } | null;
+  zoneViewer: { playerId: PlayerId; zone: 'GY' | 'EXTRA' | 'BANISHED' } | null;
   fxQueue: DuelFxItem[];
   activeFx: DuelFxItem | null;
   floatingDeltas: FloatingLpDelta[];
@@ -128,7 +138,9 @@ interface DuelStore {
   selectCard: (instanceId: string | null) => void;
   inspectCard: (cardId: number | null) => void;
   startAttackSelection: (attackerInstanceId: string | null) => void;
-  openZoneViewer: (viewer: { playerId: PlayerId; zone: 'GY' | 'EXTRA' } | null) => void;
+  openZoneViewer: (
+    viewer: { playerId: PlayerId; zone: 'GY' | 'EXTRA' | 'BANISHED' } | null,
+  ) => void;
   clearError: () => void;
   dismissFx: () => void;
   triggerAiStepIfNeeded: () => void;
@@ -143,6 +155,7 @@ let fxTimer: ReturnType<typeof setTimeout> | null = null;
 const ACE_CARD_IDS = new Set([
   46986414, 89631139, 70781052, 66889139, 23995346, 74677422, 77585513,
   78193831, 10000000, 10000010, 10000020, 35809262, 61204971,
+  5405694, 64631466, 1546123, 74157028, 44508094, 60800381,
 ]);
 
 function mapEventToFxAndLog(
@@ -187,17 +200,25 @@ function mapEventToFxAndLog(
         : undefined;
       const isPlayerAce = charProfile?.aceCardId === ev.cardId;
       const isAce =
-        isPlayerAce || ACE_CARD_IDS.has(ev.cardId) || ev.summonType === 'FUSION';
+        isPlayerAce ||
+        ACE_CARD_IDS.has(ev.cardId) ||
+        ev.summonType === 'FUSION' ||
+        ev.summonType === 'SYNCHRO' ||
+        ev.summonType === 'RITUAL';
       const label =
-        ev.summonType === 'FUSION'
-          ? 'FUSION SUMMON!'
-          : ev.summonType === 'TRIBUTE'
-            ? 'TRIBUTE SUMMON!'
-            : ev.summonType === 'SPECIAL'
-              ? 'SPECIAL SUMMON!'
-              : ev.summonType === 'FLIP'
-                ? 'FLIP SUMMON!'
-                : 'NORMAL SUMMON';
+        ev.summonType === 'SYNCHRO'
+          ? 'SYNCHRO SUMMON!'
+          : ev.summonType === 'RITUAL'
+            ? 'RITUAL SUMMON!'
+            : ev.summonType === 'FUSION'
+              ? 'FUSION SUMMON!'
+              : ev.summonType === 'TRIBUTE'
+                ? 'TRIBUTE SUMMON!'
+                : ev.summonType === 'SPECIAL'
+                  ? 'SPECIAL SUMMON!'
+                  : ev.summonType === 'FLIP'
+                    ? 'FLIP SUMMON!'
+                    : 'NORMAL SUMMON';
       return {
         fx: {
           id: fxSeq++,
@@ -461,6 +482,13 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     const newDeltas: FloatingLpDelta[] = [];
     let shouldShake = false;
 
+    const myPid = get().mode === 'ONLINE_PVP' ? get().perspective : 'P1';
+    let addSummons = 0;
+    let addHighSummons = 0;
+    let addSpellTraps = 0;
+    let addSkills = 0;
+    let maxHitUpdate = get().matchStats.maxHit;
+
     for (const ev of events) {
       const mapped = mapEventToFxAndLog(ev, nextState);
       if (mapped.fx) newFx.push(mapped.fx);
@@ -468,19 +496,54 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         newLogs.push({ id: logSeq++, turn: nextState.turnNumber, text: mapped.log });
       if (mapped.lpDelta) newDeltas.push(mapped.lpDelta);
       if (mapped.shake) shouldShake = true;
+
+      if (ev.type === 'MONSTER_SUMMONED' && ev.playerId === myPid) {
+        addSummons += 1;
+        const d = getCardDefinition(ev.cardId);
+        if (
+          (d.level ?? 0) >= 7 ||
+          ev.summonType === 'FUSION' ||
+          ev.summonType === 'SYNCHRO' ||
+          ev.summonType === 'RITUAL'
+        ) {
+          addHighSummons += 1;
+        }
+      } else if (ev.type === 'CARD_ACTIVATED' && ev.playerId === myPid) {
+        const d = getCardDefinition(ev.cardId);
+        if (d.cardType === 'SPELL' || d.cardType === 'TRAP') addSpellTraps += 1;
+      } else if (ev.type === 'SKILL_ACTIVATED' && ev.playerId === myPid) {
+        addSkills += 1;
+      } else if (ev.type === 'LP_CHANGED' && ev.playerId !== myPid && ev.delta < 0) {
+        const dmg = Math.abs(ev.delta);
+        if (dmg > maxHitUpdate) maxHitUpdate = dmg;
+      }
+    }
+
+    if (addSummons > 0 || addHighSummons > 0 || addSpellTraps > 0 || addSkills > 0) {
+      useMissionsStore.getState().recordDuelProgress({
+        summons: addSummons,
+        highSummons: addHighSummons,
+        spellTraps: addSpellTraps,
+        skills: addSkills,
+      });
     }
 
     // Record match history & claim campaign rewards once when duel ends
     const prevWinner = get().gameState?.winnerId ?? null;
     if (nextState.winnerId && !prevWinner) {
-      const myPid = get().mode === 'ONLINE_PVP' ? get().perspective : 'P1';
       const oppPid: PlayerId = myPid === 'P1' ? 'P2' : 'P1';
+      const didWin = nextState.winnerId === myPid;
+      useMissionsStore.getState().recordDuelProgress({
+        played: true,
+        won: didWin,
+        climaxWin: didWin && nextState.players[myPid].lp <= 1000,
+      });
       useProgressionStore.getState().recordMatch({
         mode: get().campaignContext?.mode ?? get().mode,
         formatId: nextState.format.id,
         playerCharacter: nextState.players[myPid].name,
         opponentName: nextState.players[oppPid].name,
-        result: nextState.winnerId === myPid ? 'WIN' : 'LOSS',
+        result: didWin ? 'WIN' : 'LOSS',
         turns: nextState.turnNumber,
         reason: nextState.winReason,
       });
@@ -510,6 +573,13 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       floatingDeltas: [...s.floatingDeltas, ...newDeltas],
       screenShakeSeq: shouldShake ? s.screenShakeSeq + 1 : s.screenShakeSeq,
       victoryRewards: claimedRewards,
+      matchStats: {
+        summons: s.matchStats.summons + addSummons,
+        highSummons: s.matchStats.highSummons + addHighSummons,
+        spellTraps: s.matchStats.spellTraps + addSpellTraps,
+        skills: s.matchStats.skills + addSkills,
+        maxHit: maxHitUpdate,
+      },
     }));
 
     if (newDeltas.length > 0) {
@@ -534,6 +604,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     customDeck: null,
     campaignContext: null,
     victoryRewards: null,
+    matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
     onlineTurnTimeLeft: null,
     perspective: 'P1',
     selectedCardId: null,
@@ -642,6 +713,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         customDeck,
         campaignContext,
         victoryRewards: null,
+        matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
         perspective: computePerspective(state, mode),
         selectedCardId: null,
         inspectedCardId: p1Char.aceCardId,

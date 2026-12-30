@@ -24,6 +24,30 @@
     ]
   },
   {
+    "id": 1546123,
+    "name": "Cyber End Dragon",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "fusion",
+    "race": "Machine",
+    "description": "\"Cyber Dragon\" + \"Cyber Dragon\" + \"Cyber Dragon\"\r\nA Fusion Summon of this card can only be done with the above Fusion Materials. If this card attacks a Defense Position monster, inflict piercing battle damage.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/1546123.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/1546123.jpg",
+    "accentColor": "#9333ea",
+    "attribute": "LIGHT",
+    "level": 10,
+    "atk": 4000,
+    "def": 2800,
+    "subtypes": [
+      "Fusion"
+    ],
+    "fusionMaterials": [
+      70095154,
+      70095154,
+      70095154
+    ]
+  },
+  {
     "id": 10000000,
     "name": "Obelisk the Tormentor",
     "era": "DM",
@@ -66,6 +90,25 @@
     ]
   },
   {
+    "id": 5405694,
+    "name": "Black Luster Soldier",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "ritual",
+    "race": "Warrior",
+    "description": "You can Ritual Summon this card with \"Black Luster Ritual\".",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/5405694.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/5405694.jpg",
+    "accentColor": "#b45309",
+    "attribute": "EARTH",
+    "level": 8,
+    "atk": 3000,
+    "def": 2500,
+    "subtypes": [
+      "Ritual"
+    ]
+  },
+  {
     "id": 89631139,
     "name": "Blue-Eyes White Dragon",
     "era": "DM",
@@ -101,6 +144,29 @@
     "def": 2350,
     "subtypes": [
       "Normal"
+    ]
+  },
+  {
+    "id": 74157028,
+    "name": "Cyber Twin Dragon",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "fusion",
+    "race": "Machine",
+    "description": "\"Cyber Dragon\" + \"Cyber Dragon\"\r\nA Fusion Summon of this card can only be done with the above Fusion Materials. This card can make a second attack during each Battle Phase.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/74157028.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/74157028.jpg",
+    "accentColor": "#9333ea",
+    "attribute": "LIGHT",
+    "level": 8,
+    "atk": 2800,
+    "def": 2100,
+    "subtypes": [
+      "Fusion"
+    ],
+    "fusionMaterials": [
+      70095154,
+      70095154
     ]
   },
   {
@@ -181,6 +247,25 @@
     "def": 2100,
     "subtypes": [
       "Normal"
+    ]
+  },
+  {
+    "id": 44508094,
+    "name": "Stardust Dragon",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "race": "Dragon",
+    "description": "1 Tuner + 1+ non-Tuner monsters\r\nWhen a card or effect is activated that would destroy a card(s) on the field (Quick Effect): You can Tribute this card; negate the activation, and if you do, destroy it. During the End Phase, if this effect was activated this turn (and was not negated): You can Special Summon this card from your GY.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/44508094.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/44508094.jpg",
+    "accentColor": "#0f766e",
+    "attribute": "WIND",
+    "level": 8,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Synchro"
     ]
   },
   {
@@ -302,6 +387,25 @@
     ]
   },
   {
+    "id": 60800381,
+    "name": "Junk Warrior",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "race": "Warrior",
+    "description": "\"Junk Synchron\" + 1 or more non-Tuner monsters\nIf this card is Synchro Summoned: It gains ATK equal to the total ATK of all Level 2 or lower monsters you currently control.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/60800381.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/60800381.jpg",
+    "accentColor": "#6d28d9",
+    "attribute": "DARK",
+    "level": 5,
+    "atk": 2300,
+    "def": 1300,
+    "subtypes": [
+      "Synchro"
+    ]
+  },
+  {
     "id": 30113682,
     "name": "Judge Man",
     "era": "DM",
@@ -318,6 +422,25 @@
     "def": 1500,
     "subtypes": [
       "Normal"
+    ]
+  },
+  {
+    "id": 70095154,
+    "name": "Cyber Dragon",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Machine",
+    "description": "If only your opponent controls a monster, you can Special Summon this card (from your hand).",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/70095154.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/70095154.jpg",
+    "accentColor": "#0ea5e9",
+    "attribute": "LIGHT",
+    "level": 5,
+    "atk": 2100,
+    "def": 1600,
+    "subtypes": [
+      "Effect"
     ]
   },
   {
@@ -626,6 +749,25 @@
     "def": 1400,
     "subtypes": [
       "Normal"
+    ]
+  },
+  {
+    "id": 71971554,
+    "name": "Road Synchron",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Machine",
+    "description": "When using this card as Synchro Material for the Synchro Summon of a monster other than \"Road Warrior\", reduce this card's Level by 2. If this card attacks, at the end of the Damage Step: Increase its Level by 1 until the end of this turn.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/71971554.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/71971554.jpg",
+    "accentColor": "#0ea5e9",
+    "attribute": "LIGHT",
+    "level": 4,
+    "atk": 1600,
+    "def": 800,
+    "subtypes": [
+      "Tuner"
     ]
   },
   {
@@ -1009,6 +1151,25 @@
     ]
   },
   {
+    "id": 63977008,
+    "name": "Junk Synchron",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Warrior",
+    "description": "When this card is Normal Summoned: You can target 1 Level 2 or lower monster in your Graveyard; Special Summon that target in Defense Position, but it has its effects negated.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/63977008.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/63977008.jpg",
+    "accentColor": "#6d28d9",
+    "attribute": "DARK",
+    "level": 3,
+    "atk": 1300,
+    "def": 500,
+    "subtypes": [
+      "Tuner"
+    ]
+  },
+  {
     "id": 73051941,
     "name": "Sand Stone",
     "era": "DM",
@@ -1194,6 +1355,25 @@
     "level": 4,
     "atk": 1200,
     "def": 1000,
+    "subtypes": [
+      "Normal"
+    ]
+  },
+  {
+    "id": 8471389,
+    "name": "Giga-Tech Wolf",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "normal",
+    "race": "Machine",
+    "description": "An iron wolf with razor-sharp fangs that can penetrate any armor.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/8471389.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/8471389.jpg",
+    "accentColor": "#ea580c",
+    "attribute": "FIRE",
+    "level": 4,
+    "atk": 1200,
+    "def": 1400,
     "subtypes": [
       "Normal"
     ]
@@ -2018,6 +2198,25 @@
     ]
   },
   {
+    "id": 20932152,
+    "name": "Quickdraw Synchron",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Machine",
+    "description": "You can Special Summon this card (from your hand) by sending 1 monster from your hand to the GY. For a Synchro Summon, you can substitute this card for any 1 \"Synchron\" Tuner. Cannot be used as a Synchro Material, except for the Synchro Summon of a monster that lists a \"Synchron\" Tuner as material.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/20932152.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/20932152.jpg",
+    "accentColor": "#0f766e",
+    "attribute": "WIND",
+    "level": 5,
+    "atk": 700,
+    "def": 1400,
+    "subtypes": [
+      "Tuner"
+    ]
+  },
+  {
     "id": 96851799,
     "name": "Hinotama Soul",
     "era": "DM",
@@ -2363,6 +2562,45 @@
     ]
   },
   {
+    "id": 64631466,
+    "name": "Relinquished",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "ritual",
+    "race": "Spellcaster",
+    "description": "You can Ritual Summon this card with \"Black Illusion Ritual\". Once per turn: You can target 1 monster your opponent controls; equip that target to this card (max. 1). This card's ATK/DEF become equal to that equipped monster's. If this card would be destroyed by battle, destroy that equipped monster instead. While equipped with that monster, any battle damage you take from battles involving this card inflicts equal effect damage to your opponent.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/64631466.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/64631466.jpg",
+    "accentColor": "#6d28d9",
+    "attribute": "DARK",
+    "level": 1,
+    "atk": 0,
+    "def": 0,
+    "subtypes": [
+      "Effect",
+      "Ritual"
+    ]
+  },
+  {
+    "id": 62125438,
+    "name": "Synchron Carrier",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Machine",
+    "description": "During your Main Phase, you can Normal Summon 1 \"Synchron\" monster in addition to your Normal Summon/Set. (You can only gain this effect once per turn.) If another \"Synchron\" monster is sent to your Graveyard as a Synchro Material for the Synchro Summon of a Warrior or Machine-Type Synchro Monster, while you control this card: You can Special Summon 1 \"Synchron Token\" (Machine-Type/EARTH/Level 2/ATK 1000/DEF 0). You can only use this effect of \"Synchron Carrier\" once per turn.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/62125438.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/62125438.jpg",
+    "accentColor": "#b45309",
+    "attribute": "EARTH",
+    "level": 2,
+    "atk": 0,
+    "def": 1000,
+    "subtypes": [
+      "Effect"
+    ]
+  },
+  {
     "id": 10000020,
     "name": "Slifer the Sky Dragon",
     "era": "DM",
@@ -2451,6 +2689,32 @@
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/46009906.jpg",
     "accentColor": "#0d9488",
     "spellType": "Equip"
+  },
+  {
+    "id": 41426869,
+    "name": "Black Illusion Ritual",
+    "era": "DM",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Ritual",
+    "description": "This card is used to Ritual Summon \"Relinquished\". You must also Tribute a monster from your hand or field whose Level is 1 or more.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/41426869.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/41426869.jpg",
+    "accentColor": "#0d9488",
+    "spellType": "Ritual"
+  },
+  {
+    "id": 55761792,
+    "name": "Black Luster Ritual",
+    "era": "DM",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Ritual",
+    "description": "This card is used to Ritual Summon \"Black Luster Soldier\". You must also Tribute monsters from your hand or field whose total Levels equal 8 or more.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/55761792.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/55761792.jpg",
+    "accentColor": "#0d9488",
+    "spellType": "Ritual"
   },
   {
     "id": 65169794,
@@ -2774,6 +3038,19 @@
     "description": "Draw 2 cards.",
     "imageUrl": "https://images.ygoprodeck.com/images/cards_small/55144522.jpg",
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/55144522.jpg",
+    "accentColor": "#0d9488",
+    "spellType": "Normal"
+  },
+  {
+    "id": 37630732,
+    "name": "Power Bond",
+    "era": "GX",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "description": "Fusion Summon 1 Machine Fusion Monster from your Extra Deck, using monsters from your hand or field as Fusion Material, and it gains ATK equal to its original ATK. During the End Phase of the turn this card is activated, you take damage equal to the amount of ATK gained from this effect at the time of the Summon.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/37630732.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/37630732.jpg",
     "accentColor": "#0d9488",
     "spellType": "Normal"
   },

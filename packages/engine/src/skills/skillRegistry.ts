@@ -375,6 +375,84 @@ export const SKILL_REGISTRY: Record<SkillId, SkillDefinition> = {
       });
     },
   },
+
+  // === ZANE TRUESDALE (GX — CYBER DRAGON) ===
+  cyber_style: {
+    id: 'cyber_style',
+    name: 'Cyber Style!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      state.players[playerId].lp <=
+      Math.floor(state.format.startingLP * 0.75),
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 70095154, events); // Cyber Dragon
+      events.push({
+        type: 'LOG',
+        message: `Cyber Style! ${state.players[playerId].name} dodaje "Cyber Dragon" u ruku!`,
+      });
+    },
+  },
+
+  fusion_reserve_cyber: {
+    id: 'fusion_reserve_cyber',
+    name: 'Power Bond Overdrive',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 37630732, events); // Power Bond
+      events.push({
+        type: 'LOG',
+        message: `Power Bond Overdrive! ${state.players[playerId].name} dodaje "Power Bond" u ruku!`,
+      });
+    },
+  },
+
+  // === YUSEI FUDO (5D's — SYNCHRO) ===
+  mark_of_the_dragon: {
+    id: 'mark_of_the_dragon',
+    name: 'Mark of the Dragon',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 63977008, events); // Junk Synchron
+      events.push({
+        type: 'LOG',
+        message: `Mark of the Dragon! ${state.players[playerId].name} dodaje "Junk Synchron" (Tuner) u ruku!`,
+      });
+    },
+  },
+
+  tuning_accel: {
+    id: 'tuning_accel',
+    name: 'Accel Tuning (+400)',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((c) => c.faceUp),
+    execute: (state, playerId, events) => {
+      const own = getCardsInZone(state, playerId, 'MONSTER').filter(
+        (c) => c.faceUp,
+      );
+      for (const m of own) {
+        const def = getCardDefinition(m.cardId);
+        if (def.frameType === 'synchro' || def.race === 'Warrior') {
+          state.continuousModifiers.push({
+            id: nextId(state, 'mod'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({
+        type: 'LOG',
+        message: `Accel Tuning! Sva Synchro i Warrior čudovišta igrača ${state.players[playerId].name} dobijaju +400 ATK!`,
+      });
+    },
+  },
 };
 
 export function getSkillDefinition(skillId: SkillId): SkillDefinition {

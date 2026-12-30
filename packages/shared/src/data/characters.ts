@@ -13,7 +13,9 @@ export type CharacterId =
   | 'mai'
   | 'pegasus'
   | 'marik'
-  | 'jaden';
+  | 'jaden'
+  | 'zane'
+  | 'yusei';
 
 export type SkillId =
   | 'destiny_draw'
@@ -29,7 +31,11 @@ export type SkillId =
   | 'shadow_game'
   | 'power_of_tributed'
   | 'hero_skyscraper'
-  | 'miracle_draw';
+  | 'miracle_draw'
+  | 'cyber_style'
+  | 'fusion_reserve_cyber'
+  | 'mark_of_the_dragon'
+  | 'tuning_accel';
 
 export interface CharacterSkillMeta {
   id: SkillId;
@@ -44,7 +50,7 @@ export interface CharacterProfile {
   id: CharacterId;
   name: string;
   title: string;
-  era: 'DM' | 'GX';
+  era: 'DM' | 'GX' | '5DS';
   portraitUrl: string;
   accentColor: string;
   aceCardId: number;
@@ -530,6 +536,157 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
           62279055, 3819470, 97077563,
         ],
         extraDeck: [35809262, 35809262, 61204971, 61204971],
+      },
+    },
+  },
+
+  zane: {
+    id: 'zane',
+    name: 'Zane Truesdale',
+    title: 'Kaiser of Obelisk Blue (GX)',
+    era: 'GX',
+    portraitUrl: '/portraits/zane.svg',
+    accentColor: '#0284c7',
+    aceCardId: 1546123, // Cyber End Dragon
+    aceDialogue: 'Oseti savršenstvo Cyber stila! Fusion Summon — Cyber End Dragon!',
+    skillDialogue: 'Bez milosti. Aktiviram Cyber tehniku!',
+    victoryDialogue: 'Poštuj svog protivnika, ali uvek igraj za pobedu.',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'GX Cyber Dragon lik (otključan!)',
+    skills: [
+      {
+        id: 'cyber_style',
+        name: 'Cyber Style!',
+        description:
+          'Jednom po duelu u Main Phase (kada imaš ≤ 75% LP): Dodaje "Cyber Dragon" u ruku za instant napad ili fuziju!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'fusion_reserve_cyber',
+        name: 'Power Bond Overdrive',
+        description:
+          'Jednom po duelu u Main Phase: Dodaje "Power Bond" (dupli ATK za Machine Fuzije!) direktno u ruku!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          70095154, 70095154, 70095154, // 3x Cyber Dragon
+          14898066, 14898066, // 2x Vorse Raider
+          30113682, 30113682, // 2x Judge Man
+          77585513, // Jinzo
+          26202165, // Sangan
+          37630732, 37630732, // 2x Power Bond
+          24094653, 24094653, // 2x Polymerization
+          55144522, // Pot of Greed
+          83764718, // Monster Reborn
+          5318639,  // MST
+          70046172, // Rush Recklessly
+          44095762, // Mirror Force
+          56120475, // Sakuretsu Armor
+          41420027, // Solemn Judgment
+        ],
+        extraDeck: [1546123, 74157028, 74157028],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          70095154, 70095154, 70095154,
+          77585513, 77585513,
+          14898066, 14898066, 14898066,
+          97590747, 97590747, 97590747,
+          50930991, 50930991,
+          26202165, 26202165,
+          78010363, 78010363,
+          54652250, 54652250,
+          37630732, 37630732, 37630732,
+          24094653, 24094653, 24094653,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          40619825, 44095762, 56120475, 56120475,
+          62279055, 29401950, 41420027,
+        ],
+        extraDeck: [1546123, 1546123, 74157028, 74157028],
+      },
+    },
+  },
+
+  yusei: {
+    id: 'yusei',
+    name: 'Yusei Fudo',
+    title: 'Turbo Duelist · Signer (5D\'s)',
+    era: '5DS',
+    portraitUrl: '/portraits/yusei.svg',
+    accentColor: '#10b981',
+    aceCardId: 44508094, // Stardust Dragon
+    aceDialogue: 'Sakupljene zvezde stvaraju novu silu! Synchro Summon — Stardust Dragon!',
+    skillDialogue: 'Svaka karta ima svoju vrednost! Aktiviram Signer veštinu!',
+    victoryDialogue: 'Going fast makes me feel alive! Sjajan duel!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: '5D\'s Synchro Era lik (otključan!)',
+    skills: [
+      {
+        id: 'mark_of_the_dragon',
+        name: 'Mark of the Dragon',
+        description:
+          'Jednom po duelu u Main Phase: Dodaje "Junk Synchron" (Lv3 Tuner) direktno u ruku za Synchro kombo!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'tuning_accel',
+        name: 'Accel Tuning (+300)',
+        description:
+          '2× po duelu u Main Phase: Sva tvoja Synchro i Warrior čudovišta dobijaju +400 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 2,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          63977008, 63977008, 63977008, // 3x Junk Synchron (Lv3 Tuner)
+          20932152, 20932152, // 2x Quickdraw Synchron (Lv5 Tuner)
+          71971554, 71971554, 71971554, // 3x Speed Warrior (Lv2)
+          62125438, 62125438, // 2x Synchron Explorer (Lv2)
+          91152256, 91152256, // 2x Celtic Guardian (Lv4 -> 5+3=8 or 4+3)
+          14898066, // Vorse Raider (Lv4)
+          55144522, // Pot of Greed
+          83764718, // Monster Reborn
+          70046172, // Rush Recklessly
+          5318639,  // MST
+          44095762, // Mirror Force
+          56120475, // Sakuretsu Armor
+          97077563, // Call of the Haunted
+        ],
+        extraDeck: [44508094, 44508094, 60800381, 60800381],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          63977008, 63977008, 63977008,
+          20932152, 20932152, 20932152,
+          71971554, 71971554, 71971554,
+          62125438, 62125438, 62125438,
+          91152256, 91152256, 91152256,
+          14898066, 14898066,
+          50930991, 50930991,
+          26202165, 26202165,
+          54652250, 54652250,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563,
+          62279055, 29401950,
+        ],
+        extraDeck: [44508094, 44508094, 60800381, 60800381],
       },
     },
   },

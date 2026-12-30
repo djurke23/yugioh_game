@@ -17,6 +17,8 @@ function normalizeCharacter(val: unknown): CharacterId {
     'pegasus',
     'marik',
     'jaden',
+    'zane',
+    'yusei',
   ];
   return (valid.includes(lower as CharacterId) ? lower : 'yugi') as CharacterId;
 }
@@ -26,6 +28,8 @@ interface SettingsState {
   duelistName: string;
   sfxEnabled: boolean;
   sfxVolume: number;
+  bgmEnabled: boolean;
+  bgmVolume: number;
   hapticsEnabled: boolean;
   animationSpeed: AnimationSpeed;
   defaultFormat: FormatId;
@@ -43,6 +47,8 @@ interface SettingsState {
   setDuelistName: (name: string) => void;
   setSfxEnabled: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
+  setBgmEnabled: (enabled: boolean) => void;
+  setBgmVolume: (volume: number) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setAnimationSpeed: (speed: AnimationSpeed) => void;
   setDefaultFormat: (format: FormatId) => void;
@@ -64,6 +70,8 @@ type PersistedFields = Pick<
   | 'duelistName'
   | 'sfxEnabled'
   | 'sfxVolume'
+  | 'bgmEnabled'
+  | 'bgmVolume'
   | 'hapticsEnabled'
   | 'animationSpeed'
   | 'defaultFormat'
@@ -82,6 +90,8 @@ const DEFAULTS: PersistedFields = {
   duelistName: 'Duelista',
   sfxEnabled: true,
   sfxVolume: 0.75,
+  bgmEnabled: true,
+  bgmVolume: 0.35,
   hapticsEnabled: true,
   animationSpeed: 'normal',
   defaultFormat: 'CLASSIC_DM',
@@ -126,6 +136,8 @@ function persistFrom(s: SettingsState): void {
     duelistName: s.duelistName,
     sfxEnabled: s.sfxEnabled,
     sfxVolume: s.sfxVolume,
+    bgmEnabled: s.bgmEnabled,
+    bgmVolume: s.bgmVolume,
     hapticsEnabled: s.hapticsEnabled,
     animationSpeed: s.animationSpeed,
     defaultFormat: s.defaultFormat,
@@ -166,6 +178,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setSfxVolume: (sfxVolume) => {
     set({ sfxVolume: Math.max(0, Math.min(1, sfxVolume)) });
+    persistFrom(get());
+  },
+  setBgmEnabled: (bgmEnabled) => {
+    set({ bgmEnabled });
+    persistFrom(get());
+  },
+  setBgmVolume: (bgmVolume) => {
+    set({ bgmVolume: Math.max(0, Math.min(1, bgmVolume)) });
     persistFrom(get());
   },
   setHapticsEnabled: (hapticsEnabled) => {
