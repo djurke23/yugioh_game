@@ -1,25 +1,39 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
+  CHARACTER_LIST,
   DECK_LIMITS,
   DM_CARDS_LIST,
   getCardDefinition,
+  getCharacter,
   isExtraDeckCard,
   validateDeck,
   type Attribute,
+  type CharacterId,
   type CustomDeck,
   type FormatId,
 } from '@yugioh/shared';
 import { getRegisteredCardIds } from '@yugioh/engine';
 import {
   AlertTriangle,
+  BarChart3,
+  Check,
   CheckCircle2,
+  Copy,
+  Dices,
+  Download,
   Layers,
   Plus,
   Search,
+  Share2,
   Sparkles,
+  Star,
   Trash2,
+  Upload,
+  Wand2,
+  X,
 } from 'lucide-react';
-import { useDeckStore } from '../stores/deckStore';
+import { exportDeckCode, useDeckStore } from '../stores/deckStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { playSfx } from '../utils/soundFx';
 import { YugiohCard } from './YugiohCard';
@@ -35,10 +49,22 @@ const SCRIPTED_IDS = new Set([
 ]);
 
 type TypeFilter = 'ALL' | 'MONSTER' | 'FUSION' | 'FLIP' | 'SPELL' | 'TRAP';
+type SortMode = 'ATK' | 'DEF' | 'LEVEL' | 'NAME';
+
+function shuffleCopy<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export function DeckBuilderView() {
   const decks = useDeckStore((s) => s.decks);
   const createDeck = useDeckStore((s) => s.createDeck);
+  const createFromCharacter = useDeckStore((s) => s.createFromCharacter);
+  const importDeck = useDeckStore((s) => s.importDeck);
   const updateDeck = useDeckStore((s) => s.updateDeck);
   const deleteDeck = useDeckStore((s) => s.deleteDeck);
 
@@ -49,8 +75,19 @@ export function DeckBuilderView() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
   const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX'>('ALL');
   const [attrFilter, setAttrFilter] = useState<Attribute | 'ALL'>('ALL');
+  const [sortBy, setSortBy] = useState<SortMode>('ATK');
   const [onlyScripted, setOnlyScripted] = useState(false);
   const [onlyOwned, setOnlyOwned] = useState(false);
+
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [templateFormat, setTemplateFormat] = useState<FormatId>('CLASSIC_DM');
+  const [testHand, setTestHand] = useState<number[] | null>(null);
+  const [testPool, setTestPool] = useState<number[]>([]);
+  const [ioModal, setIoModal] = useState<'EXPORT' | 'IMPORT' | null>(null);
+  const [importText, setImportText] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+
   const ownedCards = useProgressionStore((s) => s.ownedCards);
 
   const activeDeck: CustomDeck | null =
@@ -103,6 +140,45 @@ export function DeckBuilderView() {
     }));
   }, [activeDeck]);
 
+  // Deck Analytics (Type ratio + Monster Level Curve)
+  const analytics = useMemo(() => {
+    if (!activeDeck) return null;
+    let monsters = 0;
+    let spells = 0;
+    let traps = 0;
+    let lv1to4 = 0;
+    let lv5to6 = 0;
+    let lv7plus = 0;
+    for (const id of activeDeck.mainDeck) {
+      const def = getCardDefinition(id);
+      if (def.cardType === 'MONSTER') {
+        monsters++;
+        const lv = def.level ?? 4;
+        if (lv <= 4) lv1to4++;
+        else if (lv <= 6) lv5to6++;
+        else lv7plus++;
+      } else if (def.cardType === 'SPELL') {
+        spells++;
+      } else {
+        traps++;
+      }
+    }
+    const total = Math.max(1, activeDeck.mainDeck.length);
+    const tributeRatio = monsters > 0 ? (lv5to6 + lv7plus) / monsters : 0;
+    return {
+      monsters,
+      spells,
+      traps,
+      lv1to4,
+      lv5to6,
+      lv7plus,
+      monPct: Math.round((monsters / total) * 100),
+      spellPct: Math.round((spells / total) * 100),
+      trapPct: Math.round((traps / total) * 100),
+      highBrickRisk: monsters >= 6 && tributeRatio > 0.42,
+    };
+  }, [activeDeck]);
+
   const filteredCatalog = useMemo(() => {
     const q = query.trim().toLowerCase();
     return DM_CARDS_LIST.filter((c) => {
@@ -120,26 +196,42 @@ export function DeckBuilderView() {
         if (!hay.includes(q)) return false;
       }
       return true;
+    }).sort((a, b) => {
+      if (sortBy === 'NAME') return a.name.localeCompare(b.name);
+      if (sortBy === 'LEVEL') return (b.level ?? -1) - (a.level ?? -1);
+      if (sortBy === 'DEF') return (b.def ?? -1) - (a.def ?? -1);
+      return (b.atk ?? -1) - (a.atk ?? -1);
     });
-  }, [attrFilter, eraFilter, onlyOwned, onlyScripted, ownedCards, query, typeFilter]);
+  }, [
+    attrFilter,
+    eraFilter,
+    onlyOwned,
+    onlyScripted,
+    ownedCards,
+    query,
+    sortBy,
+    typeFilter,
+  ]);
 
-  const handleCreate = (
-    fromStarter: 'YUGI' | 'KAIBA' | 'EMPTY',
-    formatId: FormatId = 'CLASSIC_DM',
-  ) => {
+  const handleCloneCharacter = (charId: CharacterId, formatId: FormatId) => {
+    playSfx('ace_summon');
+    const created = createFromCharacter(charId, formatId);
+    setSelectedDeckId(created.id);
+    setShowTemplates(false);
+    setTestHand(null);
+  };
+
+  const handleCreateEmpty = (formatId: FormatId = 'SPEED_DUEL') => {
     playSfx('click');
     const created = createDeck({
-      name:
-        fromStarter === 'YUGI'
-          ? 'Moj Yugi Špil'
-          : fromStarter === 'KAIBA'
-            ? 'Moj Kaiba Špil'
-            : `Novi Špil #${decks.length + 1}`,
+      name: `Novi Špil #${decks.length + 1}`,
       formatId,
-      character: fromStarter === 'KAIBA' ? 'KAIBA' : 'YUGI',
-      fromStarter,
+      character: 'YUGI',
+      characterId: 'yugi',
+      fromStarter: 'EMPTY',
     });
     setSelectedDeckId(created.id);
+    setTestHand(null);
   };
 
   const addCardToDeck = (cardId: number) => {
@@ -161,6 +253,7 @@ export function DeckBuilderView() {
       playSfx('draw');
       updateDeck({
         ...activeDeck,
+        coverCardId: activeDeck.coverCardId ?? cardId,
         mainDeck: [...activeDeck.mainDeck, cardId],
       });
     }
@@ -184,6 +277,104 @@ export function DeckBuilderView() {
     }
   };
 
+  const handleAutoFill = () => {
+    if (!activeDeck) return;
+    const limits = DECK_LIMITS[activeDeck.formatId];
+    const needed = limits.minMain - activeDeck.mainDeck.length;
+    if (needed <= 0) return;
+
+    // Pick solid Lv4 monsters & staple spells/traps respecting 3-copy limit
+    const counts = new Map<number, number>();
+    for (const id of activeDeck.mainDeck) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+
+    const candidates = DM_CARDS_LIST.filter((c) => {
+      if (isExtraDeckCard(c.id)) return false;
+      if (eraFilter !== 'ALL' && c.era !== eraFilter) return false;
+      if (onlyOwned && (ownedCards[c.id] ?? 0) <= 0) return false;
+      if (c.cardType === 'MONSTER' && (c.level ?? 4) > 4) return false;
+      return true;
+    }).sort((a, b) => (b.atk ?? 1400) - (a.atk ?? 1400));
+
+    const added: number[] = [];
+    for (const card of candidates) {
+      if (added.length >= needed) break;
+      const have = counts.get(card.id) ?? 0;
+      const maxToAdd = Math.min(2 - have, limits.maxCopies - have, needed - added.length);
+      for (let i = 0; i < maxToAdd; i++) {
+        added.push(card.id);
+        counts.set(card.id, (counts.get(card.id) ?? 0) + 1);
+      }
+    }
+
+    if (added.length > 0) {
+      playSfx('spell');
+      updateDeck({
+        ...activeDeck,
+        coverCardId: activeDeck.coverCardId ?? added[0],
+        mainDeck: [...activeDeck.mainDeck, ...added],
+      });
+    }
+  };
+
+  const rollTestHand = () => {
+    if (!activeDeck || activeDeck.mainDeck.length < 5) return;
+    playSfx('draw');
+    const shuffled = shuffleCopy(activeDeck.mainDeck);
+    setTestHand(shuffled.slice(0, 5));
+    setTestPool(shuffled.slice(5));
+  };
+
+  const drawOneMoreTest = () => {
+    if (!testHand || testPool.length === 0) return;
+    playSfx('draw');
+    setTestHand([...testHand, testPool[0]]);
+    setTestPool(testPool.slice(1));
+  };
+
+  const handleCopyDeckCode = async (asYdk: boolean) => {
+    if (!activeDeck) return;
+    const text = asYdk
+      ? [
+          '#created by Yu-Gi-Oh! Duel Arena',
+          '#main',
+          ...activeDeck.mainDeck,
+          '#extra',
+          ...activeDeck.extraDeck,
+          '!side',
+        ].join('\n')
+      : exportDeckCode(activeDeck);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCode(true);
+      playSfx('click');
+      setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      // fallback ignored
+    }
+  };
+
+  const handleImportSubmit = () => {
+    const imported = importDeck(importText);
+    if (!imported) {
+      setImportError('Neispravan kod špila (podržani su YGO1:... kod ili .ydk ID lista).');
+      return;
+    }
+    playSfx('victory');
+    setSelectedDeckId(imported.id);
+    setImportText('');
+    setImportError(null);
+    setIoModal(null);
+  };
+
+  const deckCharProfile = activeDeck
+    ? getCharacter(
+        (activeDeck.characterId as CharacterId) ??
+          (activeDeck.character === 'KAIBA' ? 'kaiba' : 'yugi'),
+      )
+    : null;
+
   return (
     <div className="space-y-4 pb-6">
       {/* Header */}
@@ -191,47 +382,126 @@ export function DeckBuilderView() {
         <div>
           <h2 className="text-xl font-black text-white flex items-center gap-2">
             <Layers className="w-5 h-5 text-amber-400" />
-            Deck Builder &amp; Kolekcija
+            Deck Builder Pro
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Sastavi špilove iz {DM_CARDS_LIST.length} YGOPRODeck DM karata (max 3 kopije). Drži bilo koju kartu za uvećani prikaz!
+            {DM_CARDS_LIST.length} verifikovanih DM &amp; GX karata · Templates · Analitika · Test Ruka · Deljenje koda.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
-            onClick={() => handleCreate('YUGI', 'CLASSIC_DM')}
-            className="rounded-xl border border-violet-400/40 bg-violet-500/15 hover:bg-violet-500/25 px-3 py-1.5 text-xs font-bold text-violet-200 flex items-center gap-1 cursor-pointer"
+            onClick={() => {
+              playSfx('click');
+              setShowTemplates((v) => !v);
+            }}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-bold flex items-center gap-1 cursor-pointer transition ${
+              showTemplates
+                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                : 'border-violet-400/40 bg-violet-500/15 hover:bg-violet-500/25 text-violet-200'
+            }`}
           >
-            <Plus className="w-3.5 h-3.5" />
-            Kloniraj Yugi
+            <Sparkles className="w-3.5 h-3.5" />
+            Šabloni (7 likova)
           </button>
           <button
             type="button"
-            onClick={() => handleCreate('KAIBA', 'CLASSIC_DM')}
+            onClick={() => {
+              playSfx('click');
+              setImportError(null);
+              setIoModal('IMPORT');
+            }}
             className="rounded-xl border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-1.5 text-xs font-bold text-sky-200 flex items-center gap-1 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Kloniraj Kaiba
+            <Upload className="w-3.5 h-3.5" />
+            Uvezi kod
           </button>
           <button
             type="button"
-            onClick={() => handleCreate('EMPTY', 'SPEED_DUEL')}
+            onClick={() => handleCreateEmpty('SPEED_DUEL')}
             className="rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            Prazan špil
+            Prazan
           </button>
         </div>
       </div>
 
-      {/* Saved Decks Selector Strip */}
+      {/* 7-Character Template Cloner Drawer */}
+      <AnimatePresence>
+        {showTemplates && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-2xl border border-violet-400/35 bg-slate-900/90 p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-black uppercase tracking-wider text-violet-200">
+                  Kloniraj kanonski špil bilo kog lika
+                </div>
+                <div className="inline-flex rounded-xl bg-slate-950 border border-white/10 p-0.5">
+                  {(['CLASSIC_DM', 'SPEED_DUEL'] as FormatId[]).map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => setTemplateFormat(fmt)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        templateFormat === fmt
+                          ? 'bg-amber-400 text-slate-950'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {fmt === 'CLASSIC_DM' ? 'Classic (40)' : 'Speed (20)'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                {CHARACTER_LIST.map((ch) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => handleCloneCharacter(ch.id, templateFormat)}
+                    className="rounded-xl border border-white/10 hover:border-amber-400 bg-slate-950/75 p-2 flex flex-col items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <img
+                      src={ch.portraitUrl}
+                      alt={ch.name}
+                      className="w-11 h-11 rounded-full object-cover border-2"
+                      style={{ borderColor: ch.accentColor }}
+                    />
+                    <div className="text-[11px] font-bold text-white truncate w-full text-center">
+                      {ch.name.split(' ')[0]}
+                    </div>
+                    <span className="text-[9px] text-amber-300 font-semibold">
+                      + Kloniraj
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Saved Decks Selector Strip (with Deck Box Cover Card!) */}
       {decks.length > 0 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {decks.map((d) => {
             const active = activeDeck?.id === d.id;
             const v = validateDeck(d.mainDeck, d.extraDeck, d.formatId);
+            const coverDef = d.coverCardId
+              ? getCardDefinition(d.coverCardId)
+              : d.mainDeck[0]
+                ? getCardDefinition(d.mainDeck[0])
+                : null;
+            const chProfile = getCharacter(
+              (d.characterId as CharacterId) ??
+                (d.character === 'KAIBA' ? 'kaiba' : 'yugi'),
+            );
             return (
               <button
                 key={d.id}
@@ -239,22 +509,34 @@ export function DeckBuilderView() {
                 onClick={() => {
                   playSfx('click');
                   setSelectedDeckId(d.id);
+                  setTestHand(null);
                 }}
-                className={`rounded-xl border px-3 py-2 text-left shrink-0 flex items-center gap-2 transition cursor-pointer ${
+                className={`rounded-xl border px-2.5 py-2 text-left shrink-0 flex items-center gap-2.5 transition cursor-pointer ${
                   active
-                    ? 'border-amber-400 bg-amber-400/15'
-                    : 'border-white/10 bg-slate-900/70 hover:border-white/25'
+                    ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
+                    : 'border-white/10 bg-slate-900/75 hover:border-white/25'
                 }`}
               >
-                <img
-                  src={
-                    d.character === 'YUGI'
-                      ? '/portraits/yugi.jpg'
-                      : '/portraits/kaiba.jpg'
-                  }
-                  alt={d.character}
-                  className="w-7 h-7 rounded-full object-cover border border-amber-400/50"
-                />
+                <div className="relative shrink-0">
+                  {coverDef?.imageUrl ? (
+                    <img
+                      src={coverDef.imageUrl}
+                      alt={coverDef.name}
+                      className="w-8 h-11 rounded object-cover border border-amber-400/50"
+                    />
+                  ) : (
+                    <img
+                      src={chProfile.portraitUrl}
+                      alt={chProfile.name}
+                      className="w-8 h-8 rounded-full object-cover border border-amber-400/50"
+                    />
+                  )}
+                  <img
+                    src={chProfile.portraitUrl}
+                    alt={chProfile.name}
+                    className="w-4 h-4 rounded-full object-cover border border-slate-950 absolute -bottom-1 -right-1"
+                  />
+                </div>
                 <div>
                   <div className="text-xs font-bold text-white flex items-center gap-1">
                     {d.name}
@@ -282,24 +564,23 @@ export function DeckBuilderView() {
             Još nemaš sačuvan prilagođeni špil
           </div>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Kloniraj Yugi ili Kaiba špil kao polaznu osnovu, ili kreiraj potpuno
-            novi špil od 220 dostupnih Duel Monsters karata (Exodia, Jinzo,
-            Raigeki, Buster Blader, Magic Cylinder, Blue-Eyes Ultimate...).
+            Kloniraj špil bilo kog od 7 likova (Yugi, Kaiba, Joey, Mai, Pegasus,
+            Marik, Jaden) kao bazu, ili uvezi špil putem koda!
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             <button
               type="button"
-              onClick={() => handleCreate('YUGI', 'CLASSIC_DM')}
+              onClick={() => handleCloneCharacter('yugi', 'CLASSIC_DM')}
               className="rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950 cursor-pointer"
             >
-              Započni od Yugi špila
+              Kloniraj Yugi (Classic)
             </button>
             <button
               type="button"
-              onClick={() => handleCreate('KAIBA', 'SPEED_DUEL')}
-              className="rounded-xl border border-sky-400/40 bg-sky-500/20 px-4 py-2 text-xs font-bold text-sky-200 cursor-pointer"
+              onClick={() => handleCloneCharacter('jaden', 'SPEED_DUEL')}
+              className="rounded-xl border border-rose-400/40 bg-rose-500/20 px-4 py-2 text-xs font-bold text-rose-200 cursor-pointer"
             >
-              Započni Speed Duel Kaiba
+              Kloniraj Jaden GX (Speed)
             </button>
           </div>
         </div>
@@ -307,22 +588,43 @@ export function DeckBuilderView() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* LEFT: Current Deck Editor */}
           <div className="lg:col-span-5 rounded-2xl border border-amber-400/25 bg-slate-900/85 p-4 space-y-3">
-            {/* Deck Name + Format + Character + Delete */}
+            {/* Deck Name + Share + Delete */}
             <div className="flex items-center gap-2">
+              {deckCharProfile && (
+                <img
+                  src={deckCharProfile.portraitUrl}
+                  alt={deckCharProfile.name}
+                  className="w-8 h-8 rounded-full object-cover border shrink-0"
+                  style={{ borderColor: deckCharProfile.accentColor }}
+                />
+              )}
               <input
                 type="text"
                 value={activeDeck.name}
                 onChange={(e) =>
                   updateDeck({ ...activeDeck, name: e.target.value })
                 }
-                className="flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-amber-400"
+                className="flex-1 min-w-0 rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-amber-400"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setCopiedCode(false);
+                  setIoModal('EXPORT');
+                }}
+                className="rounded-xl border border-sky-400/35 bg-sky-500/15 hover:bg-sky-500/25 p-2 text-sky-300 cursor-pointer"
+                title="Podeli / Izvezi špil"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   playSfx('click');
                   deleteDeck(activeDeck.id);
                   setSelectedDeckId(null);
+                  setTestHand(null);
                 }}
                 className="rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 p-2 text-rose-300 cursor-pointer"
                 title="Obriši špil"
@@ -331,6 +633,7 @@ export function DeckBuilderView() {
               </button>
             </div>
 
+            {/* Format + Character + Cover Card Picker */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex rounded-xl bg-slate-950 border border-white/10 p-0.5">
                 {(['CLASSIC_DM', 'SPEED_DUEL'] as FormatId[]).map((fmt) => (
@@ -349,28 +652,139 @@ export function DeckBuilderView() {
                 ))}
               </div>
 
-              <div className="inline-flex rounded-xl bg-slate-950 border border-white/10 p-0.5">
-                {(['YUGI', 'KAIBA'] as const).map((ch) => (
-                  <button
-                    key={ch}
-                    type="button"
-                    onClick={() => updateDeck({ ...activeDeck, character: ch })}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                      activeDeck.character === ch
-                        ? 'bg-indigo-500 text-white'
-                        : 'text-slate-400'
-                    }`}
-                  >
-                    {ch === 'YUGI' ? 'Yugi' : 'Kaiba'}
-                  </button>
+              <select
+                value={
+                  activeDeck.characterId ??
+                  (activeDeck.character === 'KAIBA' ? 'kaiba' : 'yugi')
+                }
+                onChange={(e) => {
+                  const cid = e.target.value as CharacterId;
+                  updateDeck({
+                    ...activeDeck,
+                    characterId: cid,
+                    character: cid === 'kaiba' ? 'KAIBA' : 'YUGI',
+                  });
+                }}
+                className="rounded-xl border border-white/10 bg-slate-950 px-2.5 py-1 text-[11px] font-bold text-slate-200"
+              >
+                {CHARACTER_LIST.map((ch) => (
+                  <option key={ch.id} value={ch.id}>
+                    Lik: {ch.name}
+                  </option>
                 ))}
-              </div>
+              </select>
             </div>
 
-            {/* Validation Status */}
-            {validation && (
+            {/* Cover Card selector + Quick Tools (Test Hand + Auto-Fill) */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {groupedMain.length > 0 && (
+                <div className="flex items-center gap-1 flex-1 min-w-[140px]">
+                  <Star className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <select
+                    value={activeDeck.coverCardId ?? ''}
+                    onChange={(e) =>
+                      updateDeck({
+                        ...activeDeck,
+                        coverCardId: Number(e.target.value) || undefined,
+                      })
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1 text-[11px] font-semibold text-amber-200 truncate"
+                    title="Naslovna karta špila (Cover)"
+                  >
+                    <option value="">Cover: Automatski</option>
+                    {[...groupedMain, ...groupedExtra].map(({ def }) => (
+                      <option key={def.id} value={def.id}>
+                        Cover: {def.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={activeDeck.mainDeck.length < 5}
+                onClick={rollTestHand}
+                className="rounded-lg border border-indigo-400/40 bg-indigo-500/20 hover:bg-indigo-500/30 disabled:opacity-40 px-2.5 py-1 text-[11px] font-bold text-indigo-200 flex items-center gap-1 cursor-pointer"
+              >
+                <Dices className="w-3.5 h-3.5" />
+                Test Ruka (5)
+              </button>
+
+              {activeDeck.mainDeck.length <
+                DECK_LIMITS[activeDeck.formatId].minMain && (
+                <button
+                  type="button"
+                  onClick={handleAutoFill}
+                  className="rounded-lg border border-emerald-400/40 bg-emerald-500/20 hover:bg-emerald-500/30 px-2.5 py-1 text-[11px] font-bold text-emerald-200 flex items-center gap-1 cursor-pointer"
+                >
+                  <Wand2 className="w-3.5 h-3.5" />
+                  Auto-Popuni
+                </button>
+              )}
+            </div>
+
+            {/* Test Opening Hand Tray */}
+            <AnimatePresence>
+              {testHand && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="rounded-xl border border-indigo-400/40 bg-indigo-950/40 p-2.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-black text-indigo-200 flex items-center gap-1">
+                      <Dices className="w-3.5 h-3.5" />
+                      Simulacija početne ruke ({testHand.length})
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {testPool.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={drawOneMoreTest}
+                          className="rounded bg-indigo-500/30 hover:bg-indigo-500/50 px-2 py-0.5 text-[10px] font-bold text-indigo-100 cursor-pointer"
+                        >
+                          +1 Izvuci
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={rollTestHand}
+                        className="rounded bg-amber-400/20 hover:bg-amber-400/30 px-2 py-0.5 text-[10px] font-bold text-amber-200 cursor-pointer"
+                      >
+                        Mešaj
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTestHand(null)}
+                        className="text-slate-400 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {testHand.map((id, idx) => (
+                      <YugiohCard key={`${id}_${idx}`} cardId={id} size="xs" />
+                    ))}
+                  </div>
+                  <div className="text-[10px] text-slate-300">
+                    {testHand.some((id) => {
+                      const d = getCardDefinition(id);
+                      return d.cardType === 'MONSTER' && (d.level ?? 4) <= 4;
+                    })
+                      ? '✓ Imaš bar 1 čudovište za Normal Summon (Lv 1–4) u 1. potezu!'
+                      : '⚠️ Nemaš Lv 1–4 čudovište u početnoj ruci (moguć brick).'}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Validation + Deck Analytics Bar */}
+            {validation && analytics && (
               <div
-                className={`rounded-xl border p-2.5 text-xs ${
+                className={`rounded-xl border p-2.5 text-xs space-y-2 ${
                   validation.valid
                     ? 'border-emerald-400/35 bg-emerald-950/35 text-emerald-200'
                     : 'border-amber-400/35 bg-amber-950/35 text-amber-200'
@@ -388,17 +802,51 @@ export function DeckBuilderView() {
                       : 'Špil još nije validan'}
                   </span>
                   <span className="font-mono">
-                    {validation.counts.main}/{DECK_LIMITS[activeDeck.formatId].minMain}
+                    {validation.counts.main}/
+                    {DECK_LIMITS[activeDeck.formatId].minMain}
                   </span>
                 </div>
-                <div className="flex gap-2 text-[10px] text-slate-300 mt-1">
-                  <span>Mon: {validation.counts.monsters}</span>
-                  <span>Spell: {validation.counts.spells}</span>
-                  <span>Trap: {validation.counts.traps}</span>
-                  <span>Extra: {validation.counts.extra}</span>
+
+                {/* Monster / Spell / Trap ratio bar */}
+                <div className="space-y-1">
+                  <div className="h-2 rounded-full bg-slate-950 overflow-hidden flex">
+                    <div
+                      className="bg-orange-400 transition-all"
+                      style={{ width: `${analytics.monPct}%` }}
+                    />
+                    <div
+                      className="bg-teal-400 transition-all"
+                      style={{ width: `${analytics.spellPct}%` }}
+                    />
+                    <div
+                      className="bg-pink-400 transition-all"
+                      style={{ width: `${analytics.trapPct}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-300">
+                    <span>
+                      <strong className="text-orange-300">Mon:</strong>{' '}
+                      {analytics.monsters} ·{' '}
+                      <strong className="text-teal-300">Spell:</strong>{' '}
+                      {analytics.spells} ·{' '}
+                      <strong className="text-pink-300">Trap:</strong>{' '}
+                      {analytics.traps}
+                    </span>
+                    <span className="font-mono text-slate-300 flex items-center gap-1">
+                      <BarChart3 className="w-3 h-3 text-amber-300" />
+                      ★1-4:{analytics.lv1to4} · ★5-6:{analytics.lv5to6} · ★7+:
+                      {analytics.lv7plus}
+                    </span>
+                  </div>
+                  {analytics.highBrickRisk && (
+                    <div className="text-[10px] text-amber-300 font-semibold">
+                      ⚠️ Visok udeo Tribute čudovišta (★5+) — dodaj više ★1–4 čudovišta.
+                    </div>
+                  )}
                 </div>
+
                 {!validation.valid && (
-                  <ul className="mt-1.5 space-y-0.5 text-[11px] text-amber-200/90">
+                  <ul className="space-y-0.5 text-[11px] text-amber-200/90">
                     {validation.errors.slice(0, 2).map((err, i) => (
                       <li key={i}>• {err}</li>
                     ))}
@@ -412,7 +860,7 @@ export function DeckBuilderView() {
               <div className="text-[11px] uppercase tracking-widest text-amber-300 font-bold mb-1.5">
                 Main Deck ({activeDeck.mainDeck.length}) — tap uklanja 1 kopiju
               </div>
-              <div className="flex flex-wrap gap-1.5 max-h-64 overflow-y-auto p-1.5 rounded-xl bg-slate-950/70 border border-white/5">
+              <div className="flex flex-wrap gap-1.5 max-h-60 overflow-y-auto p-1.5 rounded-xl bg-slate-950/70 border border-white/5">
                 {groupedMain.map(({ def, count }) => (
                   <YugiohCard
                     key={def.id}
@@ -424,7 +872,7 @@ export function DeckBuilderView() {
                 ))}
                 {groupedMain.length === 0 && (
                   <span className="text-xs text-slate-500 p-4">
-                    Dodaj karte iz kolekcije desno/ispod.
+                    Dodaj karte iz kolekcije desno/ispod ili klikni Auto-Popuni.
                   </span>
                 )}
               </div>
@@ -448,14 +896,14 @@ export function DeckBuilderView() {
                 ))}
                 {groupedExtra.length === 0 && (
                   <span className="text-[11px] text-slate-500 p-2">
-                    Dodaj Fusion čudovišta (Gaia the Dragon Champion, Blue-Eyes Ultimate...)
+                    Dodaj Fusion čudovišta (Flame Wingman, Blue-Eyes Ultimate, Dark Paladin...)
                   </span>
                 )}
               </div>
             </div>
           </div>
 
-          {/* RIGHT: 220-Card YGOPRODeck Collection Browser */}
+          {/* RIGHT: 180-Card Verified YGOPRODeck Collection Browser */}
           <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-3">
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
@@ -464,39 +912,53 @@ export function DeckBuilderView() {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Pretraži 220 DM karata..."
+                  placeholder={`Pretraži ${DM_CARDS_LIST.length} karata...`}
                   className="w-full rounded-xl border border-white/10 bg-slate-950 pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                 />
               </div>
 
-              <select
-                value={attrFilter}
-                onChange={(e) =>
-                  setAttrFilter(e.target.value as Attribute | 'ALL')
-                }
-                className="rounded-xl border border-white/10 bg-slate-950 px-2.5 py-2 text-xs font-semibold text-slate-200"
-              >
-                <option value="ALL">Svi atributi</option>
-                <option value="DARK">DARK</option>
-                <option value="LIGHT">LIGHT</option>
-                <option value="EARTH">EARTH</option>
-                <option value="WATER">WATER</option>
-                <option value="FIRE">FIRE</option>
-                <option value="WIND">WIND</option>
-              </select>
+              <div className="flex gap-1.5">
+                <select
+                  value={attrFilter}
+                  onChange={(e) =>
+                    setAttrFilter(e.target.value as Attribute | 'ALL')
+                  }
+                  className="rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-xs font-semibold text-slate-200"
+                >
+                  <option value="ALL">Atributi</option>
+                  <option value="DARK">DARK</option>
+                  <option value="LIGHT">LIGHT</option>
+                  <option value="EARTH">EARTH</option>
+                  <option value="WATER">WATER</option>
+                  <option value="FIRE">FIRE</option>
+                  <option value="WIND">WIND</option>
+                  <option value="DIVINE">DIVINE</option>
+                </select>
 
-              <button
-                type="button"
-                onClick={() => setOnlyScripted((v) => !v)}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold flex items-center gap-1 cursor-pointer ${
-                  onlyScripted
-                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                    : 'border-white/10 bg-slate-950 text-slate-400'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                Sa efektom
-              </button>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortMode)}
+                  className="rounded-xl border border-white/10 bg-slate-950 px-2 py-2 text-xs font-semibold text-amber-200"
+                >
+                  <option value="ATK">Sort: ATK</option>
+                  <option value="DEF">Sort: DEF</option>
+                  <option value="LEVEL">Sort: Nivo ★</option>
+                  <option value="NAME">Sort: A–Z</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => setOnlyScripted((v) => !v)}
+                  className={`rounded-xl border px-2.5 py-2 text-xs font-bold flex items-center gap-1 cursor-pointer ${
+                    onlyScripted
+                      ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                      : 'border-white/10 bg-slate-950 text-slate-400'
+                  }`}
+                  title="Samo karte sa aktivnim efektom"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
             {/* Type & Era & Collection Pills */}
@@ -591,6 +1053,114 @@ export function DeckBuilderView() {
           </div>
         </div>
       )}
+
+      {/* Export / Import Deck Code Modal */}
+      <AnimatePresence>
+        {ioModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIoModal(null)}
+            className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl border border-amber-400/40 bg-slate-900 p-5 space-y-3 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-black text-white flex items-center gap-2">
+                  {ioModal === 'EXPORT' ? (
+                    <>
+                      <Share2 className="w-4 h-4 text-sky-400" />
+                      Podeli špil ({activeDeck?.name})
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4 text-amber-400" />
+                      Uvezi špil (Kod ili .ydk)
+                    </>
+                  )}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIoModal(null)}
+                  className="rounded-lg p-1 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {ioModal === 'EXPORT' && activeDeck ? (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-300">
+                    Pošalji ovaj kod drugaru da odmah učita tvoj špil na svom telefonu ili računaru.
+                  </p>
+                  <textarea
+                    readOnly
+                    rows={4}
+                    value={exportDeckCode(activeDeck)}
+                    className="w-full rounded-xl border border-white/10 bg-slate-950 p-2.5 text-[11px] font-mono text-amber-200"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDeckCode(false)}
+                      className="flex-1 rounded-xl bg-amber-400 hover:bg-amber-300 py-2 px-3 text-xs font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedCode ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      {copiedCode ? 'Kopirano!' : 'Kopiraj YGO1 kod'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDeckCode(true)}
+                      className="rounded-xl border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 py-2 px-3 text-xs font-bold text-sky-200 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      .ydk tekst
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-300">
+                    Nalepi <code>YGO1:...</code> kod od drugara ili standardni <code>.ydk</code> sadržaj sa ID-jevima karata.
+                  </p>
+                  <textarea
+                    rows={5}
+                    value={importText}
+                    onChange={(e) => {
+                      setImportText(e.target.value);
+                      setImportError(null);
+                    }}
+                    placeholder="YGO1:eyJuIjoi... ili #main ..."
+                    className="w-full rounded-xl border border-white/15 bg-slate-950 p-2.5 text-xs font-mono text-white focus:border-amber-400 focus:outline-none"
+                  />
+                  {importError && (
+                    <div className="text-xs font-bold text-rose-400">
+                      {importError}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleImportSubmit}
+                    className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950 cursor-pointer"
+                  >
+                    Uvezi špil
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

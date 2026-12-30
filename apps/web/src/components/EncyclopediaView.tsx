@@ -1,14 +1,18 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  CHARACTER_LIST,
   DM_CARDS,
   getCardDefinition,
-  getStarterDecks,
+  getCharacter,
   type CardDefinition,
+  type CharacterId,
   type FormatId,
 } from '@yugioh/shared';
 import {
   BookOpen,
+  Check,
+  CopyPlus,
   Layers,
   Search,
   Shield,
@@ -16,7 +20,13 @@ import {
   Swords,
   X,
 } from 'lucide-react';
+import { useDeckStore } from '../stores/deckStore';
 import { playSfx } from '../utils/soundFx';
+import {
+  AttributeBadge,
+  LevelStars,
+  SpellTrapSubTypeBadge,
+} from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 type CodexTab = 'CARDS' | 'DECKS';
@@ -24,13 +34,17 @@ type CardFilter = 'ALL' | 'MONSTER' | 'FUSION' | 'FLIP' | 'SPELL' | 'TRAP';
 type SortMode = 'ATK' | 'DEF' | 'LEVEL' | 'NAME';
 
 export function EncyclopediaView() {
+  const createFromCharacter = useDeckStore((s) => s.createFromCharacter);
+
   const [tab, setTab] = useState<CodexTab>('CARDS');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CardFilter>('ALL');
+  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX'>('ALL');
   const [sortBy, setSortBy] = useState<SortMode>('ATK');
-  const [deckOwner, setDeckOwner] = useState<'YUGI' | 'KAIBA'>('YUGI');
+  const [deckCharId, setDeckCharId] = useState<CharacterId>('yugi');
   const [deckFormat, setDeckFormat] = useState<FormatId>('CLASSIC_DM');
   const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
+  const [clonedNotice, setClonedNotice] = useState(false);
 
   const allCards = useMemo(() => Object.values(DM_CARDS), []);
 
@@ -38,6 +52,7 @@ export function EncyclopediaView() {
     const q = query.trim().toLowerCase();
     return allCards
       .filter((c) => {
+        if (eraFilter !== 'ALL' && c.era !== eraFilter) return false;
         if (filter === 'MONSTER' && c.cardType !== 'MONSTER') return false;
         if (filter === 'FUSION' && !c.subtypes?.includes('Fusion')) return false;
         if (filter === 'FLIP' && !c.subtypes?.includes('Flip')) return false;
@@ -56,12 +71,10 @@ export function EncyclopediaView() {
         if (sortBy === 'DEF') return (b.def ?? -1) - (a.def ?? -1);
         return (b.atk ?? -1) - (a.atk ?? -1);
       });
-  }, [allCards, filter, query, sortBy]);
+  }, [allCards, eraFilter, filter, query, sortBy]);
 
-  const activeDeck = useMemo(() => {
-    const pair = getStarterDecks(deckFormat);
-    return deckOwner === 'YUGI' ? pair.yugi : pair.kaiba;
-  }, [deckFormat, deckOwner]);
+  const charProfile = getCharacter(deckCharId);
+  const activeDeck = charProfile.decks[deckFormat];
 
   const groupedMainDeck = useMemo(() => {
     const counts = new Map<number, number>();
@@ -98,6 +111,13 @@ export function EncyclopediaView() {
     };
   }, [activeDeck]);
 
+  const handleCloneToBuilder = () => {
+    playSfx('ace_summon');
+    createFromCharacter(deckCharId, deckFormat);
+    setClonedNotice(true);
+    setTimeout(() => setClonedNotice(false), 2200);
+  };
+
   return (
     <div className="space-y-4 pb-6">
       {/* Header + Sub-tabs */}
@@ -108,7 +128,7 @@ export function EncyclopediaView() {
             Enciklopedija Karata &amp; Špilova
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Pregled svih {allCards.length} implementiranih DM karata i sastava špilova.
+            Pregled svih {allCards.length} DM &amp; GX karata i kanonskih špilova za svih {CHARACTER_LIST.length} likova.
           </p>
         </div>
 
@@ -139,7 +159,7 @@ export function EncyclopediaView() {
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Špilovi (Yugi / Kaiba)
+            Špilovi ({CHARACTER_LIST.length} likova)
           </button>
         </div>
       </div>
@@ -173,6 +193,29 @@ export function EncyclopediaView() {
 
           {/* Filter Pills */}
           <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['ALL', 'Sve ere'],
+                ['DM', 'DM'],
+                ['GX', 'GX'],
+              ] as ['ALL' | 'DM' | 'GX', string][]
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setEraFilter(k);
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-bold border transition cursor-pointer ${
+                  eraFilter === k
+                    ? 'border-rose-400 bg-rose-500/20 text-rose-200'
+                    : 'border-white/10 bg-slate-900/70 text-slate-400 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
             {(
               [
                 ['ALL', 'Sve'],
@@ -216,10 +259,21 @@ export function EncyclopediaView() {
                 <div className="text-[11px] font-bold text-slate-100 text-center line-clamp-1 w-full">
                   {c.name}
                 </div>
-                <div className="text-[10px] text-slate-400">
-                  {c.cardType === 'MONSTER'
-                    ? `Lv${c.level} · ${c.atk}/${c.def}`
-                    : c.spellType ?? c.trapType}
+                <div className="text-[10px] text-slate-400 flex items-center gap-1">
+                  {c.cardType === 'MONSTER' ? (
+                    <>
+                      {c.level ? <LevelStars level={c.level} compact /> : null}
+                      <span>
+                        {c.atk}/{c.def}
+                      </span>
+                    </>
+                  ) : (
+                    <SpellTrapSubTypeBadge
+                      cardType={c.cardType}
+                      spellType={c.spellType}
+                      trapType={c.trapType}
+                    />
+                  )}
                 </div>
               </div>
             ))}
@@ -227,72 +281,111 @@ export function EncyclopediaView() {
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Deck Selector Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-900/80 p-3">
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setDeckOwner('YUGI')}
-                className={`rounded-xl px-3.5 py-2 text-xs font-bold border transition cursor-pointer ${
-                  deckOwner === 'YUGI'
-                    ? 'border-violet-400 bg-violet-500/20 text-violet-200'
-                    : 'border-white/10 bg-slate-950/60 text-slate-400'
-                }`}
-              >
-                Yugi Muto
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeckOwner('KAIBA')}
-                className={`rounded-xl px-3.5 py-2 text-xs font-bold border transition cursor-pointer ${
-                  deckOwner === 'KAIBA'
-                    ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                    : 'border-white/10 bg-slate-950/60 text-slate-400'
-                }`}
-              >
-                Seto Kaiba
-              </button>
+          {/* 7-Character Deck Selector */}
+          <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3 space-y-3">
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+              {CHARACTER_LIST.map((ch) => {
+                const active = deckCharId === ch.id;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setDeckCharId(ch.id);
+                      setClonedNotice(false);
+                    }}
+                    className={`rounded-xl p-1.5 border flex flex-col items-center gap-1 transition cursor-pointer ${
+                      active
+                        ? 'border-amber-400 bg-amber-400/15'
+                        : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                    }`}
+                  >
+                    <img
+                      src={ch.portraitUrl}
+                      alt={ch.name}
+                      className="w-9 h-9 rounded-full object-cover border-2"
+                      style={{ borderColor: ch.accentColor }}
+                    />
+                    <span className="text-[10px] font-bold text-white truncate w-full text-center">
+                      {ch.name.split(' ')[0]}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDeckFormat('CLASSIC_DM')}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    deckFormat === 'CLASSIC_DM'
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-white/5 text-slate-400'
+                  }`}
+                >
+                  Classic (40)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeckFormat('SPEED_DUEL')}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    deckFormat === 'SPEED_DUEL'
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-white/5 text-slate-400'
+                  }`}
+                >
+                  Speed Duel (20)
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setDeckFormat('CLASSIC_DM')}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  deckFormat === 'CLASSIC_DM'
-                    ? 'bg-amber-400 text-slate-950'
-                    : 'bg-white/5 text-slate-400'
-                }`}
+                onClick={handleCloneToBuilder}
+                className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3 py-1.5 text-xs font-bold text-emerald-200 flex items-center gap-1.5 cursor-pointer"
               >
-                Classic (40)
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeckFormat('SPEED_DUEL')}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  deckFormat === 'SPEED_DUEL'
-                    ? 'bg-amber-400 text-slate-950'
-                    : 'bg-white/5 text-slate-400'
-                }`}
-              >
-                Speed Duel (20)
+                {clonedNotice ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    Dodato u tvoje špilove!
+                  </>
+                ) : (
+                  <>
+                    <CopyPlus className="w-3.5 h-3.5" />
+                    Kloniraj u Deck Builder
+                  </>
+                )}
               </button>
             </div>
           </div>
 
           {/* Deck Summary Banner */}
-          <div className="rounded-2xl border border-amber-400/25 bg-gradient-to-r from-slate-900 via-indigo-950/50 to-slate-900 p-4 flex items-center gap-4">
+          <div
+            className="rounded-2xl border border-amber-400/25 p-4 flex items-center gap-4"
+            style={{
+              background: `linear-gradient(135deg, ${charProfile.accentColor}2e 0%, rgba(15,23,42,0.92) 70%)`,
+            }}
+          >
             <YugiohCard
-              cardId={activeDeck.aceCardId}
+              cardId={charProfile.aceCardId}
               size="sm"
-              onClick={() => setDetailCard(getCardDefinition(activeDeck.aceCardId))}
+              onClick={() =>
+                setDetailCard(getCardDefinition(charProfile.aceCardId))
+              }
             />
             <div className="min-w-0 flex-1">
-              <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
-                {activeDeck.duelistName}
+              <div className="flex items-center gap-2">
+                <span className="text-xs uppercase tracking-widest text-amber-300 font-bold">
+                  {charProfile.name}
+                </span>
+                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-black text-slate-200">
+                  {charProfile.era}
+                </span>
               </div>
               <div className="text-base font-black text-white truncate">
-                {activeDeck.title}
+                {charProfile.title}
               </div>
               <div className="flex flex-wrap gap-2 mt-2 text-[11px] font-semibold">
                 <span className="rounded bg-amber-400/15 text-amber-200 px-2 py-0.5">
@@ -315,40 +408,42 @@ export function EncyclopediaView() {
           </div>
 
           {/* Extra Deck Section */}
-          <div>
-            <div className="text-xs uppercase tracking-widest text-purple-300 font-bold mb-2 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5" />
-              Extra Deck (Fusion)
-            </div>
-            <div className="flex flex-wrap gap-3">
-              {activeDeck.extraDeck.map((id, i) => {
-                const def = getCardDefinition(id);
-                return (
-                  <div
-                    key={`${id}_${i}`}
-                    onClick={() => {
-                      playSfx('click');
-                      setDetailCard(def);
-                    }}
-                    className="flex items-center gap-3 rounded-xl border border-purple-400/30 bg-purple-950/30 p-2.5 cursor-pointer hover:border-purple-300"
-                  >
-                    <YugiohCard cardId={id} size="sm" disabled />
-                    <div>
-                      <div className="font-bold text-sm text-white">
-                        {def.name}
-                      </div>
-                      <div className="text-xs text-purple-200 mt-0.5">
-                        ATK {def.atk} / DEF {def.def}
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        {def.description}
+          {activeDeck.extraDeck.length > 0 && (
+            <div>
+              <div className="text-xs uppercase tracking-widest text-purple-300 font-bold mb-2 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5" />
+                Extra Deck (Fusion)
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {activeDeck.extraDeck.map((id, i) => {
+                  const def = getCardDefinition(id);
+                  return (
+                    <div
+                      key={`${id}_${i}`}
+                      onClick={() => {
+                        playSfx('click');
+                        setDetailCard(def);
+                      }}
+                      className="flex items-center gap-3 rounded-xl border border-purple-400/30 bg-purple-950/30 p-2.5 cursor-pointer hover:border-purple-300"
+                    >
+                      <YugiohCard cardId={id} size="sm" disabled />
+                      <div>
+                        <div className="font-bold text-sm text-white">
+                          {def.name}
+                        </div>
+                        <div className="text-xs text-purple-200 mt-0.5">
+                          ATK {def.atk} / DEF {def.def}
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-0.5 max-w-xs line-clamp-2">
+                          {def.description}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Main Deck List */}
           <div>
@@ -399,27 +494,45 @@ export function EncyclopediaView() {
               className="w-full max-w-md rounded-3xl border border-amber-400/40 bg-slate-900 shadow-2xl overflow-hidden"
             >
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-slate-950/70">
-                <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
-                  <Sparkles className="w-4 h-4" />
-                  {detailCard.name}
+                <div className="flex items-center gap-2 text-amber-300 font-bold text-sm truncate pr-2">
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{detailCard.name}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDetailCard(null)}
-                  className="rounded-lg p-1 text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                  className="rounded-lg p-1 text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="p-5 flex flex-col items-center text-center gap-4">
+              <div className="p-5 flex flex-col items-center text-center gap-3.5">
                 <YugiohCard cardId={detailCard.id} size="lg" disabled />
 
-                <div className="space-y-1">
-                  <div className="text-xs font-bold text-amber-300">
-                    {detailCard.cardType === 'MONSTER'
-                      ? `${detailCard.attribute} · Nivo ${detailCard.level} · ${detailCard.race}`
-                      : `${detailCard.cardType} · ${detailCard.spellType ?? detailCard.trapType}`}
-                  </div>
+                <div className="space-y-1.5 flex flex-col items-center">
+                  {detailCard.cardType === 'MONSTER' ? (
+                    <div className="flex items-center justify-center gap-2 flex-wrap">
+                      {detailCard.attribute && (
+                        <AttributeBadge
+                          attribute={detailCard.attribute}
+                          size="xs"
+                          showLabel
+                        />
+                      )}
+                      {detailCard.level ? (
+                        <LevelStars level={detailCard.level} />
+                      ) : null}
+                      <span className="text-xs font-bold text-amber-200">
+                        · {detailCard.race}
+                      </span>
+                    </div>
+                  ) : (
+                    <SpellTrapSubTypeBadge
+                      cardType={detailCard.cardType}
+                      spellType={detailCard.spellType}
+                      trapType={detailCard.trapType}
+                    />
+                  )}
                   {detailCard.cardType === 'MONSTER' && (
                     <div className="flex items-center justify-center gap-4 text-sm font-mono font-black pt-1">
                       <span className="flex items-center gap-1 text-amber-300">
@@ -432,7 +545,7 @@ export function EncyclopediaView() {
                   )}
                 </div>
 
-                <div className="w-full rounded-2xl bg-slate-950/80 border border-white/10 p-3.5 text-left text-xs text-slate-200 leading-relaxed">
+                <div className="w-full rounded-2xl bg-slate-950/80 border border-white/10 p-3.5 text-left text-xs text-slate-200 leading-relaxed max-h-40 overflow-y-auto">
                   {detailCard.description}
                 </div>
 
