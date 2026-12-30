@@ -58,7 +58,8 @@ function tone(
     osc.frequency.exponentialRampToValueAtTime(opts.endFreq, now + opts.duration);
   }
 
-  const peak = opts.gain ?? 0.14;
+  const volume = useSettingsStore.getState().sfxVolume ?? 0.75;
+  const peak = Math.max(0.0002, (opts.gain ?? 0.14) * volume);
   g.gain.setValueAtTime(0.0001, now);
   g.gain.linearRampToValueAtTime(peak, now + 0.015);
   g.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);

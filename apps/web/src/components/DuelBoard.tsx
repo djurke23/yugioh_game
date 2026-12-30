@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import {
   canActivatePlayerSkill,
@@ -42,6 +42,12 @@ import { CardInspector } from './CardInspector';
 import { DialogueModal } from './DialogueModal';
 import { DuelFxOverlay } from './DuelFxOverlay';
 import { PromptModal } from './PromptModal';
+import {
+  CardBackArtwork,
+  DUEL_MAT_THEMES,
+  MillenniumEyeIcon,
+  type CardSleeveId,
+} from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 import { ZoneModal } from './ZoneModal';
 
@@ -94,12 +100,23 @@ export function DuelBoard() {
   const showHints = useSettingsStore((s) => s.showHints);
   const sfxEnabled = useSettingsStore((s) => s.sfxEnabled);
   const setSfxEnabled = useSettingsStore((s) => s.setSfxEnabled);
+  const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
+  const cardSleeve = useSettingsStore((s) => s.cardSleeve);
+  const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
 
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
   const [mobileLogOpen, setMobileLogOpen] = useState(false);
+  const [endTurnArmed, setEndTurnArmed] = useState(false);
   const viewerBoardRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    setEndTurnArmed(false);
+  }, [gameState?.turnNumber, gameState?.phase]);
+
   if (!gameState) return null;
+
+  const activeTheme =
+    DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
 
   const projected = projectStateForPlayer(gameState, perspective);
   const viewerId: PlayerId = perspective;
@@ -242,7 +259,7 @@ export function DuelBoard() {
             : undefined
         }
         transition={{ duration: 0.36 }}
-        className="flex-1 min-w-0 flex flex-col duel-mat-grid relative"
+        className={`flex-1 min-w-0 flex flex-col relative ${activeTheme.cssClass}`}
       >
         {/* Top HUD Bar */}
         <header className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-amber-500/20 bg-slate-950/92 backdrop-blur-md">
@@ -382,8 +399,10 @@ export function DuelBoard() {
               {oppHand.map((c) => (
                 <div
                   key={c.instanceId}
-                  className="w-6 h-9 sm:w-8 sm:h-11 rounded-[4px] card-back-pattern border border-amber-600/60 shrink-0 shadow"
-                />
+                  className="w-6 h-9 sm:w-8 sm:h-11 rounded-[4px] overflow-hidden shrink-0 shadow"
+                >
+                  <CardBackArtwork sleeve="classic" />
+                </div>
               ))}
               <span className="text-[10px] font-mono text-slate-400 ml-1 shrink-0">
                 ({oppHand.length})
@@ -578,7 +597,7 @@ export function DuelBoard() {
                     }`}
                     title={getSkillDefinition(viewer.skillId).name}
                   >
-                    <Zap className="w-3.5 h-3.5" />
+                    <MillenniumEyeIcon className="w-4 h-4 shrink-0" />
                     <span className="hidden sm:inline">
                       {getSkillDefinition(viewer.skillId).name}
                     </span>
@@ -627,16 +646,33 @@ export function DuelBoard() {
                 <button
                   type="button"
                   onClick={() => {
+                    const hasUnattacked =
+                      confirmEndPhase &&
+                      (gameState.phase === 'MAIN1' || gameState.phase === 'BATTLE') &&
+                      !(gameState.turnNumber === 1 && !gameState.format.firstTurnCanAttack) &&
+                      getCardsInZone(gameState, viewerId, 'MONSTER').some(
+                        (m) => m.faceUp && m.position === 'ATK' && !m.hasAttacked,
+                      );
+                    if (hasUnattacked && !endTurnArmed) {
+                      playSfx('click');
+                      setEndTurnArmed(true);
+                      return;
+                    }
                     playSfx('click');
+                    setEndTurnArmed(false);
                     performAction({
                       type: 'CHANGE_PHASE',
                       playerId: viewerId,
                       nextPhase: 'END',
                     });
                   }}
-                  className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer shadow"
+                  className={`rounded-lg px-3 py-1.5 text-xs font-black flex items-center gap-1 cursor-pointer shadow transition ${
+                    endTurnArmed
+                      ? 'bg-orange-500 text-white animate-pulse'
+                      : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                  }`}
                 >
-                  End Turn
+                  {endTurnArmed ? 'Sigurno kraj?' : 'End Turn'}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -844,6 +880,7 @@ export function DuelBoard() {
                 label="DECK"
                 count={gameState.deckOrder[viewerId].length}
                 deck
+                sleeve={cardSleeve}
               />
             </div>
           </div>
@@ -1369,12 +1406,14 @@ function ZonePile({
   label,
   count,
   deck = false,
+  sleeve = 'classic',
   topCardId,
   onClick,
 }: {
   label: string;
   count: number;
   deck?: boolean;
+  sleeve?: CardSleeveId;
   topCardId?: number;
   onClick?: () => void;
 }) {
@@ -1383,12 +1422,17 @@ function ZonePile({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`relative w-11 h-16 sm:w-14 sm:h-20 rounded-lg border flex flex-col items-center justify-center shrink-0 transition ${
+      className={`relative w-11 h-16 sm:w-14 sm:h-20 rounded-lg border flex flex-col items-center justify-center shrink-0 overflow-hidden transition ${
         deck
-          ? 'card-back-pattern border-amber-600/50 cursor-default'
+          ? 'border-amber-600/50 cursor-default'
           : 'border-white/15 bg-slate-950/75 hover:border-amber-400/50 cursor-pointer'
       }`}
     >
+      {deck && (
+        <div className="absolute inset-0 pointer-events-none">
+          <CardBackArtwork sleeve={sleeve} />
+        </div>
+      )}
       {topCardId ? (
         <div className="absolute inset-0 opacity-65 overflow-hidden rounded-lg pointer-events-none">
           <YugiohCard cardId={topCardId} size="xs" disabled />

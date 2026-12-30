@@ -13,6 +13,7 @@ import {
   type PreferredCharacter,
 } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
+import { MillenniumPuzzleIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 interface OnboardingFlowProps {
@@ -72,8 +73,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               exit={{ opacity: 0, x: -30 }}
               className="rounded-3xl border border-amber-400/30 bg-slate-900/90 p-6 sm:p-7 text-center shadow-2xl"
             >
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 mb-4">
-                <Sparkles className="w-7 h-7" />
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center mb-4">
+                <MillenniumPuzzleIcon className="w-11 h-11 drop-shadow-[0_0_12px_rgba(251,191,36,0.65)]" />
               </div>
               <h2 className="text-2xl font-black text-white">
                 Dobrodošli u Duel Arena
@@ -177,15 +178,15 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 Uvek možeš promeniti špil i format u glavnom meniju.
               </p>
 
-              <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="mt-5 grid grid-cols-3 gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     playSfx('click');
-                    setPickedChar('YUGI');
+                    setPickedChar('yugi');
                   }}
-                  className={`rounded-2xl border p-3.5 flex flex-col items-center gap-2 transition cursor-pointer ${
-                    pickedChar === 'YUGI'
+                  className={`rounded-2xl border p-3 flex flex-col items-center gap-1.5 transition cursor-pointer ${
+                    pickedChar === 'yugi'
                       ? 'border-violet-400 bg-violet-500/20 shadow-[0_0_24px_rgba(139,92,246,0.3)]'
                       : 'border-white/10 bg-slate-950/60'
                   }`}
@@ -193,13 +194,13 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   <img
                     src="/portraits/yugi.jpg"
                     alt="Yugi Muto"
-                    className="w-16 h-16 rounded-full object-cover border-2 border-violet-400 shadow-[0_0_16px_rgba(139,92,246,0.45)]"
+                    className="w-14 h-14 rounded-full object-cover border-2 border-violet-400 shadow-[0_0_16px_rgba(139,92,246,0.45)]"
                   />
-                  <div className="font-bold text-sm text-violet-200">
+                  <div className="font-bold text-xs text-violet-200">
                     Yugi Muto
                   </div>
-                  <div className="text-[11px] text-slate-400">
-                    Dark Magician · Mirror Force
+                  <div className="text-[10px] text-slate-400 leading-tight">
+                    Dark Magician
                   </div>
                 </button>
 
@@ -207,10 +208,10 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   type="button"
                   onClick={() => {
                     playSfx('click');
-                    setPickedChar('KAIBA');
+                    setPickedChar('kaiba');
                   }}
-                  className={`rounded-2xl border p-3.5 flex flex-col items-center gap-2 transition cursor-pointer ${
-                    pickedChar === 'KAIBA'
+                  className={`rounded-2xl border p-3 flex flex-col items-center gap-1.5 transition cursor-pointer ${
+                    pickedChar === 'kaiba'
                       ? 'border-sky-400 bg-sky-500/20 shadow-[0_0_24px_rgba(14,165,233,0.3)]'
                       : 'border-white/10 bg-slate-950/60'
                   }`}
@@ -218,11 +219,34 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   <img
                     src="/portraits/kaiba.jpg"
                     alt="Seto Kaiba"
-                    className="w-16 h-16 rounded-full object-cover border-2 border-sky-400 shadow-[0_0_16px_rgba(14,165,233,0.45)]"
+                    className="w-14 h-14 rounded-full object-cover border-2 border-sky-400 shadow-[0_0_16px_rgba(14,165,233,0.45)]"
                   />
-                  <div className="font-bold text-sm text-sky-200">Seto Kaiba</div>
-                  <div className="text-[11px] text-slate-400">
-                    Blue-Eyes · Axe of Despair
+                  <div className="font-bold text-xs text-sky-200">Seto Kaiba</div>
+                  <div className="text-[10px] text-slate-400 leading-tight">
+                    Blue-Eyes
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    setPickedChar('jaden');
+                  }}
+                  className={`rounded-2xl border p-3 flex flex-col items-center gap-1.5 transition cursor-pointer ${
+                    pickedChar === 'jaden'
+                      ? 'border-rose-400 bg-rose-500/20 shadow-[0_0_24px_rgba(244,63,94,0.3)]'
+                      : 'border-white/10 bg-slate-950/60'
+                  }`}
+                >
+                  <img
+                    src="/portraits/jaden.jpg"
+                    alt="Jaden Yuki"
+                    className="w-14 h-14 rounded-full object-cover border-2 border-rose-400 shadow-[0_0_16px_rgba(244,63,94,0.45)]"
+                  />
+                  <div className="font-bold text-xs text-rose-200">Jaden Yuki</div>
+                  <div className="text-[10px] text-slate-400 leading-tight">
+                    Elemental HERO
                   </div>
                 </button>
               </div>

@@ -4,6 +4,11 @@ import { getCardDefinition } from '@yugioh/shared';
 import { getRegisteredCardIds } from '@yugioh/engine';
 import { Shield, Sparkles, Swords, X } from 'lucide-react';
 import { useCardZoomStore } from '../stores/cardZoomStore';
+import {
+  AttributeBadge,
+  LevelStars,
+  SpellTrapSubTypeBadge,
+} from './YgoIcons';
 
 const SCRIPTED_SET = new Set(getRegisteredCardIds());
 
@@ -65,10 +70,24 @@ export function CardZoomOverlay() {
                 <div className="font-black text-base text-white truncate">
                   {def.name}
                 </div>
-                <div className="text-[11px] font-bold text-amber-300/90">
-                  {def.cardType === 'MONSTER'
-                    ? `${def.attribute} · Nivo ${def.level} ★ · ${def.race}`
-                    : `${def.cardType} · ${def.spellType ?? def.trapType ?? def.race}`}
+                <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                  {def.cardType === 'MONSTER' ? (
+                    <>
+                      {def.attribute && (
+                        <AttributeBadge attribute={def.attribute} size="xs" showLabel />
+                      )}
+                      {def.level ? <LevelStars level={def.level} /> : null}
+                      <span className="text-[11px] font-bold text-amber-200/90">
+                        · {def.race}
+                      </span>
+                    </>
+                  ) : (
+                    <SpellTrapSubTypeBadge
+                      cardType={def.cardType}
+                      spellType={def.spellType}
+                      trapType={def.trapType}
+                    />
+                  )}
                 </div>
               </div>
               <button

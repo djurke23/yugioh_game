@@ -3,7 +3,15 @@ import { motion } from 'framer-motion';
 import { getCardDefinition, type CardDefinition } from '@yugioh/shared';
 import type { EffectiveStats } from '@yugioh/engine';
 import { useCardZoomStore } from '../stores/cardZoomStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
+import {
+  AttributeBadge,
+  CardBackArtwork,
+  LevelStars,
+  SpellTrapSubTypeBadge,
+  type CardSleeveId,
+} from './YgoIcons';
 
 interface YugiohCardProps {
   cardId: number | null;
@@ -14,6 +22,7 @@ interface YugiohCardProps {
   highlighted?: 'action' | 'attack-target' | 'selected' | 'none';
   disabled?: boolean;
   badge?: string;
+  sleeve?: CardSleeveId;
   /** Enable press-and-hold (long-press ~320ms) to open detailed zoomed card view */
   enableHoldZoom?: boolean;
   onClick?: () => void;
@@ -49,12 +58,15 @@ export function YugiohCard({
   highlighted = 'none',
   disabled = false,
   badge,
+  sleeve,
   enableHoldZoom = true,
   onClick,
   onHover,
 }: YugiohCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const openZoom = useCardZoomStore((s) => s.openZoom);
+  const defaultSleeve = useSettingsStore((s) => s.cardSleeve);
+  const activeSleeve = sleeve ?? defaultSleeve;
 
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPos = useRef<{ x: number; y: number } | null>(null);
@@ -139,16 +151,7 @@ export function YugiohCard({
       }`}
     >
       {faceDown || !def ? (
-        <div className="w-full h-full card-back-pattern border border-amber-700/70 flex items-center justify-center p-1">
-          <div className="w-full h-full rounded-sm border border-amber-500/40 flex items-center justify-center bg-black/30">
-            <div className="w-2/3 h-3/5 rounded-full border-2 border-amber-500/50 bg-gradient-to-br from-indigo-950 via-black to-amber-950 shadow-inner" />
-          </div>
-          {badge && (
-            <span className="absolute top-0.5 right-0.5 rounded bg-black/80 px-1 py-0.5 text-[8px] font-bold text-amber-300">
-              {badge}
-            </span>
-          )}
-        </div>
+        <CardBackArtwork sleeve={activeSleeve} badge={badge} />
       ) : (
         <div
           className={`w-full h-full bg-gradient-to-b ${FRAME_STYLES[def.frameType]} p-[3px] flex flex-col justify-between text-left`}
@@ -166,6 +169,21 @@ export function YugiohCard({
               {def.cardType === 'MONSTER' && (
                 <StatBadge def={def} stats={stats} compact={size === 'xs' || size === 'sm'} />
               )}
+              {def.cardType === 'MONSTER' && def.attribute && size !== 'xs' && (
+                <div className="absolute top-0.5 left-0.5 pointer-events-none">
+                  <AttributeBadge attribute={def.attribute} size="xs" />
+                </div>
+              )}
+              {def.cardType !== 'MONSTER' && (def.spellType || def.trapType) && size !== 'xs' && (
+                <div className="absolute top-0.5 left-0.5 pointer-events-none scale-75 origin-top-left">
+                  <SpellTrapSubTypeBadge
+                    cardType={def.cardType}
+                    spellType={def.spellType}
+                    trapType={def.trapType}
+                    showLabel={false}
+                  />
+                </div>
+              )}
               {badge && (
                 <span className="absolute top-0.5 right-0.5 rounded bg-slate-950/90 border border-amber-400/50 px-1 text-[8px] font-bold text-amber-300">
                   {badge}
@@ -179,14 +197,13 @@ export function YugiohCard({
               </div>
 
               {def.level ? (
-                <div className="flex items-center gap-0.5 text-amber-400 text-[7px] leading-none">
-                  {'★'.repeat(Math.min(def.level, 8))}
-                  {def.level > 8 ? `+${def.level - 8}` : ''}
-                </div>
+                <LevelStars level={def.level} compact />
               ) : (
-                <div className="text-[7px] uppercase tracking-wider text-teal-200 font-semibold">
-                  {def.spellType ?? def.trapType ?? def.cardType}
-                </div>
+                <SpellTrapSubTypeBadge
+                  cardType={def.cardType}
+                  spellType={def.spellType}
+                  trapType={def.trapType}
+                />
               )}
 
               <div

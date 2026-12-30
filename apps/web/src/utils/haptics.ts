@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { useSettingsStore } from '../stores/settingsStore';
 
 /**
  * Native iOS/Android tactile haptics wrapper — silently no-ops on desktop web.
@@ -7,6 +8,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 export function triggerHaptic(
   kind: 'light' | 'medium' | 'heavy' | 'success' | 'error',
 ): void {
+  if (!useSettingsStore.getState().hapticsEnabled) return;
   if (!Capacitor.isNativePlatform()) return;
   try {
     if (kind === 'success') {

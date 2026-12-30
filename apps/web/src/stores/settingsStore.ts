@@ -1,26 +1,57 @@
 import { create } from 'zustand';
-import type { FormatId } from '@yugioh/shared';
+import type { CharacterId, FormatId } from '@yugioh/shared';
+import type { CardSleeveId, DuelMatThemeId } from '../components/YgoIcons';
 
 export type AnimationSpeed = 'normal' | 'fast';
-export type PreferredCharacter = 'YUGI' | 'KAIBA';
+export type PreferredCharacter = CharacterId;
+export type ChainPromptMode = 'AUTO' | 'ALWAYS' | 'OFF';
+
+function normalizeCharacter(val: unknown): CharacterId {
+  if (typeof val !== 'string') return 'yugi';
+  const lower = val.toLowerCase();
+  const valid: CharacterId[] = [
+    'yugi',
+    'kaiba',
+    'joey',
+    'mai',
+    'pegasus',
+    'marik',
+    'jaden',
+  ];
+  return (valid.includes(lower as CharacterId) ? lower : 'yugi') as CharacterId;
+}
 
 interface SettingsState {
   hasCompletedOnboarding: boolean;
+  duelistName: string;
   sfxEnabled: boolean;
+  sfxVolume: number;
+  hapticsEnabled: boolean;
   animationSpeed: AnimationSpeed;
   defaultFormat: FormatId;
   preferredCharacter: PreferredCharacter;
   dragToPlayEnabled: boolean;
   showHints: boolean;
+  duelMatTheme: DuelMatThemeId;
+  cardSleeve: CardSleeveId;
+  chainPromptMode: ChainPromptMode;
+  confirmEndPhase: boolean;
 
-  completeOnboarding: (character?: PreferredCharacter) => void;
+  completeOnboarding: (character?: PreferredCharacter | 'YUGI' | 'KAIBA') => void;
   resetOnboarding: () => void;
+  setDuelistName: (name: string) => void;
   setSfxEnabled: (enabled: boolean) => void;
+  setSfxVolume: (volume: number) => void;
+  setHapticsEnabled: (enabled: boolean) => void;
   setAnimationSpeed: (speed: AnimationSpeed) => void;
   setDefaultFormat: (format: FormatId) => void;
-  setPreferredCharacter: (character: PreferredCharacter) => void;
+  setPreferredCharacter: (character: PreferredCharacter | 'YUGI' | 'KAIBA') => void;
   setDragToPlayEnabled: (enabled: boolean) => void;
   setShowHints: (show: boolean) => void;
+  setDuelMatTheme: (theme: DuelMatThemeId) => void;
+  setCardSleeve: (sleeve: CardSleeveId) => void;
+  setChainPromptMode: (mode: ChainPromptMode) => void;
+  setConfirmEndPhase: (confirm: boolean) => void;
 }
 
 const STORAGE_KEY = 'yugioh_dm_settings_v1';
@@ -28,30 +59,50 @@ const STORAGE_KEY = 'yugioh_dm_settings_v1';
 type PersistedFields = Pick<
   SettingsState,
   | 'hasCompletedOnboarding'
+  | 'duelistName'
   | 'sfxEnabled'
+  | 'sfxVolume'
+  | 'hapticsEnabled'
   | 'animationSpeed'
   | 'defaultFormat'
   | 'preferredCharacter'
   | 'dragToPlayEnabled'
   | 'showHints'
+  | 'duelMatTheme'
+  | 'cardSleeve'
+  | 'chainPromptMode'
+  | 'confirmEndPhase'
 >;
 
 const DEFAULTS: PersistedFields = {
   hasCompletedOnboarding: false,
+  duelistName: 'Duelista',
   sfxEnabled: true,
+  sfxVolume: 0.75,
+  hapticsEnabled: true,
   animationSpeed: 'normal',
   defaultFormat: 'CLASSIC_DM',
-  preferredCharacter: 'YUGI',
+  preferredCharacter: 'yugi',
   dragToPlayEnabled: true,
   showHints: true,
+  duelMatTheme: 'millennium_gold',
+  cardSleeve: 'millennium',
+  chainPromptMode: 'AUTO',
+  confirmEndPhase: true,
 };
 
 function loadInitial(): PersistedFields {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULTS;
-    const parsed = JSON.parse(raw) as Partial<PersistedFields>;
-    return { ...DEFAULTS, ...parsed };
+    const parsed = JSON.parse(raw) as Partial<PersistedFields> & {
+      preferredCharacter?: unknown;
+    };
+    return {
+      ...DEFAULTS,
+      ...parsed,
+      preferredCharacter: normalizeCharacter(parsed.preferredCharacter),
+    };
   } catch {
     return DEFAULTS;
   }
@@ -68,12 +119,19 @@ function save(state: PersistedFields): void {
 function persistFrom(s: SettingsState): void {
   save({
     hasCompletedOnboarding: s.hasCompletedOnboarding,
+    duelistName: s.duelistName,
     sfxEnabled: s.sfxEnabled,
+    sfxVolume: s.sfxVolume,
+    hapticsEnabled: s.hapticsEnabled,
     animationSpeed: s.animationSpeed,
     defaultFormat: s.defaultFormat,
     preferredCharacter: s.preferredCharacter,
     dragToPlayEnabled: s.dragToPlayEnabled,
     showHints: s.showHints,
+    duelMatTheme: s.duelMatTheme,
+    cardSleeve: s.cardSleeve,
+    chainPromptMode: s.chainPromptMode,
+    confirmEndPhase: s.confirmEndPhase,
   });
 }
 
@@ -83,7 +141,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   completeOnboarding: (character) => {
     set((s) => ({
       hasCompletedOnboarding: true,
-      preferredCharacter: character ?? s.preferredCharacter,
+      preferredCharacter: character
+        ? normalizeCharacter(character)
+        : s.preferredCharacter,
     }));
     persistFrom(get());
   },
@@ -91,8 +151,20 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ hasCompletedOnboarding: false });
     persistFrom(get());
   },
+  setDuelistName: (duelistName) => {
+    set({ duelistName: duelistName.slice(0, 20) || 'Duelista' });
+    persistFrom(get());
+  },
   setSfxEnabled: (sfxEnabled) => {
     set({ sfxEnabled });
+    persistFrom(get());
+  },
+  setSfxVolume: (sfxVolume) => {
+    set({ sfxVolume: Math.max(0, Math.min(1, sfxVolume)) });
+    persistFrom(get());
+  },
+  setHapticsEnabled: (hapticsEnabled) => {
+    set({ hapticsEnabled });
     persistFrom(get());
   },
   setAnimationSpeed: (animationSpeed) => {
@@ -104,7 +176,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     persistFrom(get());
   },
   setPreferredCharacter: (preferredCharacter) => {
-    set({ preferredCharacter });
+    set({ preferredCharacter: normalizeCharacter(preferredCharacter) });
     persistFrom(get());
   },
   setDragToPlayEnabled: (dragToPlayEnabled) => {
@@ -113,6 +185,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setShowHints: (showHints) => {
     set({ showHints });
+    persistFrom(get());
+  },
+  setDuelMatTheme: (duelMatTheme) => {
+    set({ duelMatTheme });
+    persistFrom(get());
+  },
+  setCardSleeve: (cardSleeve) => {
+    set({ cardSleeve });
+    persistFrom(get());
+  },
+  setChainPromptMode: (chainPromptMode) => {
+    set({ chainPromptMode });
+    persistFrom(get());
+  },
+  setConfirmEndPhase: (confirmEndPhase) => {
+    set({ confirmEndPhase });
     persistFrom(get());
   },
 }));

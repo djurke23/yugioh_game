@@ -14,12 +14,13 @@ import {
   BookOpen,
   Bot,
   Coins,
-  Flame,
   Gem,
   GraduationCap,
+  Info,
   Layers,
   Lock,
   Menu,
+  Palette,
   Play,
   Radio,
   Settings,
@@ -27,7 +28,6 @@ import {
   Swords,
   Trophy,
   Users,
-  Zap,
 } from 'lucide-react';
 import { useDeckStore } from '../stores/deckStore';
 import { useDuelStore, type DuelMode } from '../stores/duelStore';
@@ -38,12 +38,23 @@ import {
 import { useSettingsStore } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
 import { CampaignView } from './CampaignView';
+import { CharacterProfileModal } from './CharacterProfileModal';
 import { DeckBuilderView } from './DeckBuilderView';
 import { EncyclopediaView } from './EncyclopediaView';
 import { PvpLobbyView } from './PvpLobbyView';
 import { SettingsView } from './SettingsView';
 import { ShopView } from './ShopView';
 import { TutorialView } from './TutorialView';
+import {
+  CARD_SLEEVES,
+  CardBackArtwork,
+  DUEL_MAT_THEMES,
+  DuelDiskIcon,
+  MillenniumEyeIcon,
+  MillenniumPuzzleIcon,
+  type CardSleeveId,
+  type DuelMatThemeId,
+} from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 type NavTab = 'ARENA' | 'PVP' | 'CAMPAIGN' | 'SHOP' | 'DECK_BUILDER' | 'MORE';
@@ -57,10 +68,16 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
   const startDuel = useDuelStore((s) => s.startDuel);
   const defaultFormat = useSettingsStore((s) => s.defaultFormat);
   const preferredCharacter = useSettingsStore((s) => s.preferredCharacter);
+  const duelistName = useSettingsStore((s) => s.duelistName);
+  const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
+  const cardSleeve = useSettingsStore((s) => s.cardSleeve);
+  const setDuelMatTheme = useSettingsStore((s) => s.setDuelMatTheme);
+  const setCardSleeve = useSettingsStore((s) => s.setCardSleeve);
   const customDecks = useDeckStore((s) => s.decks);
 
   const gold = useProgressionStore((s) => s.gold);
   const gems = useProgressionStore((s) => s.gems);
+  const wins = useProgressionStore((s) => s.wins);
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
 
@@ -70,15 +87,23 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
   const [mode, setMode] = useState<DuelMode>('VS_AI');
   const [aiDifficulty, setAiDifficulty] = useState<AiDifficulty>('PRO');
   const [p1CharId, setP1CharId] = useState<CharacterId>(
-    preferredCharacter === 'KAIBA' ? 'kaiba' : 'yugi',
+    unlockedCharacters.includes(preferredCharacter) ? preferredCharacter : 'yugi',
   );
   const [p1SkillId, setP1SkillId] = useState<SkillId>(
-    preferredCharacter === 'KAIBA' ? 'peak_performance' : 'destiny_draw',
+    getCharacter(
+      unlockedCharacters.includes(preferredCharacter) ? preferredCharacter : 'yugi',
+    ).skills[0].id,
   );
   const [selectedCustomDeckId, setSelectedCustomDeckId] = useState<string>('');
+  const [profileModalChar, setProfileModalChar] = useState<CharacterId | null>(
+    null,
+  );
+  const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
 
+  const activeTheme = DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
   const activeChar = getCharacter(p1CharId);
-  const activeLevel = getCharacterLevel(characterXp[p1CharId] ?? 0).level;
+  const activeLevelInfo = getCharacterLevel(characterXp[p1CharId] ?? 0);
+  const activeLevel = activeLevelInfo.level;
 
   const validCustomDecksForFormat = useMemo(
     () =>
@@ -98,7 +123,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'ARENA', label: 'Arena', icon: Swords },
+    { id: 'ARENA', label: 'Arena', icon: DuelDiskIcon },
     { id: 'PVP', label: 'PvP', icon: Radio },
     { id: 'CAMPAIGN', label: 'Kampanja', icon: Trophy },
     { id: 'SHOP', label: 'Shop', icon: ShoppingBag },
@@ -115,20 +140,47 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-slate-950 duel-mat-grid text-slate-100">
-      {/* Top Header with Live Gold & Gems */}
-      <header className="sticky top-0 z-30 border-b border-amber-500/20 bg-slate-950/92 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
-        <div className="max-w-6xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-orange-700 flex items-center justify-center shadow-[0_0_16px_rgba(251,191,36,0.45)] shrink-0">
-              <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 fill-slate-950" />
-            </div>
+    <div
+      className={`min-h-dvh flex flex-col text-slate-100 transition-colors duration-300 ${activeTheme.cssClass}`}
+    >
+      {/* Top Header with Duelist Profile + Live Gold & Gems */}
+      <header
+        className={`sticky top-0 z-30 border-b ${activeTheme.borderClass} bg-slate-950/90 backdrop-blur-xl pt-[env(safe-area-inset-top)]`}
+      >
+        <div className="max-w-6xl mx-auto px-3 sm:px-3.5 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setProfileModalChar(p1CharId);
+              }}
+              className="relative shrink-0 group cursor-pointer"
+              title="Otvori profil Dueliste"
+            >
+              <img
+                src={activeChar.portraitUrl}
+                alt={activeChar.name}
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border-2 shadow-lg transition group-hover:scale-105"
+                style={{ borderColor: activeChar.accentColor }}
+              />
+              <span className="absolute -bottom-1 -right-1 rounded-md bg-slate-950 border border-amber-400/70 px-1 text-[8px] font-mono font-black text-amber-300">
+                L{activeLevel}
+              </span>
+            </button>
             <div className="min-w-0">
-              <div className="text-xs sm:text-base font-black tracking-tight text-white leading-none truncate">
-                YU-GI-OH! <span className="text-amber-400">DUEL ARENA</span>
+              <div className="flex items-center gap-1.5">
+                <MillenniumPuzzleIcon className="w-4 h-4 shrink-0 hidden sm:block" />
+                <div className="text-xs sm:text-sm font-black tracking-tight text-white leading-none truncate">
+                  YU-GI-OH! <span className="text-amber-400">ARENA</span>
+                </div>
               </div>
-              <div className="text-[9px] sm:text-[10px] uppercase tracking-widest text-slate-400 mt-0.5">
-                Duel Monsters · Online PvP Ready
+              <div className="text-[10px] text-slate-400 mt-0.5 truncate flex items-center gap-1.5">
+                <span className="font-semibold text-slate-200 truncate">
+                  {duelistName}
+                </span>
+                <span className="text-slate-600">·</span>
+                <span className="font-mono text-emerald-300">{wins}W</span>
               </div>
             </div>
           </div>
@@ -193,42 +245,171 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
               className="space-y-4"
             >
               {/* Hero Showcase Banner */}
-              <div className="relative rounded-3xl border border-amber-400/30 bg-gradient-to-br from-indigo-950/90 via-slate-900/95 to-amber-950/40 p-5 sm:p-6 overflow-hidden shadow-2xl">
-                <div className="flex flex-col md:flex-row items-center justify-between gap-5">
+              <div
+                className="relative rounded-3xl border border-amber-400/30 p-4 sm:p-6 overflow-hidden shadow-2xl"
+                style={{
+                  background: `linear-gradient(135deg, ${activeChar.accentColor}2e 0%, rgba(15,23,42,0.95) 55%, rgba(2,6,23,0.96) 100%)`,
+                }}
+              >
+                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                   <div className="text-center md:text-left max-w-lg">
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-300 mb-2.5">
-                      <Zap className="w-3.5 h-3.5" />
-                      6 Duelista · Duel Links Skills · Story &amp; Booster Shop
+                    <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-300 mb-2">
+                      <MillenniumEyeIcon className="w-3.5 h-3.5" />
+                      {CHARACTER_LIST.length} Duelista · DM &amp; GX · 180 Verifikovanih Karata
                     </div>
                     <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
-                      Izaberi svog Duelistu i{' '}
-                      <span className="text-amber-400">Skill</span>!
+                      {activeChar.name}{' '}
+                      <span className="text-amber-400">je spreman!</span>
                     </h1>
                     <p className="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
                       Igraj brzi duel, osvoji <strong>Kampanju</strong> (Duelist
-                      Kingdom &amp; Battle City) za Gold/Gems, ili otvaraj{' '}
-                      <strong>Booster Pack-ove</strong> u Shop-u!
+                      Kingdom, Battle City &amp; GX), ili izazovi prijatelje u{' '}
+                      <strong>Online PvP</strong> sobi!
                     </p>
+                    <div className="mt-3 flex flex-wrap items-center justify-center md:justify-start gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          setProfileModalChar(p1CharId);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/8 hover:bg-white/15 px-3 py-1.5 text-[11px] font-bold text-slate-100 cursor-pointer"
+                      >
+                        <Info className="w-3.5 h-3.5 text-amber-300" />
+                        Profil &amp; XP (Lv.{activeLevel})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          setThemeDrawerOpen((v) => !v);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/12 hover:bg-amber-400/20 px-3 py-1.5 text-[11px] font-bold text-amber-200 cursor-pointer"
+                      >
+                        <Palette className="w-3.5 h-3.5" />
+                        Tema &amp; Sleeve
+                      </button>
+                    </div>
                   </div>
 
                   {/* Active Duelist Spotlight */}
-                  <div className="flex items-center gap-3.5 shrink-0">
-                    <img
-                      src={activeChar.portraitUrl}
-                      alt={activeChar.name}
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 shadow-xl"
-                      style={{ borderColor: activeChar.accentColor }}
-                    />
-                    <YugiohCard cardId={activeChar.aceCardId} size="sm" disabled />
+                  <div className="flex items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('click');
+                        setProfileModalChar(p1CharId);
+                      }}
+                      className="relative group cursor-pointer"
+                      title="Detalji lika"
+                    >
+                      <img
+                        src={activeChar.portraitUrl}
+                        alt={activeChar.name}
+                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 shadow-xl transition group-hover:scale-105"
+                        style={{ borderColor: activeChar.accentColor }}
+                      />
+                      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-950/95 border border-amber-400/50 px-2 py-0.5 text-[9px] font-black text-amber-300">
+                        {activeChar.era} · Lv.{activeLevel}
+                      </span>
+                    </button>
+                    <YugiohCard cardId={activeChar.aceCardId} size="sm" />
                   </div>
                 </div>
+
+                {/* Quick Duel Mat & Card Sleeve Customizer */}
+                <AnimatePresence>
+                  {themeDrawerOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <div className="text-[10px] uppercase tracking-widest text-amber-300 font-black">
+                            Duel Mat Tema
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {(Object.keys(DUEL_MAT_THEMES) as DuelMatThemeId[]).map(
+                              (tid) => {
+                                const t = DUEL_MAT_THEMES[tid];
+                                const active = duelMatTheme === tid;
+                                return (
+                                  <button
+                                    key={tid}
+                                    type="button"
+                                    onClick={() => {
+                                      playSfx('click');
+                                      setDuelMatTheme(tid);
+                                    }}
+                                    className={`rounded-xl border p-2 text-left flex items-center gap-2 cursor-pointer transition ${
+                                      active
+                                        ? 'border-amber-400 bg-amber-400/15'
+                                        : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                                    }`}
+                                  >
+                                    <span
+                                      className="w-6 h-6 rounded-lg border border-white/20 shrink-0"
+                                      style={{ background: t.previewBg }}
+                                    />
+                                    <span className="text-[11px] font-bold text-white truncate">
+                                      {t.name}
+                                    </span>
+                                  </button>
+                                );
+                              },
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="text-[10px] uppercase tracking-widest text-sky-300 font-black">
+                            Pozadina Karata (Card Sleeve)
+                          </div>
+                          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                            {(Object.keys(CARD_SLEEVES) as CardSleeveId[]).map(
+                              (sid) => {
+                                const sl = CARD_SLEEVES[sid];
+                                const active = cardSleeve === sid;
+                                return (
+                                  <button
+                                    key={sid}
+                                    type="button"
+                                    onClick={() => {
+                                      playSfx('click');
+                                      setCardSleeve(sid);
+                                    }}
+                                    className={`rounded-xl border p-1.5 flex flex-col items-center gap-1 shrink-0 cursor-pointer transition ${
+                                      active
+                                        ? 'border-amber-400 bg-amber-400/15'
+                                        : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                                    }`}
+                                  >
+                                    <div className="w-9 h-13 rounded overflow-hidden">
+                                      <CardBackArtwork sleeve={sid} />
+                                    </div>
+                                    <span className="text-[9px] font-bold text-slate-200 max-w-[58px] truncate">
+                                      {sl.name.split(' ')[0]}
+                                    </span>
+                                  </button>
+                                );
+                              },
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
-              {/* 6-Character Roster Strip */}
+              {/* 7-Character Roster Strip */}
               <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs uppercase tracking-widest text-amber-300 font-bold">
-                    Izaberi Duelistu ({unlockedCharacters.length}/6 otključano)
+                    Izaberi Duelistu ({unlockedCharacters.length}/{CHARACTER_LIST.length} otključano)
                   </span>
                   <button
                     type="button"
@@ -239,45 +420,56 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
                   {CHARACTER_LIST.map((ch) => {
                     const unlocked = unlockedCharacters.includes(ch.id);
                     const selected = p1CharId === ch.id;
                     const lv = getCharacterLevel(characterXp[ch.id] ?? 0).level;
                     return (
-                      <button
-                        key={ch.id}
-                        type="button"
-                        disabled={!unlocked}
-                        onClick={() => handleSelectCharacter(ch.id)}
-                        className={`rounded-xl border p-2 flex flex-col items-center gap-1 transition ${
-                          !unlocked
-                            ? 'border-white/5 bg-slate-950/50 opacity-45 cursor-not-allowed'
-                            : selected
-                              ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_16px_rgba(251,191,36,0.25)] cursor-pointer'
-                              : 'border-white/10 bg-slate-950/60 hover:border-white/25 cursor-pointer'
-                        }`}
-                      >
-                        <div className="relative">
-                          <img
-                            src={ch.portraitUrl}
-                            alt={ch.name}
-                            className="w-11 h-11 rounded-full object-cover border-2"
-                            style={{ borderColor: ch.accentColor }}
-                          />
-                          {!unlocked && (
-                            <span className="absolute inset-0 rounded-full bg-slate-950/65 flex items-center justify-center">
-                              <Lock className="w-4 h-4 text-slate-300" />
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] font-bold text-white truncate w-full text-center">
-                          {ch.name.split(' ')[0]}
-                        </div>
-                        <div className="text-[9px] font-mono text-amber-300">
-                          {unlocked ? `Lv.${lv}` : `${ch.unlockCostGold}G`}
-                        </div>
-                      </button>
+                      <div key={ch.id} className="relative group">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (unlocked) handleSelectCharacter(ch.id);
+                            else {
+                              playSfx('click');
+                              setProfileModalChar(ch.id);
+                            }
+                          }}
+                          className={`w-full rounded-xl border p-2 flex flex-col items-center gap-1 transition cursor-pointer ${
+                            !unlocked
+                              ? 'border-white/5 bg-slate-950/50 opacity-55 hover:opacity-80'
+                              : selected
+                                ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
+                                : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                          }`}
+                        >
+                          <div className="relative">
+                            <img
+                              src={ch.portraitUrl}
+                              alt={ch.name}
+                              className="w-11 h-11 rounded-full object-cover border-2"
+                              style={{ borderColor: ch.accentColor }}
+                            />
+                            {!unlocked && (
+                              <span className="absolute inset-0 rounded-full bg-slate-950/65 flex items-center justify-center">
+                                <Lock className="w-4 h-4 text-slate-300" />
+                              </span>
+                            )}
+                            {ch.era === 'GX' && (
+                              <span className="absolute -top-1 -right-1 rounded bg-rose-500 px-1 text-[7px] font-black text-white">
+                                GX
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] font-bold text-white truncate w-full text-center">
+                            {ch.name.split(' ')[0]}
+                          </div>
+                          <div className="text-[9px] font-mono text-amber-300">
+                            {unlocked ? `Lv.${lv}` : `${ch.unlockCostGold}G`}
+                          </div>
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -414,7 +606,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 {/* Skill + Deck + Start */}
                 <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-3">
                   <div className="text-xs uppercase tracking-widest text-amber-300 font-bold flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5" />
+                    <MillenniumEyeIcon className="w-4 h-4" />
                     3. Veština (Skill) &amp; Špil
                   </div>
 
@@ -586,9 +778,18 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
         </AnimatePresence>
       </main>
 
+      {/* Character Profile & Level Rewards Modal */}
+      <CharacterProfileModal
+        characterId={profileModalChar}
+        onClose={() => setProfileModalChar(null)}
+        onSelectCharacter={handleSelectCharacter}
+      />
+
       {/* Mobile Bottom Tab Bar (6 Tabs) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-amber-500/25 bg-slate-950/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-6 px-1 py-1.5">
+      <nav
+        className={`md:hidden fixed bottom-0 inset-x-0 z-30 border-t ${activeTheme.borderClass} bg-slate-950/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]`}
+      >
+        <div className="grid grid-cols-6 px-1.5 py-1.5 gap-0.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -600,12 +801,15 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                   playSfx('click');
                   setTab(item.id);
                 }}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${
                   active
-                    ? 'text-amber-300 bg-amber-400/12'
+                    ? 'text-amber-300 bg-amber-400/14'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
+                {active && (
+                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+                )}
                 <Icon className="w-5 h-5" />
                 <span className="text-[10px] font-bold">{item.label}</span>
               </button>

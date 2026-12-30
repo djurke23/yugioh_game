@@ -1,46 +1,83 @@
 import { useState } from 'react';
+import { CHARACTER_LIST } from '@yugioh/shared';
 import {
   Cloud,
   CloudDownload,
   CloudUpload,
+  Download,
   Hand,
   HelpCircle,
+  Link2,
   LogOut,
+  Palette,
   RotateCcw,
   Settings,
+  ShieldAlert,
+  Smartphone,
   Trophy,
+  Upload,
+  User,
   Volume2,
   VolumeX,
   Zap,
 } from 'lucide-react';
 import { useCloudSyncStore } from '../stores/cloudSyncStore';
+import { useDeckStore } from '../stores/deckStore';
 import { useProgressionStore } from '../stores/progressionStore';
-import { useSettingsStore } from '../stores/settingsStore';
+import {
+  useSettingsStore,
+  type ChainPromptMode,
+} from '../stores/settingsStore';
+import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import {
+  CARD_SLEEVES,
+  CardBackArtwork,
+  DUEL_MAT_THEMES,
+  type CardSleeveId,
+  type DuelMatThemeId,
+} from './YgoIcons';
 
 interface SettingsViewProps {
   onReplayOnboarding: () => void;
 }
 
 export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
+  const duelistName = useSettingsStore((s) => s.duelistName);
   const sfxEnabled = useSettingsStore((s) => s.sfxEnabled);
+  const sfxVolume = useSettingsStore((s) => s.sfxVolume);
+  const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const animationSpeed = useSettingsStore((s) => s.animationSpeed);
   const defaultFormat = useSettingsStore((s) => s.defaultFormat);
   const preferredCharacter = useSettingsStore((s) => s.preferredCharacter);
   const dragToPlayEnabled = useSettingsStore((s) => s.dragToPlayEnabled);
   const showHints = useSettingsStore((s) => s.showHints);
+  const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
+  const cardSleeve = useSettingsStore((s) => s.cardSleeve);
+  const chainPromptMode = useSettingsStore((s) => s.chainPromptMode);
+  const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
 
+  const setDuelistName = useSettingsStore((s) => s.setDuelistName);
   const setSfxEnabled = useSettingsStore((s) => s.setSfxEnabled);
+  const setSfxVolume = useSettingsStore((s) => s.setSfxVolume);
+  const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
   const setAnimationSpeed = useSettingsStore((s) => s.setAnimationSpeed);
   const setDefaultFormat = useSettingsStore((s) => s.setDefaultFormat);
   const setPreferredCharacter = useSettingsStore((s) => s.setPreferredCharacter);
   const setDragToPlayEnabled = useSettingsStore((s) => s.setDragToPlayEnabled);
   const setShowHints = useSettingsStore((s) => s.setShowHints);
+  const setDuelMatTheme = useSettingsStore((s) => s.setDuelMatTheme);
+  const setCardSleeve = useSettingsStore((s) => s.setCardSleeve);
+  const setChainPromptMode = useSettingsStore((s) => s.setChainPromptMode);
+  const setConfirmEndPhase = useSettingsStore((s) => s.setConfirmEndPhase);
   const resetOnboarding = useSettingsStore((s) => s.resetOnboarding);
 
   const wins = useProgressionStore((s) => s.wins);
   const losses = useProgressionStore((s) => s.losses);
   const matchHistory = useProgressionStore((s) => s.matchHistory);
+  const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
+  const hydrateFromCloud = useProgressionStore((s) => s.hydrateFromCloud);
+  const replaceAllDecks = useDeckStore((s) => s.replaceAllDecks);
 
   const supabaseUrl = useCloudSyncStore((s) => s.supabaseUrl);
   const supabaseAnonKey = useCloudSyncStore((s) => s.supabaseAnonKey);
@@ -59,41 +96,252 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const [sbUrlInput, setSbUrlInput] = useState(supabaseUrl);
   const [sbKeyInput, setSbKeyInput] = useState(supabaseAnonKey);
   const [showSbConfig, setShowSbConfig] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+
+  const handleExportBackup = () => {
+    const prog = useProgressionStore.getState();
+    const decks = useDeckStore.getState().decks;
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      duelistName,
+      progression: {
+        gold: prog.gold,
+        gems: prog.gems,
+        unlockedCharacters: prog.unlockedCharacters,
+        characterXp: prog.characterXp,
+        clearedStoryStages: prog.clearedStoryStages,
+        clearedConquestStages: prog.clearedConquestStages,
+        ownedCards: prog.ownedCards,
+        packsOpened: prog.packsOpened,
+        wins: prog.wins,
+        losses: prog.losses,
+        matchHistory: prog.matchHistory,
+      },
+      decks,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `yugioh-arena-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    playSfx('click');
+    setBackupNotice('Backup JSON je preuzet na uređaj!');
+  };
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (parsed.progression) hydrateFromCloud(parsed.progression);
+        if (Array.isArray(parsed.decks)) replaceAllDecks(parsed.decks);
+        if (typeof parsed.duelistName === 'string') {
+          setDuelistName(parsed.duelistName);
+        }
+        playSfx('victory');
+        setBackupNotice('Backup uspešno vraćen! Svi špilovi i progres su učitani.');
+      } catch {
+        setBackupNotice('Neispravan backup JSON fajl.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   return (
     <div className="space-y-4 pb-6 max-w-2xl">
       <div>
         <h2 className="text-xl font-black text-white flex items-center gap-2">
           <Settings className="w-5 h-5 text-amber-400" />
-          Podešavanja
+          Podešavanja &amp; Profil
         </h2>
         <p className="text-xs text-slate-400 mt-0.5">
-          Prilagodi zvuk, animacije, prevlačenje karata i podrazumevani format duela.
+          Prilagodi profil, temu table, pozadine karata, zvuk, vibracije i pravila prikaza.
         </p>
       </div>
 
       <div className="space-y-3">
-        {/* SFX Toggle */}
+        {/* Duelist Profile Name */}
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-2.5">
+          <div className="flex items-center gap-2 font-bold text-sm text-white">
+            <User className="w-4 h-4 text-amber-400" />
+            Duelist Nadimak (Arena &amp; PvP)
+          </div>
+          <input
+            type="text"
+            value={duelistName}
+            maxLength={20}
+            onChange={(e) => setDuelistName(e.target.value)}
+            placeholder="Unesi svoj nadimak..."
+            className="w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm font-bold text-white focus:border-amber-400 focus:outline-none"
+          />
+        </div>
+
+        {/* Visual Personalization: Duel Mat & Card Sleeve */}
+        <div className="rounded-2xl border border-amber-400/25 bg-slate-900/85 p-4 space-y-3.5">
+          <div className="flex items-center gap-2 font-bold text-sm text-amber-200">
+            <Palette className="w-4 h-4 text-amber-400" />
+            Izgled Arene (Duel Mat &amp; Card Sleeve)
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-bold text-slate-300">Tema table</div>
+            <div className="grid grid-cols-2 gap-2">
+              {(Object.keys(DUEL_MAT_THEMES) as DuelMatThemeId[]).map((tid) => {
+                const t = DUEL_MAT_THEMES[tid];
+                const active = duelMatTheme === tid;
+                return (
+                  <button
+                    key={tid}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setDuelMatTheme(tid);
+                    }}
+                    className={`rounded-xl border p-2.5 text-left flex items-center gap-2.5 cursor-pointer transition ${
+                      active
+                        ? 'border-amber-400 bg-amber-400/15'
+                        : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                    }`}
+                  >
+                    <span
+                      className="w-8 h-8 rounded-lg border border-white/20 shrink-0"
+                      style={{ background: t.previewBg }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-white truncate">
+                        {t.name}
+                      </div>
+                      <div className="text-[10px] text-slate-400 truncate">
+                        {t.subtitle}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-bold text-slate-300">
+              Pozadina karata (Sleeve)
+            </div>
+            <div className="grid grid-cols-5 gap-2">
+              {(Object.keys(CARD_SLEEVES) as CardSleeveId[]).map((sid) => {
+                const sl = CARD_SLEEVES[sid];
+                const active = cardSleeve === sid;
+                return (
+                  <button
+                    key={sid}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setCardSleeve(sid);
+                    }}
+                    className={`rounded-xl border p-1.5 flex flex-col items-center gap-1 cursor-pointer transition ${
+                      active
+                        ? 'border-amber-400 bg-amber-400/15'
+                        : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="w-10 h-14 rounded overflow-hidden">
+                      <CardBackArtwork sleeve={sid} />
+                    </div>
+                    <span className="text-[9px] font-bold text-slate-200 text-center leading-tight">
+                      {sl.name.split(' ')[0]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* SFX Toggle + Volume Slider */}
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-amber-300 shrink-0">
+                {sfxEnabled ? (
+                  <Volume2 className="w-4 h-4" />
+                ) : (
+                  <VolumeX className="w-4 h-4" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm text-white">
+                  Zvučni efekti (SFX)
+                </div>
+                <div className="text-xs text-slate-400 mt-0.5">
+                  Sintetisani zvuci za prizivanje, magije, zamke, napade i štetu.
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {sfxEnabled && (
+                <button
+                  type="button"
+                  onClick={() => playSfx('ace_summon')}
+                  className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-300 cursor-pointer"
+                >
+                  Test
+                </button>
+              )}
+              <Toggle
+                checked={sfxEnabled}
+                onChange={(v) => {
+                  setSfxEnabled(v);
+                  if (v) playSfx('click');
+                }}
+              />
+            </div>
+          </div>
+          {sfxEnabled && (
+            <div className="flex items-center gap-3 pt-1">
+              <span className="text-[11px] font-bold text-slate-400 w-16">
+                Jačina: {Math.round(sfxVolume * 100)}%
+              </span>
+              <input
+                type="range"
+                min={0.1}
+                max={1}
+                step={0.05}
+                value={sfxVolume}
+                onChange={(e) => setSfxVolume(Number(e.target.value))}
+                className="flex-1 accent-amber-400 cursor-pointer"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Native iPhone Haptics Toggle */}
         <SettingRow
-          icon={sfxEnabled ? Volume2 : VolumeX}
-          title="Zvučni efekti (SFX)"
-          description="Sintetisani zvuci za prizivanje, magije, zamke, napade i štetu."
+          icon={Smartphone}
+          title="Haptics (Vibracije na iPhone-u)"
+          description="Taktilni odziv pri prizivanju, napadima, šteti i Chain aktivacijama."
         >
           <div className="flex items-center gap-2">
-            {sfxEnabled && (
+            {hapticsEnabled && (
               <button
                 type="button"
-                onClick={() => playSfx('ace_summon')}
-                className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-300 cursor-pointer"
+                onClick={() => triggerHaptic('heavy')}
+                className="rounded-lg border border-sky-400/40 bg-sky-400/10 px-2.5 py-1 text-[11px] font-bold text-sky-300 cursor-pointer"
               >
                 Test
               </button>
             )}
             <Toggle
-              checked={sfxEnabled}
+              checked={hapticsEnabled}
               onChange={(v) => {
-                setSfxEnabled(v);
-                if (v) playSfx('click');
+                setHapticsEnabled(v);
+                if (v) triggerHaptic('medium');
               }}
             />
           </div>
@@ -156,6 +404,48 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
           />
         </SettingRow>
 
+        {/* Confirm End Phase */}
+        <SettingRow
+          icon={ShieldAlert}
+          title="Potvrda kraja poteza"
+          description="Traži dupli klik na End Turn ako imaš čudovište u ATK koje još nije napalo."
+        >
+          <Toggle
+            checked={confirmEndPhase}
+            onChange={(v) => {
+              playSfx('click');
+              setConfirmEndPhase(v);
+            }}
+          />
+        </SettingRow>
+
+        {/* Chain Prompt Mode */}
+        <SettingRow
+          icon={Link2}
+          title="Chain Prompt režim"
+          description="Auto nudi lančanje kad imaš validnu zamku ili Quick-Play."
+        >
+          <div className="inline-flex rounded-xl bg-slate-950 border border-white/10 p-0.5">
+            {(['AUTO', 'ALWAYS', 'OFF'] as ChainPromptMode[]).map((cm) => (
+              <button
+                key={cm}
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setChainPromptMode(cm);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                  chainPromptMode === cm
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'text-slate-400'
+                }`}
+              >
+                {cm === 'AUTO' ? 'Auto' : cm === 'ALWAYS' ? 'Uvek' : 'Off'}
+              </button>
+            ))}
+          </div>
+        </SettingRow>
+
         {/* Default Format & Character */}
         <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-3">
           <div className="font-bold text-sm text-white">Podrazumevani duel</div>
@@ -183,30 +473,78 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
               Speed Duel (4000 LP · 3+3)
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setPreferredCharacter('YUGI')}
-              className={`rounded-xl border p-2.5 text-xs font-bold cursor-pointer ${
-                preferredCharacter === 'YUGI'
-                  ? 'border-violet-400 bg-violet-500/20 text-violet-200'
-                  : 'border-white/10 bg-slate-950/60 text-slate-400'
-              }`}
-            >
-              Yugi Muto
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreferredCharacter('KAIBA')}
-              className={`rounded-xl border p-2.5 text-xs font-bold cursor-pointer ${
-                preferredCharacter === 'KAIBA'
-                  ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                  : 'border-white/10 bg-slate-950/60 text-slate-400'
-              }`}
-            >
-              Seto Kaiba
-            </button>
+          <div className="text-[11px] font-bold text-slate-300 pt-1">
+            Podrazumevani Duelista
           </div>
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+            {CHARACTER_LIST.map((ch) => {
+              const unlocked = unlockedCharacters.includes(ch.id);
+              const active = preferredCharacter === ch.id;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  disabled={!unlocked}
+                  onClick={() => {
+                    playSfx('click');
+                    setPreferredCharacter(ch.id);
+                  }}
+                  className={`rounded-xl border p-1.5 flex flex-col items-center gap-1 transition ${
+                    !unlocked
+                      ? 'border-white/5 bg-slate-950/40 opacity-35 cursor-not-allowed'
+                      : active
+                        ? 'border-amber-400 bg-amber-400/15 cursor-pointer'
+                        : 'border-white/10 bg-slate-950/60 hover:border-white/25 cursor-pointer'
+                  }`}
+                >
+                  <img
+                    src={ch.portraitUrl}
+                    alt={ch.name}
+                    className="w-8 h-8 rounded-full object-cover border"
+                    style={{ borderColor: ch.accentColor }}
+                  />
+                  <span className="text-[9px] font-bold text-white truncate w-full text-center">
+                    {ch.name.split(' ')[0]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Local JSON Backup & Restore */}
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-2.5">
+          <div className="font-bold text-sm text-white">
+            Lokalni Backup (JSON Export / Import)
+          </div>
+          <p className="text-xs text-slate-400">
+            Sačuvaj sav svoj Gold, Gems, XP, kolekciju i špilove u jedan fajl ili ih prebaci na drugi uređaj.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3 py-2 text-xs font-bold text-emerald-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Preuzmi Backup (.json)
+            </button>
+            <label className="rounded-xl border border-amber-400/40 bg-amber-400/15 hover:bg-amber-400/25 px-3 py-2 text-xs font-bold text-amber-200 flex items-center gap-1.5 cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              Učitaj Backup
+              <input
+                type="file"
+                accept="application/json"
+                onChange={handleImportBackup}
+                className="hidden"
+              />
+            </label>
+          </div>
+          {backupNotice && (
+            <div className="text-[11px] font-bold text-amber-300">
+              {backupNotice}
+            </div>
+          )}
         </div>
 
         {/* Cloud Save (Supabase Auth & Sync) */}

@@ -1,31 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="38%" r="65%">
-      <stop offset="0%" stop-color="#7e22ce"/>
-      <stop offset="52%" stop-color="#3b0764"/>
-      <stop offset="100%" stop-color="#020617"/>
+    <radialGradient id="marikBg" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#581c87"/>
+      <stop offset="52%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#05020d"/>
     </radialGradient>
-    <linearGradient id="hair" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="marikHair" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#fef9c3"/>
-      <stop offset="60%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#a16207"/>
+      <stop offset="55%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="marikSkin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e7b98a"/>
+      <stop offset="100%" stop-color="#c68b59"/>
+    </linearGradient>
+    <linearGradient id="marikGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#92400e"/>
     </linearGradient>
   </defs>
-  <rect width="256" height="256" fill="url(#bg)"/>
-  <circle cx="128" cy="128" r="108" fill="none" stroke="#a855f7" stroke-opacity="0.5" stroke-width="3" stroke-dasharray="12 5"/>
-  <!-- Dark Egyptian Cloak -->
-  <path d="M36 256 C48 190 84 176 128 176 C172 176 208 190 220 256 Z" fill="#1e1b4b" stroke="#f59e0b" stroke-width="3"/>
-  <path d="M100 184 L128 242 L156 184" fill="none" stroke="#fbbf24" stroke-width="4"/>
-  <!-- Neck & Face -->
-  <rect x="114" y="152" width="28" height="32" rx="8" fill="#d97706" fill-opacity="0.75"/>
-  <path d="M84 104 C84 68 172 68 172 104 C172 146 152 168 128 168 C104 168 84 146 84 104 Z" fill="#e2a773"/>
-  <!-- Wild Upward Spiked Hair -->
-  <path d="M68 112 L48 64 L78 72 L70 30 L106 58 L128 18 L150 58 L186 30 L178 72 L208 64 L188 112 C172 86 150 80 128 80 C106 80 84 86 68 112 Z" fill="url(#hair)" stroke="#854d0e" stroke-width="2.5"/>
-  <!-- Fierce Glowing Lavender Eyes -->
-  <path d="M94 114 L118 120 L98 124 Z" fill="#c084fc" stroke="#1e1b4b" stroke-width="2"/>
-  <path d="M162 114 L138 120 L158 124 Z" fill="#c084fc" stroke="#1e1b4b" stroke-width="2"/>
-  <path d="M110 144 Q128 136 146 144" fill="none" stroke="#4c1d95" stroke-width="3.5" stroke-linecap="round"/>
-  <!-- Millennium Rod Crest -->
-  <circle cx="216" cy="52" r="12" fill="#fbbf24" stroke="#fef08a" stroke-width="2.5"/>
-  <line x1="216" y1="64" x2="216" y2="96" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+  <rect width="512" height="512" fill="url(#marikBg)"/>
+  <!-- Shadow Realm purple lightning -->
+  <g stroke="#c084fc" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.75">
+    <path d="M52 74 L108 152 L74 176 L132 272"/>
+    <path d="M460 88 L404 166 L436 188 L384 282"/>
+    <path d="M256 20 L240 66 L268 78" stroke="#fde047"/>
+  </g>
+  <!-- Wild spiky Yami Marik hair silhouette -->
+  <path d="M256 32 L288 94 L348 54 L344 128 L422 108 L386 186 L448 214 L380 264 L416 320 L340 310 L172 310 L96 320 L132 264 L64 214 L126 186 L90 108 L168 128 L164 54 L224 94 Z" fill="url(#marikHair)" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Dark violet cloak & golden Egyptian collar -->
+  <path d="M88 512 L134 388 L256 364 L378 388 L424 512 Z" fill="#2e1065" stroke="#a855f7" stroke-width="3"/>
+  <path d="M168 382 L256 462 L344 382 L322 368 L256 422 L190 368 Z" fill="url(#marikGold)" stroke="#fef08a" stroke-width="2"/>
+  <!-- Neck -->
+  <path d="M224 316 L224 386 Q256 416 288 386 L288 316 Z" fill="url(#marikSkin)"/>
+  <!-- Sharp angular face -->
+  <path d="M174 198 C174 146, 208 120, 256 120 C304 120, 338 146, 338 198 L322 292 L256 346 L190 292 Z" fill="url(#marikSkin)"/>
+  <!-- Forehead Eye of Ra mark -->
+  <path d="M236 174 Q256 164 276 174 Q256 184 236 174 Z" fill="none" stroke="#fef08a" stroke-width="2.2" opacity="0.85"/>
+  <circle cx="256" cy="174" r="3" fill="#fbbf24"/>
+  <!-- Intense glowing purple anime eyes -->
+  <g>
+    <path d="M190 220 L238 228 L234 240 L196 236 Z" fill="#ffffff"/>
+    <circle cx="216" cy="230" r="8" fill="#9333ea"/>
+    <circle cx="216" cy="230" r="3.5" fill="#090312"/>
+    <circle cx="213" cy="227" r="2" fill="#ffffff"/>
+    <path d="M184 214 L242 225" stroke="#1e1b4b" stroke-width="6" stroke-linecap="round"/>
+
+    <path d="M322 220 L274 228 L278 240 L316 236 Z" fill="#ffffff"/>
+    <circle cx="296" cy="230" r="8" fill="#9333ea"/>
+    <circle cx="296" cy="230" r="3.5" fill="#090312"/>
+    <circle cx="293" cy="227" r="2" fill="#ffffff"/>
+    <path d="M328 214 L270 225" stroke="#1e1b4b" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- Nose & Sinister Grin -->
+  <path d="M256 244 L250 268 L262 270" fill="none" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>
+  <path d="M222 296 Q256 320 290 294 Q256 306 222 296 Z" fill="#ffffff" stroke="#450a0a" stroke-width="3"/>
+  <!-- Golden earrings -->
+  <circle cx="168" cy="264" r="9" fill="none" stroke="#fbbf24" stroke-width="4"/>
+  <circle cx="344" cy="264" r="9" fill="none" stroke="#fbbf24" stroke-width="4"/>
+  <!-- Front hair spikes -->
+  <path d="M162 198 L192 142 L212 192 L238 128 L256 176 L278 126 L300 192 L322 142 L350 198 L330 120 L256 96 L182 120 Z" fill="url(#marikHair)"/>
+  <!-- Millennium Rod gleaming on right -->
+  <g transform="translate(416 335) rotate(16)">
+    <rect x="-6" y="34" width="12" height="145" rx="4" fill="url(#marikGold)"/>
+    <circle cx="0" cy="14" r="22" fill="url(#marikGold)" stroke="#fef9c3" stroke-width="2.5"/>
+    <ellipse cx="0" cy="14" rx="11" ry="5.5" fill="#1e1b4b" stroke="#fef08a" stroke-width="2"/>
+    <circle cx="0" cy="14" r="3" fill="#fbbf24"/>
+  </g>
+  <rect x="6" y="6" width="500" height="500" rx="28" fill="none" stroke="#c084fc" stroke-opacity="0.4" stroke-width="6"/>
 </svg>

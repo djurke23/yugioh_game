@@ -26,6 +26,7 @@ import {
   getCharacterLevel,
   useProgressionStore,
 } from '../stores/progressionStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
 
 export function PvpLobbyView() {
@@ -53,12 +54,20 @@ export function PvpLobbyView() {
   const customDecks = useDeckStore((s) => s.decks);
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
+  const defaultDuelistName = useSettingsStore((s) => s.duelistName);
+  const defaultCharacter = useSettingsStore((s) => s.preferredCharacter);
 
-  const [playerName, setPlayerName] = useState('Duelista');
+  const initialChar: CharacterId = unlockedCharacters.includes(defaultCharacter)
+    ? defaultCharacter
+    : 'yugi';
+
+  const [playerName, setPlayerName] = useState(defaultDuelistName || 'Duelista');
   const [formatId, setFormatId] = useState<FormatId>('SPEED_DUEL');
   const [joinCode, setJoinCode] = useState('');
-  const [charId, setCharId] = useState<CharacterId>('yugi');
-  const [skillId, setSkillId] = useState<SkillId>('destiny_draw');
+  const [charId, setCharId] = useState<CharacterId>(initialChar);
+  const [skillId, setSkillId] = useState<SkillId>(
+    getCharacter(initialChar).skills[0].id,
+  );
   const [deckChoiceId, setDeckChoiceId] = useState<string>('');
   const [chatInput, setChatInput] = useState('');
   const [copied, setCopied] = useState(false);

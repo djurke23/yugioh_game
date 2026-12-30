@@ -4,6 +4,7 @@ import { getCardDefinition } from '@yugioh/shared';
 import { getEffectiveStats } from '@yugioh/engine';
 import { Link2, ShieldAlert } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { YugiohCard } from './YugiohCard';
 
 export function PromptModal() {
@@ -14,11 +15,30 @@ export function PromptModal() {
   const inspectCard = useDuelStore((s) => s.inspectCard);
 
   const prompt = gameState?.pendingPrompt ?? null;
+  const chainPromptMode = useSettingsStore((s) => s.chainPromptMode);
   const [selected, setSelected] = useState<string[]>([]);
 
   useEffect(() => {
     setSelected([]);
   }, [prompt?.id]);
+
+  // If user disabled Chain prompts ("OFF"), auto-pass optional CHAIN_RESPONSE windows
+  useEffect(() => {
+    if (!gameState || !prompt) return;
+    if (prompt.kind !== 'CHAIN_RESPONSE') return;
+    if (chainPromptMode !== 'OFF') return;
+    if (mode === 'VS_AI' && prompt.playerId === 'P2') return;
+    if (mode === 'ONLINE_PVP' && prompt.playerId !== perspective) return;
+    const t = setTimeout(() => {
+      performAction({
+        type: 'SUBMIT_CHOICE',
+        playerId: prompt.playerId,
+        promptId: prompt.id,
+        chainOptionIndex: null,
+      });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [chainPromptMode, gameState, mode, performAction, perspective, prompt]);
 
   if (!gameState || !prompt) return null;
 
