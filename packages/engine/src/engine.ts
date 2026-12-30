@@ -1,4 +1,9 @@
-import { FORMAT_CONFIGS, getCardDefinition } from '@yugioh/shared';
+import {
+  FORMAT_CONFIGS,
+  getCardDefinition,
+  getCharacter,
+  type DuelPuzzleDefinition,
+} from '@yugioh/shared';
 import { registerDmCardEffects } from './effects/dmEffects.js';
 import { registerDmPhase2Effects } from './effects/dmEffectsPhase2.js';
 import { getCardEffect, getCardScript } from './effects/registry.js';
@@ -184,6 +189,148 @@ export function createGame(options: CreateGameOptions): {
   }
   events.push({ type: 'PHASE_CHANGED', phase: 'MAIN1', playerId: 'P1' });
 
+  return { state, events };
+}
+
+/**
+ * Create a live playable 1-Turn Duel Puzzle / Learn Retro+ Academy scenario!
+ * Starts on Turn 2 Main Phase 1 so P1 can immediately enter Battle Phase and execute combos.
+ */
+export function createPuzzleGame(puzzle: DuelPuzzleDefinition): {
+  state: GameState;
+  events: GameEvent[];
+} {
+  registerDmCardEffects();
+  registerDmPhase2Effects();
+
+  const p1Char = getCharacter(puzzle.playerCharacterId);
+  const p2Char = getCharacter(puzzle.opponentCharacterId);
+  const format = FORMAT_CONFIGS.CLASSIC_DM;
+
+  const state: GameState = {
+    matchId: `puzzle_${puzzle.id}_${Date.now()}`,
+    format,
+    rngState: 424242,
+    turnNumber: 2,
+    activePlayerId: 'P1',
+    phase: 'MAIN1',
+    players: {
+      P1: {
+        id: 'P1',
+        name: p1Char.name,
+        lp: puzzle.p1Lp,
+        normalSummonUsed: false,
+        accentColor: p1Char.accentColor,
+        aceCardId: p1Char.aceCardId,
+        portraitUrl: p1Char.portraitUrl,
+        characterId: p1Char.id,
+        skillUsesRemaining: 0,
+      },
+      P2: {
+        id: 'P2',
+        name: `${p2Char.name} (Puzzle)`,
+        lp: puzzle.p2Lp,
+        normalSummonUsed: false,
+        accentColor: p2Char.accentColor,
+        aceCardId: p2Char.aceCardId,
+        portraitUrl: p2Char.portraitUrl,
+        characterId: p2Char.id,
+        skillUsesRemaining: 0,
+      },
+    },
+    cards: {},
+    deckOrder: { P1: [], P2: [] },
+    gyOrder: { P1: [], P2: [] },
+    chain: [],
+    priorityPlayerId: 'P1',
+    pendingPrompt: null,
+    pendingBattle: null,
+    pendingTriggers: [],
+    continuousModifiers: [],
+    winnerId: null,
+    nextSeq: 1,
+  };
+
+  const addCard = (
+    ownerId: PlayerId,
+    cardId: number,
+    zone: CardInstance['zone'],
+    opts?: {
+      slotIndex?: number;
+      position?: BattlePosition;
+      faceUp?: boolean;
+      turnPlaced?: number;
+    },
+  ) => {
+    const id = nextId(state, `${ownerId}_pz`);
+    state.cards[id] = {
+      instanceId: id,
+      cardId,
+      ownerId,
+      controllerId: ownerId,
+      zone,
+      slotIndex: opts?.slotIndex,
+      position: opts?.position,
+      faceUp: opts?.faceUp ?? zone !== 'DECK',
+      turnPlaced: opts?.turnPlaced ?? 1,
+      hasAttacked: false,
+      hasChangedPosition: false,
+      attachedMaterialIds: [],
+      counters: {},
+    };
+    if (zone === 'DECK') state.deckOrder[ownerId].push(id);
+    if (zone === 'GY') state.gyOrder[ownerId].push(id);
+    return id;
+  };
+
+  for (let i = 0; i < 6; i++) {
+    addCard('P1', 91152256, 'DECK', { faceUp: false, turnPlaced: 0 });
+    addCard('P2', 97590747, 'DECK', { faceUp: false, turnPlaced: 0 });
+  }
+
+  for (const cid of puzzle.p1Hand) addCard('P1', cid, 'HAND', { faceUp: true });
+  puzzle.p1FieldMonsters.forEach((m, idx) =>
+    addCard('P1', m.cardId, 'MONSTER', {
+      slotIndex: idx,
+      position: m.position ?? 'ATK',
+      faceUp: m.faceUp ?? true,
+      turnPlaced: 1,
+    }),
+  );
+  puzzle.p1SpellTraps.forEach((st, idx) =>
+    addCard('P1', st.cardId, 'SPELL_TRAP', {
+      slotIndex: idx,
+      faceUp: st.faceUp ?? false,
+      turnPlaced: 1,
+    }),
+  );
+  for (const cid of puzzle.p1ExtraDeck) {
+    addCard('P1', cid, 'EXTRA', { faceUp: false, turnPlaced: 0 });
+  }
+  for (const cid of puzzle.p1Gy) addCard('P1', cid, 'GY', { faceUp: true });
+
+  puzzle.p2FieldMonsters.forEach((m, idx) =>
+    addCard('P2', m.cardId, 'MONSTER', {
+      slotIndex: idx,
+      position: m.position ?? 'ATK',
+      faceUp: m.faceUp ?? true,
+      turnPlaced: 1,
+    }),
+  );
+  puzzle.p2SpellTraps.forEach((st, idx) =>
+    addCard('P2', st.cardId, 'SPELL_TRAP', {
+      slotIndex: idx,
+      faceUp: st.faceUp ?? false,
+      turnPlaced: 1,
+    }),
+  );
+  for (const cid of puzzle.p2Gy) addCard('P2', cid, 'GY', { faceUp: true });
+
+  const events: GameEvent[] = [
+    { type: 'GAME_STARTED', format: format.id },
+    { type: 'TURN_STARTED', playerId: 'P1', turnNumber: 2 },
+    { type: 'PHASE_CHANGED', phase: 'MAIN1', playerId: 'P1' },
+  ];
   return { state, events };
 }
 

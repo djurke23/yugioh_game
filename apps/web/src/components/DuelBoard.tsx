@@ -18,6 +18,7 @@ import {
   getCampaignStage,
   getCardDefinition,
   getCharacter,
+  getDuelPuzzle,
   type CharacterId,
 } from '@yugioh/shared';
 import {
@@ -99,6 +100,8 @@ export function DuelBoard() {
   const startAttackSelection = useDuelStore((s) => s.startAttackSelection);
   const openZoneViewer = useDuelStore((s) => s.openZoneViewer);
   const campaignContext = useDuelStore((s) => s.campaignContext);
+  const activePuzzleId = useDuelStore((s) => s.activePuzzleId);
+  const activePuzzle = activePuzzleId ? getDuelPuzzle(activePuzzleId) : null;
   const victoryRewards = useDuelStore((s) => s.victoryRewards);
   const matchStats = useDuelStore((s) => s.matchStats);
   const onlineTurnTimeLeft = useDuelStore((s) => s.onlineTurnTimeLeft);
@@ -117,6 +120,7 @@ export function DuelBoard() {
   const [postDialogueDone, setPostDialogueDone] = useState(false);
   const [autoDuel, setAutoDuel] = useState(false);
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
+  const [puzzleHintOpen, setPuzzleHintOpen] = useState(false);
 
   const PVP_EMOTES = [
     'Vreme je za duel!',
@@ -681,6 +685,47 @@ export function DuelBoard() {
           <div className="mx-3 mt-1.5 rounded-xl border border-amber-400/50 bg-amber-950/70 px-3 py-1.5 text-center text-xs font-bold text-amber-200 animate-pulse">
             ⚠️ {disconnectedPlayer.name} je privremeno izgubio vezu — čekanje na povratak (
             {disconnectedPlayer.disconnectSecondsLeft ?? 90}s)...
+          </div>
+        )}
+
+        {/* Live Duel Academy Puzzle Mission Banner */}
+        {activePuzzle && !gameState.winnerId && (
+          <div className="relative z-10 px-3 py-1.5 bg-gradient-to-r from-indigo-950/95 via-violet-950/95 to-indigo-950/95 border-b border-amber-400/40 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="rounded-md bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-black text-amber-300 shrink-0">
+                PUZZLE
+              </span>
+              <span className="font-bold text-white truncate">
+                {activePuzzle.objective}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setPuzzleHintOpen((v) => !v);
+                }}
+                className="rounded-lg border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 text-[10px] font-black text-amber-200 cursor-pointer"
+              >
+                {puzzleHintOpen ? 'Sakrij savet' : '💡 Savet'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  rematch();
+                }}
+                className="rounded-lg border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200 cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+            {puzzleHintOpen && (
+              <div className="w-full rounded-xl bg-slate-950/85 border border-amber-400/30 px-2.5 py-1.5 text-[11px] text-amber-100 leading-snug">
+                💡 {activePuzzle.hint}
+              </div>
+            )}
           </div>
         )}
 

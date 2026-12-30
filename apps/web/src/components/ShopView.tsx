@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BOOSTER_PACKS,
@@ -372,15 +373,17 @@ export function ShopView() {
         </div>
       )}
 
-      {/* Booster Pack Opening Animated Modal */}
-      <AnimatePresence>
-        {openingPack && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4"
-          >
+      {/* Booster Pack Opening Animated Modal (portaled to body so bottom dock never clips it) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {openingPack && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/92 backdrop-blur-md p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+              >
             <div className="w-full max-w-2xl rounded-3xl border border-amber-400/50 bg-slate-900/95 p-5 sm:p-6 text-center shadow-2xl space-y-5">
               <div className="flex items-center justify-between">
                 <div className="text-left">
@@ -473,9 +476,11 @@ export function ShopView() {
                 </>
               )}
             </div>
-          </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </div>
   );
 }

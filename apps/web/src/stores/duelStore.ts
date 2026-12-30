@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   chooseAiAction,
   createGame,
+  createPuzzleGame,
   dispatchAction,
   type AiDifficulty,
   type GameAction,
@@ -13,6 +14,7 @@ import {
   getCampaignStage,
   getCardDefinition,
   getCharacter,
+  getDuelPuzzle,
   type CharacterId,
   type CustomDeck,
   type FormatId,
@@ -109,6 +111,7 @@ interface DuelStore {
   aiDifficulty: AiDifficulty;
   customDeck: CustomDeck | null;
   campaignContext: CampaignDuelContext | null;
+  activePuzzleId: string | null;
   victoryRewards: StageClaimResult | null;
   matchStats: MatchStats;
   onlineTurnTimeLeft: number | null;
@@ -126,6 +129,7 @@ interface DuelStore {
   aiThinking: boolean;
 
   startDuel: (opts: StartDuelOptions) => void;
+  startPuzzle: (puzzleId: string) => void;
   syncOnlineState: (
     state: GameState,
     events: GameEvent[],
@@ -563,12 +567,20 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     let claimedRewards = get().victoryRewards;
     if (nextState.winnerId === 'P1' && !claimedRewards) {
       const ctx = get().campaignContext;
+      const pzId = get().activePuzzleId;
       if (ctx) {
         const stage = getCampaignStage(ctx.stageId);
         if (stage) {
           claimedRewards = useProgressionStore
             .getState()
             .claimStageVictory(stage, ctx.mode, ctx.playerCharacterId);
+        }
+      } else if (pzId) {
+        const puzzle = getDuelPuzzle(pzId);
+        if (puzzle) {
+          claimedRewards = useProgressionStore
+            .getState()
+            .claimPuzzleVictory(puzzle);
         }
       }
     }
@@ -609,6 +621,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     aiDifficulty: 'PRO',
     customDeck: null,
     campaignContext: null,
+    activePuzzleId: null,
     victoryRewards: null,
     matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
     onlineTurnTimeLeft: null,
@@ -737,6 +750,39 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       get().triggerAiStepIfNeeded();
     },
 
+    startPuzzle: (puzzleId) => {
+      if (aiTimer) clearTimeout(aiTimer);
+      if (fxTimer) clearTimeout(fxTimer);
+      const puzzle = getDuelPuzzle(puzzleId);
+      if (!puzzle) return;
+      const { state, events } = createPuzzleGame(puzzle);
+      set({
+        gameState: state,
+        lastLaunchOpts: null,
+        mode: 'VS_AI',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        customDeck: null,
+        campaignContext: null,
+        activePuzzleId: puzzle.id,
+        victoryRewards: null,
+        matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
+        onlineTurnTimeLeft: null,
+        perspective: 'P1',
+        selectedCardId: null,
+        inspectedCardId: null,
+        attackingCardId: null,
+        zoneViewer: null,
+        fxQueue: [],
+        activeFx: null,
+        floatingDeltas: [],
+        logs: [],
+        lastError: null,
+        aiThinking: false,
+      });
+      processEvents(events, state);
+    },
+
     syncOnlineState: (state, events, yourPlayerId, turnTimeLeft) => {
       const isFresh = get().gameState?.matchId !== state.matchId;
       set({
@@ -757,6 +803,11 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     },
 
     rematch: () => {
+      const pzId = get().activePuzzleId;
+      if (pzId) {
+        get().startPuzzle(pzId);
+        return;
+      }
       const opts = get().lastLaunchOpts;
       if (opts) get().startDuel(opts);
     },
@@ -767,6 +818,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       set({
         gameState: null,
         campaignContext: null,
+        activePuzzleId: null,
         victoryRewards: null,
         onlineTurnTimeLeft: null,
         selectedCardId: null,

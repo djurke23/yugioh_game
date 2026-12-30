@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CHARACTER_LIST,
@@ -1110,16 +1111,18 @@ export function DeckBuilderView() {
         </div>
       )}
 
-      {/* Export / Import Deck Code Modal */}
-      <AnimatePresence>
-        {ioModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIoModal(null)}
-            className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4"
-          >
+      {/* Export / Import Deck Code Modal (portaled to body) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {ioModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIoModal(null)}
+                className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/88 backdrop-blur-md p-4"
+              >
             <motion.div
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -1214,9 +1217,11 @@ export function DeckBuilderView() {
                 </div>
               )}
             </motion.div>
-          </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </div>
   );
 }

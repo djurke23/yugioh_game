@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CHARACTER_LIST,
@@ -390,16 +391,18 @@ export function HomeArenaStage({
         </div>
       </div>
 
-      {/* Fullscreen Interactive 3D Hologram Summon Preview Overlay */}
-      <AnimatePresence>
-        {previewSummon && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setPreviewSummon(false)}
-            className="fixed inset-0 z-[75] bg-slate-950/90 backdrop-blur-md flex flex-col justify-between"
-          >
+      {/* Fullscreen Interactive 3D Hologram Summon Preview Overlay (portaled to body) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {previewSummon && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setPreviewSummon(false)}
+                className="fixed inset-0 z-[95] bg-slate-950/92 backdrop-blur-md flex flex-col justify-between"
+              >
             <div className="absolute inset-0">
               <ThreeSummonHologram cardId={activeChar.aceCardId} />
             </div>
@@ -443,9 +446,11 @@ export function HomeArenaStage({
                 </div>
               </div>
             </div>
-          </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </div>
   );
 }

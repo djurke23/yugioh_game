@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Yu-Gi-Oh! Duel Arena',
   webDir: 'dist',
   ios: {
-    contentInset: 'always',
+    contentInset: 'never',
     backgroundColor: '#020617',
     preferredContentMode: 'mobile',
   },

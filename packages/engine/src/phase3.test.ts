@@ -4,12 +4,14 @@ import {
   BOOSTER_PACKS,
   CHARACTER_LIST,
   DM_CARDS_LIST,
+  DUEL_PUZZLES,
   rollBoosterPack,
   validateDeck,
 } from '@yugioh/shared';
 import {
   canActivatePlayerSkill,
   createGame,
+  createPuzzleGame,
   dispatchAction,
   getCardsInZone,
   getEffectiveStats,
@@ -243,5 +245,36 @@ describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () 
     expect(r2.error).toBeUndefined();
     expect(r2.state.cards[cowboy.instanceId].attachedMaterialIds).toHaveLength(1);
     expect(r2.state.players.P2.lp).toBe(3200);
+  });
+
+  it('loads all 6 Learn Retro+ Duel Academy puzzles cleanly and solves ZEXAL Xyz OTK puzzle', () => {
+    expect(DUEL_PUZZLES).toHaveLength(6);
+    for (const pz of DUEL_PUZZLES) {
+      const { state } = createPuzzleGame(pz);
+      expect(state.turnNumber).toBe(2);
+      expect(state.activePlayerId).toBe('P1');
+      expect(state.players.P1.lp).toBe(pz.p1Lp);
+      expect(state.players.P2.lp).toBe(pz.p2Lp);
+    }
+
+    // Solve Puzzle #5 (ZEXAL Xyz Cowboy 800 burn win!)
+    const zexalPz = DUEL_PUZZLES.find((p) => p.id === 'puzzle_zexal_xyz')!;
+    const { state: s0 } = createPuzzleGame(zexalPz);
+    const cowboy = getCardsInZone(s0, 'P1', 'EXTRA').find(
+      (c) => c.cardId === 12014404,
+    )!;
+    const r1 = dispatchAction(s0, {
+      type: 'XYZ_SUMMON',
+      playerId: 'P1',
+      xyzInstanceId: cowboy.instanceId,
+    });
+    expect(r1.error).toBeUndefined();
+    const r2 = dispatchAction(r1.state, {
+      type: 'ACTIVATE_CARD',
+      playerId: 'P1',
+      cardInstanceId: cowboy.instanceId,
+    });
+    expect(r2.error).toBeUndefined();
+    expect(r2.state.winnerId).toBe('P1');
   });
 });

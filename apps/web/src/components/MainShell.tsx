@@ -346,7 +346,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                     {(
                       [
                         ['ENCYCLOPEDIA', 'Enciklopedija', BookOpen],
-                        ['TUTORIAL', 'Tutorijal', GraduationCap],
+                        ['TUTORIAL', 'Akademija', GraduationCap],
                         ['SETTINGS', 'Podešavanja', Settings],
                       ] as [
                         MoreSubTab,
@@ -389,10 +389,10 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
       </main>
 
       {/* ========================================================
-          LOCKED BOTTOM 5-TAB NATIVE GAME DOCK (shrink-0!)
+          LOCKED BOTTOM 5-TAB NATIVE GAME DOCK (edge-to-edge flush!)
          ======================================================== */}
-      <nav className="md:hidden shrink-0 z-30 game-dock-bottom pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5 px-2 py-1.5 gap-1">
+      <nav className="md:hidden shrink-0 z-30 game-dock-bottom pb-[max(0.35rem,calc(env(safe-area-inset-bottom)*0.65))]">
+        <div className="grid grid-cols-5 px-2 pt-1.5 pb-0.5 gap-1">
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const active =

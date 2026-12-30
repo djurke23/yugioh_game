@@ -4,6 +4,7 @@ import {
   type BoosterPackPoolItem,
   type CampaignStage,
   type CharacterId,
+  type DuelPuzzleDefinition,
 } from '@yugioh/shared';
 
 const STORAGE_KEY = 'yugioh_dm_progression_v1';
@@ -64,6 +65,7 @@ interface PersistedProgression {
   characterXp: Record<CharacterId, number>;
   clearedStoryStages: string[];
   clearedConquestStages: string[];
+  clearedPuzzles: string[];
   ownedCards: Record<number, number>;
   packsOpened: number;
   wins: number;
@@ -90,6 +92,7 @@ const DEFAULT_PROGRESSION: PersistedProgression = {
   },
   clearedStoryStages: [],
   clearedConquestStages: [],
+  clearedPuzzles: [],
   ownedCards: {},
   packsOpened: 0,
   wins: 0,
@@ -161,6 +164,7 @@ interface ProgressionStore extends PersistedProgression {
     mode: 'ANIME_STORY' | 'CONQUEST',
     characterId: CharacterId,
   ) => StageClaimResult;
+  claimPuzzleVictory: (puzzle: DuelPuzzleDefinition) => StageClaimResult;
   buyPackAndRecord: (
     currency: 'GOLD' | 'GEMS',
     cost: number,
@@ -185,6 +189,7 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
       characterXp: s.characterXp,
       clearedStoryStages: s.clearedStoryStages,
       clearedConquestStages: s.clearedConquestStages,
+      clearedPuzzles: s.clearedPuzzles,
       ownedCards: s.ownedCards,
       packsOpened: s.packsOpened,
       wins: s.wins,
@@ -252,6 +257,23 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
         unlockedCharacter,
         leveledUpTo: nextLevel > prevLevel ? nextLevel : undefined,
       };
+    },
+
+    claimPuzzleVictory: (puzzle) => {
+      const s = get();
+      const already = s.clearedPuzzles.includes(puzzle.id);
+      const goldGain = already ? Math.round(puzzle.rewards.gold * 0.25) : puzzle.rewards.gold;
+      const gemsGain = already ? 0 : puzzle.rewards.gems;
+      const nextCleared = already
+        ? s.clearedPuzzles
+        : [...s.clearedPuzzles, puzzle.id];
+      set({
+        gold: s.gold + goldGain,
+        gems: s.gems + gemsGain,
+        clearedPuzzles: nextCleared,
+      });
+      persist();
+      return { gold: goldGain, gems: gemsGain, xp: 40 };
     },
 
     buyPackAndRecord: (currency, cost, pulled) => {
