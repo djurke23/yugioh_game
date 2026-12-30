@@ -104,6 +104,72 @@ export const CARD_SLEEVES: Record<
   },
 };
 
+export function DuelGoldIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="ygoCoinRim" cx="35%" cy="28%" r="72%">
+          <stop offset="0%" stopColor="#fef9c3" />
+          <stop offset="45%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#92400e" />
+        </radialGradient>
+        <linearGradient id="ygoCoinFace" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fde047" />
+          <stop offset="55%" stopColor="#d97706" />
+          <stop offset="100%" stopColor="#78350f" />
+        </linearGradient>
+      </defs>
+      {/* 3D bottom coin thickness shadow */}
+      <ellipse cx="32" cy="36" rx="26" ry="24" fill="#78350f" />
+      {/* Outer metallic rim */}
+      <circle cx="32" cy="31" r="26" fill="url(#ygoCoinRim)" stroke="#fef08a" strokeWidth="2.2" />
+      {/* Inner recessed face */}
+      <circle cx="32" cy="31" r="20" fill="url(#ygoCoinFace)" stroke="#fef3c7" strokeWidth="1.4" strokeOpacity="0.7" />
+      {/* Embossed Millennium Pyramid / Star emblem */}
+      <polygon points="32,16 36.2,25.5 46.5,26.8 38.8,33.5 40.8,43.5 32,38.4 23.2,43.5 25.2,33.5 17.5,26.8 27.8,25.5" fill="#fef08a" stroke="#92400e" strokeWidth="1.4" strokeLinejoin="round" />
+      {/* Glossy top-left shine */}
+      <ellipse cx="22" cy="20" rx="7" ry="3.2" transform="rotate(-32 22 20)" fill="#ffffff" fillOpacity="0.55" />
+    </svg>
+  );
+}
+
+export function DuelGemIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ygoGemTop" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#f0f9ff" />
+          <stop offset="35%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#1d4ed8" />
+        </linearGradient>
+        <linearGradient id="ygoGemSide" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#7dd3fc" />
+          <stop offset="50%" stopColor="#0284c7" />
+          <stop offset="100%" stopColor="#1e1b4b" />
+        </linearGradient>
+      </defs>
+      {/* Outer radiant crystal shape */}
+      <polygon
+        points="32,4 54,22 46,56 32,60 18,56 10,22"
+        fill="url(#ygoGemSide)"
+        stroke="#bae6fd"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      {/* Upper bright facet */}
+      <polygon points="32,6 52,22 32,30 12,22" fill="url(#ygoGemTop)" />
+      {/* Center diamond core facet */}
+      <polygon points="32,14 43,26 32,48 21,26" fill="#e0f2fe" fillOpacity="0.55" stroke="#ffffff" strokeWidth="1.2" />
+      {/* Left dark facet */}
+      <polygon points="12,22 21,26 18,54" fill="#0c4a6e" fillOpacity="0.55" />
+      {/* Right mid facet */}
+      <polygon points="52,22 43,26 46,54" fill="#1d4ed8" fillOpacity="0.45" />
+      {/* Specular sparkle */}
+      <path d="M44 10 L46 15 L51 17 L46 19 L44 24 L42 19 L37 17 L42 15 Z" fill="#ffffff" />
+    </svg>
+  );
+}
+
 export function MillenniumPuzzleIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">

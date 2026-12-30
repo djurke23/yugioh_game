@@ -11,8 +11,6 @@ import {
 import {
   BookOpen,
   CheckCircle2,
-  Coins,
-  Gem,
   Lock,
   Play,
   Sparkles,
@@ -27,6 +25,7 @@ import {
 } from '../stores/progressionStore';
 import { playSfx } from '../utils/soundFx';
 import { DialogueModal } from './DialogueModal';
+import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 
 type CampaignMode = 'ANIME_STORY' | 'CONQUEST';
 type FormatChoice = 'EPISODE_DEFAULT' | 'CLASSIC_DM' | 'SPEED_DUEL';
@@ -394,10 +393,10 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                       {/* Rewards */}
                       <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
                         <span className="inline-flex items-center gap-1 rounded bg-amber-400/15 px-2 py-0.5 text-amber-300">
-                          <Coins className="w-3 h-3" />+{stage.rewards.gold}
+                          <DuelGoldIcon className="w-3.5 h-3.5" />+{stage.rewards.gold}
                         </span>
                         <span className="inline-flex items-center gap-1 rounded bg-sky-400/15 px-2 py-0.5 text-sky-300">
-                          <Gem className="w-3 h-3" />+{stage.rewards.gems}
+                          <DuelGemIcon className="w-3.5 h-3.5" />+{stage.rewards.gems}
                         </span>
                         <span className="rounded bg-violet-400/15 px-2 py-0.5 text-violet-200">
                           +{stage.rewards.xp} XP

@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Link2, Shield, Sparkles, Swords, Zap } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
+import { hasDedicated3DHologram } from '../three/monsterModels';
+import { ThreeSummonHologram } from './ThreeSummonHologram';
 import { MillenniumEyeIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
@@ -106,61 +108,72 @@ export function DuelFxOverlay() {
             />
           )}
 
-          {/* ANIME HORIZONTAL CUT-IN STRIP (Ace Summon / Skill Activation) */}
+          {/* ANIME HORIZONTAL CUT-IN STRIP + 3D WEBGL MONSTER HOLOGRAM! */}
           {activeFx.kind === 'ACE_SUMMON' || activeFx.kind === 'SKILL_ACTIVATE' ? (
-            <motion.div
-              initial={{ scaleX: 0.25, opacity: 0 }}
-              animate={{ scaleX: 1, opacity: 1 }}
-              exit={{ scaleX: 1.15, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-              className="relative w-full max-w-2xl mx-2 overflow-hidden"
-            >
-              {/* Glowing diagonal accent bars */}
-              <div
-                className="relative border-y-2 border-amber-300/90 py-3.5 px-4 sm:px-6 shadow-[0_0_60px_rgba(251,191,36,0.45)] backdrop-blur-md flex items-center justify-center gap-3.5 sm:gap-5"
-                style={{
-                  background: `linear-gradient(100deg, rgba(2,6,23,0.96) 0%, ${accentColor}55 48%, rgba(2,6,23,0.96) 100%)`,
-                }}
+            <div className="relative w-full h-full flex flex-col items-center justify-end pb-14 sm:pb-20">
+              {/* Real 3D WebGL Monster Hologram erupting out of a Summoning Portal! */}
+              {activeFx.kind === 'ACE_SUMMON' &&
+                activeFx.cardId &&
+                hasDedicated3DHologram(activeFx.cardId) && (
+                  <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]">
+                    <ThreeSummonHologram cardId={activeFx.cardId} />
+                  </div>
+                )}
+
+              <motion.div
+                initial={{ scaleX: 0.25, opacity: 0, y: 24 }}
+                animate={{ scaleX: 1, opacity: 1, y: 0 }}
+                exit={{ scaleX: 1.12, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
+                className="relative z-10 w-full max-w-2xl mx-2 overflow-hidden"
               >
-                {portraitUrl && (
-                  <motion.img
-                    initial={{ x: -24, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    src={portraitUrl}
-                    alt="Duelist"
-                    className="w-16 h-16 sm:w-22 sm:h-22 rounded-2xl object-cover border-2 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.65)] shrink-0"
-                  />
-                )}
-                {activeFx.cardId && (
-                  <motion.div
-                    initial={{ rotateY: 95, scale: 0.78 }}
-                    animate={{ rotateY: 0, scale: 1 }}
-                    transition={{ duration: 0.36 }}
-                    className="shrink-0"
-                  >
-                    <YugiohCard cardId={activeFx.cardId} size="sm" disabled />
-                  </motion.div>
-                )}
-                <div className="min-w-0 text-left">
-                  <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-[0.22em] text-amber-300 font-black">
-                    {activeFx.kind === 'SKILL_ACTIVATE' ? (
-                      <MillenniumEyeIcon className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <Flame className="w-4 h-4 fill-amber-300 shrink-0" />
-                    )}
-                    <span className="truncate">{activeFx.title}</span>
-                  </div>
-                  <div className="text-base sm:text-2xl font-black text-white mt-0.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] leading-tight">
-                    {activeFx.subtitle}
-                  </div>
-                  {activeFx.dialogue && (
-                    <p className="text-[11px] sm:text-xs italic text-amber-100/95 mt-1 leading-snug line-clamp-2">
-                      &ldquo;{activeFx.dialogue}&rdquo;
-                    </p>
+                {/* Glowing diagonal accent bars */}
+                <div
+                  className="relative border-y-2 border-amber-300/90 py-3 px-4 sm:px-6 shadow-[0_0_60px_rgba(251,191,36,0.5)] backdrop-blur-md flex items-center justify-center gap-3.5 sm:gap-5"
+                  style={{
+                    background: `linear-gradient(100deg, rgba(2,6,23,0.96) 0%, ${accentColor}58 48%, rgba(2,6,23,0.96) 100%)`,
+                  }}
+                >
+                  {portraitUrl && (
+                    <motion.img
+                      initial={{ x: -24, opacity: 0 }}
+                      animate={{ x: 0, opacity: 1 }}
+                      src={portraitUrl}
+                      alt="Duelist"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.65)] shrink-0"
+                    />
                   )}
+                  {activeFx.cardId && (
+                    <motion.div
+                      initial={{ rotateY: 95, scale: 0.78 }}
+                      animate={{ rotateY: 0, scale: 1 }}
+                      transition={{ duration: 0.36 }}
+                      className="shrink-0"
+                    >
+                      <YugiohCard cardId={activeFx.cardId} size="sm" disabled />
+                    </motion.div>
+                  )}
+                  <div className="min-w-0 text-left">
+                    <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-[0.22em] text-amber-300 font-black">
+                      {activeFx.kind === 'SKILL_ACTIVATE' ? (
+                        <MillenniumEyeIcon className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <Flame className="w-4 h-4 fill-amber-300 shrink-0" />
+                      )}
+                      <span className="truncate">{activeFx.title}</span>
+                    </div>
+                    <div className="text-base sm:text-2xl font-black text-white mt-0.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] leading-tight">
+                      {activeFx.subtitle}
+                    </div>
+                    {activeFx.dialogue && (
+                      <p className="text-[11px] sm:text-xs italic text-amber-100/95 mt-1 leading-snug line-clamp-2">
+                        &ldquo;{activeFx.dialogue}&rdquo;
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
+              </motion.div>
+            </div>
           ) : activeFx.kind === 'TURN' ? (
             /* MASTER DUEL HORIZONTAL TURN BANNER */
             <motion.div

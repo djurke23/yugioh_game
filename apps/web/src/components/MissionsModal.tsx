@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Award, Check, Coins, Gem, Sparkles, Trophy, X } from 'lucide-react';
+import { Award, Check, Sparkles, Trophy, X } from 'lucide-react';
 import { ALL_MISSIONS, useMissionsStore } from '../stores/missionsStore';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 
 interface MissionsModalProps {
   open: boolean;
@@ -201,10 +202,10 @@ export function MissionsModal({ open, onClose }: MissionsModalProps) {
 
                       <div className="flex items-center gap-2 text-[10px] font-bold">
                         <span className="inline-flex items-center gap-1 text-amber-300">
-                          <Coins className="w-3 h-3" />+{m.rewardGold} Gold
+                          <DuelGoldIcon className="w-3.5 h-3.5" />+{m.rewardGold} Gold
                         </span>
                         <span className="inline-flex items-center gap-1 text-sky-300">
-                          <Gem className="w-3 h-3" />+{m.rewardGems} Gems
+                          <DuelGemIcon className="w-3.5 h-3.5" />+{m.rewardGems} Gems
                         </span>
                       </div>
                     </div>

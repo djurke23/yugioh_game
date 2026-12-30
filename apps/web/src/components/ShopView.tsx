@@ -10,8 +10,6 @@ import {
   type CardRarity,
 } from '@yugioh/shared';
 import {
-  Coins,
-  Gem,
   Lock,
   PackageOpen,
   ShoppingBag,
@@ -24,6 +22,7 @@ import {
   useProgressionStore,
 } from '../stores/progressionStore';
 import { playSfx } from '../utils/soundFx';
+import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 type ShopTab = 'PACKS' | 'CHARACTERS';
@@ -211,7 +210,7 @@ export function ShopView() {
                     onClick={() => handleBuyPack(pack, 'GOLD')}
                     className="rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 py-2.5 px-3 text-xs font-black text-slate-950 flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <Coins className="w-3.5 h-3.5" />
+                    <DuelGoldIcon className="w-4 h-4" />
                     {pack.priceGold} Gold
                   </button>
                   <button
@@ -220,7 +219,7 @@ export function ShopView() {
                     onClick={() => handleBuyPack(pack, 'GEMS')}
                     className="rounded-xl bg-sky-400 hover:bg-sky-300 disabled:opacity-40 py-2.5 px-3 text-xs font-black text-slate-950 flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <Gem className="w-3.5 h-3.5" />
+                    <DuelGemIcon className="w-4 h-4" />
                     {pack.priceGems} Gems
                   </button>
                 </div>
@@ -312,7 +311,7 @@ export function ShopView() {
                       }}
                       className="rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 px-3.5 py-2 text-xs font-black text-slate-950 flex items-center gap-1 shrink-0 cursor-pointer"
                     >
-                      <Coins className="w-3.5 h-3.5" />
+                      <DuelGoldIcon className="w-4 h-4" />
                       Otključaj ({ch.unlockCostGold})
                     </button>
                   </div>

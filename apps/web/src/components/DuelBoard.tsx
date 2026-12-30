@@ -16,11 +16,9 @@ import { getCampaignStage, getCardDefinition, getCharacter } from '@yugioh/share
 import {
   ArrowRight,
   Clock,
-  Coins,
   Crown,
   Eye,
   Flag,
-  Gem,
   Hand,
   Home,
   Layers,
@@ -34,7 +32,6 @@ import {
   Volume2,
   VolumeX,
   X,
-  Zap,
 } from 'lucide-react';
 import { useCardZoomStore } from '../stores/cardZoomStore';
 import { useDuelStore, type FloatingLpDelta } from '../stores/duelStore';
@@ -53,6 +50,8 @@ import { PromptModal } from './PromptModal';
 import {
   CardBackArtwork,
   DUEL_MAT_THEMES,
+  DuelGemIcon,
+  DuelGoldIcon,
   MillenniumEyeIcon,
   type CardSleeveId,
 } from './YgoIcons';
@@ -358,7 +357,7 @@ export function DuelBoard() {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col lg:flex-row bg-slate-950 text-slate-100 overflow-hidden">
+    <div className="h-dvh w-full flex flex-col lg:flex-row bg-slate-950 text-slate-100 overflow-hidden">
       {/* Main Duel Arena Column (with Screen Shake on heavy impact!) */}
       <motion.div
         key={`shake_${screenShakeSeq}`}
@@ -1545,10 +1544,10 @@ export function DuelBoard() {
                     </div>
                     <div className="flex flex-wrap justify-center gap-2 text-xs font-black">
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/80 px-2.5 py-1 text-amber-300">
-                        <Coins className="w-3.5 h-3.5" />+{victoryRewards.gold} Gold
+                        <DuelGoldIcon className="w-4 h-4" />+{victoryRewards.gold} Gold
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/80 px-2.5 py-1 text-sky-300">
-                        <Gem className="w-3.5 h-3.5" />+{victoryRewards.gems} Gems
+                        <DuelGemIcon className="w-4 h-4" />+{victoryRewards.gems} Gems
                       </span>
                       <span className="rounded-lg bg-slate-950/80 px-2.5 py-1 text-violet-300">
                         +{victoryRewards.xp} XP

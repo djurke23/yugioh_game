@@ -3,8 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { getCharacter, type CharacterId } from '@yugioh/shared';
 import {
   BookOpen,
-  Coins,
-  Gem,
   GraduationCap,
   Layers,
   Menu,
@@ -19,6 +17,7 @@ import {
   useProgressionStore,
 } from '../stores/progressionStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { CampaignView } from './CampaignView';
 import { CharacterProfileModal } from './CharacterProfileModal';
@@ -34,6 +33,8 @@ import { TutorialView } from './TutorialView';
 import {
   DUEL_MAT_THEMES,
   DuelDiskIcon,
+  DuelGemIcon,
+  DuelGoldIcon,
   MillenniumPuzzleIcon,
 } from './YgoIcons';
 
@@ -92,7 +93,6 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
     { id: 'MORE', label: 'Više', icon: Menu },
   ];
 
-  // Clean 5-tab native mobile bottom dock (PvP is 1-tap on Home & DUEL Hub!)
   const mobileNavItems: {
     id: NavTab;
     label: string;
@@ -117,14 +117,17 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
     setTab('CAMPAIGN');
   };
 
+  const isHome3D = tab === 'ARENA';
+
   return (
+    /* TRUE NATIVE LOCKED APP SHELL: Top HUD & Bottom Dock NEVER drift or rubber-band! */
     <div
-      className={`min-h-dvh flex flex-col text-slate-100 transition-colors duration-300 ${activeTheme.cssClass}`}
+      className={`h-dvh w-full overflow-hidden flex flex-col text-slate-100 ${activeTheme.cssClass}`}
     >
-      {/* Top Mobile-Game HUD Header */}
-      <header
-        className={`sticky top-0 z-30 border-b ${activeTheme.borderClass} bg-slate-950/92 backdrop-blur-xl pt-[env(safe-area-inset-top)]`}
-      >
+      {/* ========================================================
+          LOCKED TOP GAME HUD BAR (shrink-0, safe-area aware)
+         ======================================================== */}
+      <header className="shrink-0 z-30 game-hud-top pt-[env(safe-area-inset-top)]">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
           {/* Left: Duelist Profile Chip */}
           <div className="flex items-center gap-2 min-w-0">
@@ -135,15 +138,15 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 setProfileModalChar(p1CharId);
               }}
               className="relative shrink-0 group cursor-pointer"
-              title="Otvori profil Dueliste"
+              title="Profil Dueliste"
             >
               <img
                 src={activeChar.portraitUrl}
                 alt={activeChar.name}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border-2 shadow-lg transition group-hover:scale-105"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border-2 shadow-lg"
                 style={{ borderColor: activeChar.accentColor }}
               />
-              <span className="absolute -bottom-1 -right-1 rounded-md bg-slate-950 border border-amber-400/70 px-1 text-[8px] font-mono font-black text-amber-300">
+              <span className="absolute -bottom-1 -right-1 rounded-md bg-slate-950 border border-amber-400/80 px-1 text-[8px] font-mono font-black text-amber-300">
                 L{activeLevel}
               </span>
             </button>
@@ -155,7 +158,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 </div>
               </div>
               <div className="text-[10px] text-slate-400 mt-0.5 truncate flex items-center gap-1.5">
-                <span className="text-amber-300/90 font-bold truncate">
+                <span className="text-amber-300/95 font-bold truncate">
                   {equippedTitle}
                 </span>
                 <span className="text-slate-600">·</span>
@@ -190,7 +193,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
             })}
           </nav>
 
-          {/* Right: Gold + Gems + Quick Settings Gear */}
+          {/* Right: Glossy 3D Gold Coin + Crystal Gem Capsules + Settings */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
@@ -198,10 +201,10 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 playSfx('click');
                 setTab('SHOP');
               }}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/12 px-2.5 py-1 text-[11px] font-mono font-black text-amber-300 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-gradient-to-b from-amber-500/20 to-amber-950/60 px-2.5 py-1 text-[11px] font-mono font-black text-amber-200 shadow-inner cursor-pointer active:scale-95 transition"
             >
-              <Coins className="w-3.5 h-3.5" />
-              {gold}
+              <DuelGoldIcon className="w-4 h-4 shrink-0 drop-shadow" />
+              <span>{gold.toLocaleString()}</span>
             </button>
             <button
               type="button"
@@ -209,10 +212,10 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 playSfx('click');
                 setTab('SHOP');
               }}
-              className="inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-400/12 px-2.5 py-1 text-[11px] font-mono font-black text-sky-300 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/50 bg-gradient-to-b from-sky-500/20 to-blue-950/65 px-2.5 py-1 text-[11px] font-mono font-black text-sky-200 shadow-inner cursor-pointer active:scale-95 transition"
             >
-              <Gem className="w-3.5 h-3.5" />
-              {gems}
+              <DuelGemIcon className="w-4 h-4 shrink-0 drop-shadow" />
+              <span>{gems.toLocaleString()}</span>
             </button>
             <button
               type="button"
@@ -221,7 +224,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 setMoreTab('SETTINGS');
                 setTab('MORE');
               }}
-              className="rounded-xl border border-white/10 bg-white/5 hover:bg-white/12 p-1.5 text-slate-300 hover:text-amber-300 transition cursor-pointer"
+              className="rounded-xl border border-white/15 bg-slate-900/90 hover:bg-slate-800 p-1.5 text-slate-200 hover:text-amber-300 transition cursor-pointer"
               title="Podešavanja"
             >
               <Settings className="w-4 h-4" />
@@ -230,150 +233,133 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3 pb-24 md:pb-6">
-        <AnimatePresence mode="wait">
-          {tab === 'ARENA' && (
-            <motion.div
-              key="arena"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <HomeArenaStage
-                activeCharId={p1CharId}
-                claimableMissions={claimableMissions}
-                onSelectCharacter={handleSelectCharacter}
-                onOpenProfile={(id) => setProfileModalChar(id)}
-                onOpenDuelHub={() => setDuelHubOpen(true)}
-                onOpenStory={() => openCampaignMode('ANIME_STORY')}
-                onOpenPvp={() => setTab('PVP')}
-                onOpenMissions={() => setMissionsOpen(true)}
-              />
-            </motion.div>
-          )}
-
-          {tab === 'PVP' && (
-            <motion.div
-              key="pvp"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-            >
-              <PvpLobbyView />
-            </motion.div>
-          )}
-
-          {tab === 'CAMPAIGN' && (
-            <motion.div
-              key={`campaign_${campaignKey}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-            >
-              <CampaignView initialMode={campaignInitialMode} />
-            </motion.div>
-          )}
-
-          {tab === 'SHOP' && (
-            <motion.div
-              key="shop"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-            >
-              <ShopView />
-            </motion.div>
-          )}
-
-          {tab === 'DECK_BUILDER' && (
-            <motion.div
-              key="deckbuilder"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-            >
-              <DeckBuilderView />
-            </motion.div>
-          )}
-
-          {tab === 'MORE' && (
-            <motion.div
-              key="more"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="space-y-4"
-            >
-              <div className="inline-flex rounded-2xl bg-slate-900 border border-white/10 p-1">
-                {(
-                  [
-                    ['ENCYCLOPEDIA', 'Enciklopedija', BookOpen],
-                    ['TUTORIAL', 'Tutorijal', GraduationCap],
-                    ['SETTINGS', 'Podešavanja', Settings],
-                  ] as [
-                    MoreSubTab,
-                    string,
-                    React.ComponentType<{ className?: string }>,
-                  ][]
-                ).map(([id, label, Icon]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      playSfx('click');
-                      setMoreTab(id);
-                    }}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                      moreTab === id
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'text-slate-300'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {moreTab === 'ENCYCLOPEDIA' && <EncyclopediaView />}
-              {moreTab === 'TUTORIAL' && (
-                <TutorialView onReplayOnboarding={onReplayOnboarding} />
+      {/* ========================================================
+          MAIN VIEWPORT:
+          - Home = Full-Bleed Locked 3D Canvas (zero scroll!)
+          - Other Tabs = Smooth Internal Scroll Container
+         ======================================================== */}
+      <main
+        className={
+          isHome3D
+            ? 'flex-1 min-h-0 overflow-hidden relative'
+            : 'flex-1 min-h-0 overflow-y-auto app-scroll-area'
+        }
+      >
+        {isHome3D ? (
+          <HomeArenaStage
+            activeCharId={p1CharId}
+            claimableMissions={claimableMissions}
+            onSelectCharacter={handleSelectCharacter}
+            onOpenProfile={(id) => setProfileModalChar(id)}
+            onOpenDuelHub={() => setDuelHubOpen(true)}
+            onOpenStory={() => openCampaignMode('ANIME_STORY')}
+            onOpenPvp={() => setTab('PVP')}
+            onOpenMissions={() => setMissionsOpen(true)}
+          />
+        ) : (
+          <div className="max-w-6xl w-full mx-auto px-3 sm:px-4 py-3.5 pb-6">
+            <AnimatePresence mode="wait">
+              {tab === 'PVP' && (
+                <motion.div
+                  key="pvp"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <PvpLobbyView />
+                </motion.div>
               )}
-              {moreTab === 'SETTINGS' && (
-                <SettingsView onReplayOnboarding={onReplayOnboarding} />
+
+              {tab === 'CAMPAIGN' && (
+                <motion.div
+                  key={`campaign_${campaignKey}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <CampaignView initialMode={campaignInitialMode} />
+                </motion.div>
               )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+
+              {tab === 'SHOP' && (
+                <motion.div
+                  key="shop"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <ShopView />
+                </motion.div>
+              )}
+
+              {tab === 'DECK_BUILDER' && (
+                <motion.div
+                  key="deckbuilder"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <DeckBuilderView />
+                </motion.div>
+              )}
+
+              {tab === 'MORE' && (
+                <motion.div
+                  key="more"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="space-y-4"
+                >
+                  <div className="inline-flex rounded-2xl bg-slate-900 border border-white/10 p-1">
+                    {(
+                      [
+                        ['ENCYCLOPEDIA', 'Enciklopedija', BookOpen],
+                        ['TUTORIAL', 'Tutorijal', GraduationCap],
+                        ['SETTINGS', 'Podešavanja', Settings],
+                      ] as [
+                        MoreSubTab,
+                        string,
+                        React.ComponentType<{ className?: string }>,
+                      ][]
+                    ).map(([id, label, Icon]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          setMoreTab(id);
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                          moreTab === id
+                            ? 'bg-amber-400 text-slate-950'
+                            : 'text-slate-300'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {moreTab === 'ENCYCLOPEDIA' && <EncyclopediaView />}
+                  {moreTab === 'TUTORIAL' && (
+                    <TutorialView onReplayOnboarding={onReplayOnboarding} />
+                  )}
+                  {moreTab === 'SETTINGS' && (
+                    <SettingsView onReplayOnboarding={onReplayOnboarding} />
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
       </main>
 
-      {/* Play Mode Hub (Master Duel / Duel Links "DUEL Gate") */}
-      <PlayModeHubModal
-        open={duelHubOpen}
-        initialCharId={p1CharId}
-        onClose={() => setDuelHubOpen(false)}
-        onGoStory={(mode) => openCampaignMode(mode)}
-        onGoPvp={() => setTab('PVP')}
-      />
-
-      {/* Daily Missions, Achievements & Titles Modal */}
-      <MissionsModal
-        open={missionsOpen}
-        onClose={() => setMissionsOpen(false)}
-      />
-
-      {/* Character Profile & Level Rewards Modal */}
-      <CharacterProfileModal
-        characterId={profileModalChar}
-        onClose={() => setProfileModalChar(null)}
-        onSelectCharacter={handleSelectCharacter}
-      />
-
-      {/* Clean 5-Tab Native Mobile Bottom Dock */}
-      <nav
-        className={`md:hidden fixed bottom-0 inset-x-0 z-30 border-t ${activeTheme.borderClass} bg-slate-950/96 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]`}
-      >
+      {/* ========================================================
+          LOCKED BOTTOM 5-TAB NATIVE GAME DOCK (shrink-0!)
+         ======================================================== */}
+      <nav className="md:hidden shrink-0 z-30 game-dock-bottom pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-5 px-2 py-1.5 gap-1">
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
@@ -385,24 +371,45 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 type="button"
                 onClick={() => {
                   playSfx('click');
+                  triggerHaptic('light');
                   setTab(item.id);
                 }}
                 className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${
                   active
-                    ? 'text-amber-300 bg-amber-400/14'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'text-amber-300 bg-gradient-to-b from-amber-400/20 to-amber-500/5 border border-amber-400/35 shadow-[0_0_12px_rgba(251,191,36,0.2)]'
+                    : 'text-slate-400 border border-transparent hover:text-slate-200'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.9)]" />
+                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fbbf24]" />
                 )}
                 <Icon className="w-5 h-5" />
-                <span className="text-[10px] font-bold">{item.label}</span>
+                <span className="text-[10px] font-black tracking-wide">
+                  {item.label}
+                </span>
               </button>
             );
           })}
         </div>
       </nav>
+
+      {/* Modals */}
+      <PlayModeHubModal
+        open={duelHubOpen}
+        initialCharId={p1CharId}
+        onClose={() => setDuelHubOpen(false)}
+        onGoStory={(mode) => openCampaignMode(mode)}
+        onGoPvp={() => setTab('PVP')}
+      />
+      <MissionsModal
+        open={missionsOpen}
+        onClose={() => setMissionsOpen(false)}
+      />
+      <CharacterProfileModal
+        characterId={profileModalChar}
+        onClose={() => setProfileModalChar(null)}
+        onSelectCharacter={handleSelectCharacter}
+      />
     </div>
   );
 }

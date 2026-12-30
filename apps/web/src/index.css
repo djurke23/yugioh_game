@@ -1,13 +1,37 @@
 @import "tailwindcss";
 
 @layer base {
-  body {
+  html,
+  body,
+  #root {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    margin: 0;
+    padding: 0;
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #020617 65%);
-    min-height: 100dvh;
-    overflow-x: hidden;
+    background: #020617;
+    color: #f8fafc;
     -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
   }
+
+  input,
+  textarea,
+  select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* Native Mobile Scroll Container (only inner content scrolls, HUD stays 100% locked) */
+.app-scroll-area {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 .duel-mat-grid {
@@ -63,16 +87,26 @@
     radial-gradient(ellipse at center, #1e1b4b 0%, #451a03 45%, #78350f 75%, #271005 100%);
 }
 
-/* ========================================================
-   3D Duel Links / Master Duel Perspective & Hologram FX
-   ======================================================== */
-@keyframes floorScroll {
-  0% {
-    background-position: 0 0, 0 0;
-  }
-  100% {
-    background-position: 0 44px, 0 44px;
-  }
+/* Native Mobile Game Metallic HUD Bars */
+.game-hud-top {
+  background: linear-gradient(180deg, rgba(10, 15, 32, 0.98) 0%, rgba(15, 23, 42, 0.92) 100%);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(251, 191, 36, 0.25);
+}
+
+.game-dock-bottom {
+  background: linear-gradient(0deg, rgba(6, 10, 22, 0.99) 0%, rgba(15, 23, 42, 0.94) 100%);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(251, 191, 36, 0.28);
+}
+
+/* Holographic Scanlines Overlay for 3D Monster Summons */
+.holo-scanlines {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(56, 189, 248, 0.05) 0px,
+    rgba(56, 189, 248, 0.05) 1px,
+    transparent 1px,
+    transparent 4px
+  );
 }
 
 @keyframes holoSweep {
@@ -83,36 +117,6 @@
   100% {
     transform: translateX(240%) skewX(-22deg);
   }
-}
-
-@keyframes slowOrbitSpin {
-  0% {
-    transform: rotateX(68deg) rotateZ(0deg);
-  }
-  100% {
-    transform: rotateX(68deg) rotateZ(360deg);
-  }
-}
-
-.arena-3d-viewport {
-  perspective: 900px;
-  transform-style: preserve-3d;
-}
-
-.arena-3d-floor {
-  transform: rotateX(64deg) translateY(18%);
-  transform-origin: center bottom;
-  background-image:
-    linear-gradient(to right, rgba(251, 191, 36, 0.16) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.16) 1px, transparent 1px);
-  background-size: 44px 44px;
-  animation: floorScroll 3.6s linear infinite;
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 62%, #000 30%, transparent 90%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 62%, #000 30%, transparent 90%);
-}
-
-.arena-3d-ring {
-  animation: slowOrbitSpin 22s linear infinite;
 }
 
 .holo-sheen::after {

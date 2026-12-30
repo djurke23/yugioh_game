@@ -458,15 +458,17 @@ export const useDuelStore = create<DuelStore>((set, get) => {
 
     const fast = useSettingsStore.getState().animationSpeed === 'fast';
     const baseMs =
-      next.kind === 'ACE_SUMMON' || next.kind === 'SKILL_ACTIVATE'
-        ? 1700
-        : next.kind === 'ATTACK_SLASH' ||
-            next.kind === 'TRAP_ACTIVATE' ||
-            next.kind === 'SPELL_ACTIVATE'
-          ? 1100
-          : next.kind === 'SET_CARD' || next.kind === 'TURN'
-            ? 780
-            : 1050;
+      next.kind === 'ACE_SUMMON'
+        ? 2400
+        : next.kind === 'SKILL_ACTIVATE'
+          ? 1800
+          : next.kind === 'ATTACK_SLASH' ||
+              next.kind === 'TRAP_ACTIVATE' ||
+              next.kind === 'SPELL_ACTIVATE'
+            ? 1100
+            : next.kind === 'SET_CARD' || next.kind === 'TURN'
+              ? 780
+              : 1050;
     const duration = fast ? Math.round(baseMs * 0.55) : baseMs;
 
     if (fxTimer) clearTimeout(fxTimer);
