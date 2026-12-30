@@ -8,20 +8,25 @@ import {
 } from '../queries.js';
 import type { GameAction, GameState, PlayerId } from '../types.js';
 
+export type AiDifficulty = 'NORMAL' | 'PRO';
+
 /**
- * Basic heuristic AI for Phase 1 (Kaiba / Yugi duel opponent).
- * Handles all PendingPrompts, Main Phase plays, Tribute Summons, Spells/Traps, and Battle Phase.
+ * Phase 2 Tactical AI:
+ * - Evaluates board power, lethal combos, Spell/Trap advantage, and smart Chain timing
+ * - Handles all 45+ DM card scripts cleanly including Graceful Charity, Raigeki,
+ *   Harpie's Feather Duster, Heavy Storm, Magic Cylinder, Torrential Tribute, Bottomless,
+ *   Solemn Judgment, Magician of Faith, Penguin Soldier, and Main Phase 2 defensive stances.
  */
 export function chooseAiAction(
   state: GameState,
   aiPlayerId: PlayerId,
+  difficulty: AiDifficulty = 'PRO',
 ): GameAction | null {
   if (state.winnerId) return null;
 
-  // 1. Handle active PendingPrompt for AI
   if (state.pendingPrompt) {
     if (state.pendingPrompt.playerId !== aiPlayerId) return null;
-    return choosePromptAction(state, aiPlayerId);
+    return choosePromptAction(state, aiPlayerId, difficulty);
   }
 
   if (state.activePlayerId !== aiPlayerId) return null;
@@ -30,28 +35,81 @@ export function chooseAiAction(
   const myMonsters = getCardsInZone(state, aiPlayerId, 'MONSTER');
   const oppMonsters = getCardsInZone(state, opp, 'MONSTER');
   const hand = getCardsInZone(state, aiPlayerId, 'HAND');
-  const setST = getCardsInZone(state, aiPlayerId, 'SPELL_TRAP').filter(
-    (c) => !c.faceUp,
-  );
+  const myST = getCardsInZone(state, aiPlayerId, 'SPELL_TRAP');
+  const oppST = [
+    ...getCardsInZone(state, opp, 'SPELL_TRAP'),
+    ...getCardsInZone(state, opp, 'FIELD'),
+  ];
+  const setST = myST.filter((c) => !c.faceUp);
 
-  // 2. Main Phase 1 Logic
+  // =========================================================================
+  // MAIN PHASE 1
+  // =========================================================================
   if (state.phase === 'MAIN1') {
-    // 2a. Always play Pot of Greed first
-    const pot = hand.find(
-      (c) =>
-        c.cardId === 55144522 &&
-        getCardActions(state, aiPlayerId, c.instanceId).canActivate,
-    );
-    if (pot) {
-      return { type: 'ACTIVATE_CARD', playerId: aiPlayerId, cardInstanceId: pot.instanceId };
+    // 1. Draw power first (Pot of Greed, Graceful Charity)
+    for (const drawId of [55144522, 79571449]) {
+      const card = hand.find(
+        (c) =>
+          c.cardId === drawId &&
+          getCardActions(state, aiPlayerId, c.instanceId).canActivate,
+      );
+      if (card) {
+        return {
+          type: 'ACTIVATE_CARD',
+          playerId: aiPlayerId,
+          cardInstanceId: card.instanceId,
+        };
+      }
     }
 
-    // 2b. Play Field Spell (Yami / Mountain) if none active
+    // 2. Backrow removal before committing monsters (Harpie's Feather Duster / Heavy Storm)
+    const duster = hand.find(
+      (c) =>
+        c.cardId === 18144506 &&
+        getCardActions(state, aiPlayerId, c.instanceId).canActivate,
+    );
+    if (duster && oppST.length > 0) {
+      return {
+        type: 'ACTIVATE_CARD',
+        playerId: aiPlayerId,
+        cardInstanceId: duster.instanceId,
+      };
+    }
+
+    const heavy = hand.find(
+      (c) =>
+        c.cardId === 19613556 &&
+        getCardActions(state, aiPlayerId, c.instanceId).canActivate,
+    );
+    if (heavy && oppST.length > myST.length) {
+      return {
+        type: 'ACTIVATE_CARD',
+        playerId: aiPlayerId,
+        cardInstanceId: heavy.instanceId,
+      };
+    }
+
+    // 3. Raigeki whenever opponent has >= 1 monster
+    const raigeki = hand.find(
+      (c) =>
+        c.cardId === 12580477 &&
+        getCardActions(state, aiPlayerId, c.instanceId).canActivate,
+    );
+    if (raigeki && (difficulty === 'NORMAL' || oppMonsters.length >= 1)) {
+      return {
+        type: 'ACTIVATE_CARD',
+        playerId: aiPlayerId,
+        cardInstanceId: raigeki.instanceId,
+      };
+    }
+
+    // 4. Field Spell (Yami / Mountain / Wasteland / Forest / Umi / Sogen) if none active
     const myField = getCardsInZone(state, aiPlayerId, 'FIELD');
     if (myField.length === 0) {
+      const fieldIds = new Set([59197169, 50913601, 23424603, 87430998, 22702055, 86318356]);
       const fieldSpell = hand.find(
         (c) =>
-          (c.cardId === 59197169 || c.cardId === 50913601) &&
+          fieldIds.has(c.cardId) &&
           getCardActions(state, aiPlayerId, c.instanceId).canActivate,
       );
       if (fieldSpell) {
@@ -63,7 +121,7 @@ export function chooseAiAction(
       }
     }
 
-    // 2c. Polymerization if we can Fusion Summon!
+    // 5. Polymerization if Fusion materials available
     const poly = hand.find(
       (c) =>
         c.cardId === 24094653 &&
@@ -77,7 +135,7 @@ export function chooseAiAction(
       };
     }
 
-    // 2d. Dark Hole if opponent has strictly stronger board and we have <= 1 monster
+    // 6. Dark Hole if losing on board
     const myBestAtk = Math.max(
       0,
       ...myMonsters.map((m) => getEffectiveStats(state, m.instanceId).atk),
@@ -88,7 +146,7 @@ export function chooseAiAction(
         .filter((m) => m.faceUp)
         .map((m) => getEffectiveStats(state, m.instanceId).atk),
     );
-    if (oppMonsters.length > myMonsters.length && oppBestAtk > myBestAtk) {
+    if (oppMonsters.length > myMonsters.length && oppBestAtk >= myBestAtk) {
       const darkHole = hand.find(
         (c) =>
           c.cardId === 53129443 &&
@@ -103,9 +161,12 @@ export function chooseAiAction(
       }
     }
 
-    // 2e. Fissure / Change of Heart / Monster Reborn / Burn / Heal / Banner
-    const usefulNormalSpells = [83764718, 66788016, 4031928, 19523799, 84257639, 10012614];
-    for (const id of usefulNormalSpells) {
+    // 7. Utility Normal Spells (Monster Reborn, Fissure, Change of Heart, Burn/Heal, Banner, Stop Defense)
+    const utilitySpells = [
+      83764718, 66788016, 4031928, 19523799, 46130346, 76103675, 84257639,
+      38199696, 11868825, 10012614, 63102017,
+    ];
+    for (const id of utilitySpells) {
       const spell = hand.find(
         (c) =>
           c.cardId === id &&
@@ -120,14 +181,19 @@ export function chooseAiAction(
       }
     }
 
-    // 2f. Flip Summon Man-Eater Bug / Hane-Hane if opponent controls a monster
-    if (oppMonsters.length > 0) {
-      const flippable = myMonsters.find(
-        (m) =>
-          !m.faceUp &&
-          getCardActions(state, aiPlayerId, m.instanceId).canFlipSummon,
-      );
-      if (flippable) {
+    // 8. Flip Summon Flip monsters when advantageous
+    const flippable = myMonsters.find(
+      (m) =>
+        !m.faceUp &&
+        getCardActions(state, aiPlayerId, m.instanceId).canFlipSummon,
+    );
+    if (flippable) {
+      const def = getCardDefinition(flippable.cardId);
+      const isRemovalFlip =
+        flippable.cardId === 54652250 ||
+        flippable.cardId === 7089711 ||
+        flippable.cardId === 93920745;
+      if (!isRemovalFlip || oppMonsters.length > 0 || (def.atk ?? 0) >= 1400) {
         return {
           type: 'FLIP_SUMMON',
           playerId: aiPlayerId,
@@ -136,15 +202,13 @@ export function chooseAiAction(
       }
     }
 
-    // 2g. Normal / Tribute Summon best monster from hand
+    // 9. Normal / Tribute Summon
     if (!state.players[aiPlayerId].normalSummonUsed) {
-      const summonableHand = hand.filter((c) => {
-        const acts = getCardActions(state, aiPlayerId, c.instanceId);
-        return acts.canNormalSummon;
-      });
+      const summonableHand = hand.filter(
+        (c) => getCardActions(state, aiPlayerId, c.instanceId).canNormalSummon,
+      );
 
       if (summonableHand.length > 0) {
-        // Check Tribute Summon if strictly stronger than current weakest tributes
         const tributeCandidates = summonableHand
           .filter((c) => getTributeRequirement(c.cardId) > 0)
           .sort(
@@ -156,7 +220,7 @@ export function chooseAiAction(
         if (tributeCandidates.length > 0) {
           const bestTrib = tributeCandidates[0];
           const bestTribAtk = getCardDefinition(bestTrib.cardId).atk ?? 0;
-          if (bestTribAtk > myBestAtk) {
+          if (bestTribAtk > myBestAtk || bestTrib.cardId === 77585513) {
             return {
               type: 'NORMAL_SUMMON',
               playerId: aiPlayerId,
@@ -167,12 +231,10 @@ export function chooseAiAction(
           }
         }
 
-        // Otherwise Level 1-4 monster
         const lv4 = summonableHand.filter(
           (c) => getTributeRequirement(c.cardId) === 0,
         );
         if (lv4.length > 0) {
-          // Prefer Flip monsters set if opponent has strong monster, else highest ATK
           const sortedByAtk = [...lv4].sort(
             (a, b) =>
               (getCardDefinition(b.cardId).atk ?? 0) -
@@ -184,7 +246,10 @@ export function chooseAiAction(
           const strongDefWall =
             (strongestDef.def ?? 0) >= 1800 && (strongestDef.atk ?? 0) <= 1300;
 
-          if (isFlip || (strongDefWall && oppBestAtk >= (strongestDef.atk ?? 0))) {
+          if (
+            isFlip ||
+            (strongDefWall && (oppBestAtk >= (strongestDef.atk ?? 0) || state.turnNumber === 1))
+          ) {
             return {
               type: 'NORMAL_SUMMON',
               playerId: aiPlayerId,
@@ -205,15 +270,15 @@ export function chooseAiAction(
       }
     }
 
-    // 2h. Equip Axe of Despair / Book of Secret Arts onto AI's own face-up monster
+    // 10. Equip Spells onto own face-up monster
     if (myMonsters.some((m) => m.faceUp)) {
+      const equipIds = new Set([40619825, 91595718, 65169794, 99597615]);
       const equip = hand.find(
         (c) =>
-          (c.cardId === 40619825 || c.cardId === 91595718) &&
+          equipIds.has(c.cardId) &&
           getCardActions(state, aiPlayerId, c.instanceId).canActivate,
       );
       if (equip) {
-        // Make sure there is an own valid target
         const validOwnTarget = myMonsters.some((m) => {
           if (!m.faceUp) return false;
           if (equip.cardId === 91595718) {
@@ -231,7 +296,7 @@ export function chooseAiAction(
       }
     }
 
-    // 2i. Activate Call of the Haunted if set and we have a monster in GY
+    // 11. Activate Set Call of the Haunted
     const callSet = setST.find(
       (c) =>
         c.cardId === 97077563 &&
@@ -245,8 +310,9 @@ export function chooseAiAction(
       };
     }
 
-    // 2j. Set Traps & Quick-Play Spells (up to 2 set cards to keep space)
-    if (setST.length < 2) {
+    // 12. Set Traps & Quick-Play Spells (up to 3 in Pro mode, 2 in Normal)
+    const maxSet = difficulty === 'PRO' ? 3 : 2;
+    if (setST.length < maxSet) {
       const settable = hand.find((c) => {
         const def = getCardDefinition(c.cardId);
         return (
@@ -263,7 +329,7 @@ export function chooseAiAction(
       }
     }
 
-    // 2k. Transition to BATTLE if we have an attacker and can attack this turn
+    // 13. Enter Battle Phase if we have an attacker
     const canEnterBattle =
       !(state.turnNumber === 1 && !state.format.firstTurnCanAttack) &&
       myMonsters.some((m) => m.faceUp && m.position === 'ATK' && !m.hasAttacked);
@@ -275,7 +341,9 @@ export function chooseAiAction(
     };
   }
 
-  // 3. Battle Phase Logic
+  // =========================================================================
+  // BATTLE PHASE
+  // =========================================================================
   if (state.phase === 'BATTLE') {
     const attackers = myMonsters
       .filter((m) => m.faceUp && m.position === 'ATK' && !m.hasAttacked)
@@ -297,7 +365,7 @@ export function chooseAiAction(
         };
       }
 
-      // Find best beatable face-up monster
+      // Attack beatable face-up monster (prioritize highest ATK threat)
       const beatableFaceUp = oppMonsters
         .filter((d) => {
           if (!d.faceUp) return false;
@@ -322,9 +390,9 @@ export function chooseAiAction(
         };
       }
 
-      // Attack face-down monster if our ATK >= 1600
+      // Attack face-down monster if our ATK >= 1500
       const faceDown = oppMonsters.find((d) => !d.faceUp);
-      if (faceDown && atk >= 1600) {
+      if (faceDown && atk >= 1500) {
         return {
           type: 'DECLARE_ATTACK',
           playerId: aiPlayerId,
@@ -334,6 +402,15 @@ export function chooseAiAction(
       }
     }
 
+    // Pro AI uses Main Phase 2 in Classic format to defend weak monsters
+    if (difficulty === 'PRO' && state.format.hasMainPhase2) {
+      return {
+        type: 'CHANGE_PHASE',
+        playerId: aiPlayerId,
+        nextPhase: 'MAIN2',
+      };
+    }
+
     return {
       type: 'CHANGE_PHASE',
       playerId: aiPlayerId,
@@ -341,7 +418,34 @@ export function chooseAiAction(
     };
   }
 
-  // Fallback: end turn
+  // =========================================================================
+  // MAIN PHASE 2 (PRO AI defensive adjustments)
+  // =========================================================================
+  if (state.phase === 'MAIN2' && difficulty === 'PRO') {
+    const oppBestAtk = Math.max(
+      0,
+      ...oppMonsters
+        .filter((m) => m.faceUp)
+        .map((m) => getEffectiveStats(state, m.instanceId).atk),
+    );
+    const vulnerable = myMonsters.find((m) => {
+      if (!m.faceUp || m.position !== 'ATK') return false;
+      const stats = getEffectiveStats(state, m.instanceId);
+      return (
+        stats.def > stats.atk &&
+        oppBestAtk > stats.atk &&
+        getCardActions(state, aiPlayerId, m.instanceId).canChangePosition
+      );
+    });
+    if (vulnerable) {
+      return {
+        type: 'CHANGE_POSITION',
+        playerId: aiPlayerId,
+        cardInstanceId: vulnerable.instanceId,
+      };
+    }
+  }
+
   return {
     type: 'CHANGE_PHASE',
     playerId: aiPlayerId,
@@ -352,33 +456,62 @@ export function chooseAiAction(
 function choosePromptAction(
   state: GameState,
   aiPlayerId: PlayerId,
+  difficulty: AiDifficulty,
 ): GameAction {
   const prompt = state.pendingPrompt!;
   const opp = getOpponent(aiPlayerId);
 
   if (prompt.kind === 'CHAIN_RESPONSE') {
     const options = prompt.chainOptions ?? [];
-    // Prioritize Counter Traps (Seven Tools / Magic Jammer), Mirror Force, Sakuretsu, Trap Hole
-    const priorityOrder = [3819470, 77414722, 44095762, 56120475, 4206964, 5318639, 55713623];
+    const priorityOrder = [
+      3819470,  // Seven Tools
+      77414722, // Magic Jammer
+      41420027, // Solemn Judgment
+      62279055, // Magic Cylinder
+      44095762, // Mirror Force
+      56120475, // Sakuretsu Armor
+      29401950, // Bottomless Trap Hole
+      4206964,  // Trap Hole
+      53582587, // Torrential Tribute
+      12607053, // Waboku
+      83555666, // Ring of Destruction
+      5318639,  // MST
+      60082869, // Dust Tornado
+      70046172, // Rush Recklessly
+      55713623, // Shrink
+    ];
+
     for (const cardId of priorityOrder) {
       const idx = options.findIndex((o) => o.cardId === cardId);
-      if (idx !== -1) {
-        // Don't MST own cards unless opponent has S/T
-        if (cardId === 5318639) {
-          const oppST = [
-            ...getCardsInZone(state, opp, 'SPELL_TRAP'),
-            ...getCardsInZone(state, opp, 'FIELD'),
-          ];
-          if (oppST.length === 0) continue;
-        }
-        return {
-          type: 'SUBMIT_CHOICE',
-          playerId: aiPlayerId,
-          promptId: prompt.id,
-          chainOptionIndex: idx,
-        };
+      if (idx === -1) continue;
+
+      if (cardId === 5318639) {
+        const oppST = [
+          ...getCardsInZone(state, opp, 'SPELL_TRAP'),
+          ...getCardsInZone(state, opp, 'FIELD'),
+        ];
+        if (oppST.length === 0) continue;
       }
+
+      if (cardId === 53582587 && difficulty === 'PRO') {
+        // Only Torrential Tribute if opponent has strictly more monsters
+        const myCount = getCardsInZone(state, aiPlayerId, 'MONSTER').length;
+        const oppCount = getCardsInZone(state, opp, 'MONSTER').length;
+        if (myCount >= oppCount) continue;
+      }
+
+      if (cardId === 41420027 && state.players[aiPlayerId].lp <= 1200) {
+        continue;
+      }
+
+      return {
+        type: 'SUBMIT_CHOICE',
+        playerId: aiPlayerId,
+        promptId: prompt.id,
+        chainOptionIndex: idx,
+      };
     }
+
     return {
       type: 'SUBMIT_CHOICE',
       playerId: aiPlayerId,
@@ -387,13 +520,15 @@ function choosePromptAction(
     };
   }
 
-  // SELECT_CARDS prompts
   const valid = prompt.validCardIds ?? [];
   const count = prompt.min ?? 1;
   const ctx = prompt.context;
 
-  if (ctx.type === 'TRIBUTE_SUMMON' || ctx.type === 'ACTIVATION_COST') {
-    // Pick lowest ATK / value own cards
+  if (
+    ctx.type === 'TRIBUTE_SUMMON' ||
+    ctx.type === 'ACTIVATION_COST' ||
+    ctx.type === 'GRACEFUL_DISCARD'
+  ) {
     const sorted = [...valid].sort((a, b) => {
       const da = getCardDefinition(state.cards[a].cardId);
       const db = getCardDefinition(state.cards[b].cardId);
@@ -412,9 +547,15 @@ function choosePromptAction(
     const isBuff =
       effectId === 'axe_of_despair' ||
       effectId === 'book_of_secret_arts' ||
-      effectId === 'reinforcements';
+      effectId === 'equip_65169794' ||
+      effectId === 'equip_99597615' ||
+      effectId === 'reinforcements' ||
+      effectId === 'rush_recklessly';
     const isRevive =
-      effectId === 'monster_reborn' || effectId === 'call_of_the_haunted';
+      effectId === 'monster_reborn' ||
+      effectId === 'call_of_the_haunted' ||
+      effectId === 'magician_of_faith_flip' ||
+      effectId === 'mask_of_darkness_flip';
 
     const preferred = valid.filter((id) => {
       const c = state.cards[id];
@@ -438,7 +579,6 @@ function choosePromptAction(
     };
   }
 
-  // Default: highest ATK valid card(s)
   const sorted = [...valid].sort((a, b) => {
     const da = getCardDefinition(state.cards[a].cardId);
     const db = getCardDefinition(state.cards[b].cardId);

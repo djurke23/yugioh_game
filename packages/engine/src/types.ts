@@ -51,6 +51,7 @@ export interface PlayerState {
   normalSummonUsed: boolean;
   accentColor: string;
   aceCardId: number;
+  portraitUrl?: string;
 }
 
 export interface StatModifier {
@@ -129,6 +130,14 @@ export type PromptContext =
     }
   | {
       type: 'SANGAN_SEARCH';
+      playerId: PlayerId;
+    }
+  | {
+      type: 'WITCH_SEARCH';
+      playerId: PlayerId;
+    }
+  | {
+      type: 'GRACEFUL_DISCARD';
       playerId: PlayerId;
     };
 
@@ -308,6 +317,7 @@ export interface CreateGameOptions {
     extraDeck: number[];
     accentColor?: string;
     aceCardId?: number;
+    portraitUrl?: string;
   };
   p2: {
     name: string;
@@ -315,6 +325,7 @@ export interface CreateGameOptions {
     extraDeck: number[];
     accentColor?: string;
     aceCardId?: number;
+    portraitUrl?: string;
   };
   skipShuffle?: boolean;
 }

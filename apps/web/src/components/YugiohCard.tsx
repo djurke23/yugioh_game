@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getCardDefinition, type CardDefinition } from '@yugioh/shared';
 import type { EffectiveStats } from '@yugioh/engine';
+import { useCardZoomStore } from '../stores/cardZoomStore';
+import { playSfx } from '../utils/soundFx';
 
 interface YugiohCardProps {
   cardId: number | null;
@@ -12,6 +14,8 @@ interface YugiohCardProps {
   highlighted?: 'action' | 'attack-target' | 'selected' | 'none';
   disabled?: boolean;
   badge?: string;
+  /** Enable press-and-hold (long-press ~320ms) to open detailed zoomed card view */
+  enableHoldZoom?: boolean;
   onClick?: () => void;
   onHover?: () => void;
 }
@@ -45,11 +49,57 @@ export function YugiohCard({
   highlighted = 'none',
   disabled = false,
   badge,
+  enableHoldZoom = true,
   onClick,
   onHover,
 }: YugiohCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const openZoom = useCardZoomStore((s) => s.openZoom);
+
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startPos = useRef<{ x: number; y: number } | null>(null);
+  const longPressFired = useRef(false);
+
   const def = cardId !== null ? getCardDefinition(cardId) : null;
+  const canZoom = enableHoldZoom && !faceDown && cardId !== null;
+
+  const clearHold = () => {
+    if (holdTimer.current) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    startPos.current = null;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    longPressFired.current = false;
+    if (!canZoom || cardId === null) return;
+    startPos.current = { x: e.clientX, y: e.clientY };
+    holdTimer.current = setTimeout(() => {
+      longPressFired.current = true;
+      playSfx('click');
+      openZoom(cardId, stats);
+    }, 320);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!startPos.current) return;
+    const dx = Math.abs(e.clientX - startPos.current.x);
+    const dy = Math.abs(e.clientY - startPos.current.y);
+    // Cancel long-press if user starts dragging or scrolling
+    if (dx > 10 || dy > 10) {
+      clearHold();
+    }
+  };
+
+  const handleClick = () => {
+    clearHold();
+    if (longPressFired.current) {
+      longPressFired.current = false;
+      return;
+    }
+    if (!disabled) onClick?.();
+  };
 
   const ringClass =
     highlighted === 'attack-target'
@@ -65,9 +115,19 @@ export function YugiohCard({
   return (
     <motion.button
       type="button"
-      onClick={onClick}
+      onClick={handleClick}
       onMouseEnter={onHover}
-      disabled={disabled}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={clearHold}
+      onPointerCancel={clearHold}
+      onPointerLeave={clearHold}
+      onContextMenu={(e) => {
+        if (canZoom && cardId !== null) {
+          e.preventDefault();
+          openZoom(cardId, stats);
+        }
+      }}
       animate={{
         rotate: isDef ? 90 : 0,
         scale: highlighted === 'selected' ? 1.06 : 1,
@@ -75,7 +135,7 @@ export function YugiohCard({
       whileHover={!disabled ? { scale: isDef ? 1.04 : 1.06, y: isDef ? 0 : -4 } : undefined}
       transition={{ type: 'spring', stiffness: 320, damping: 24 }}
       className={`relative select-none rounded-md overflow-hidden shrink-0 transition-shadow ${SIZE_CLASSES[size]} ${ringClass} ${
-        disabled ? 'cursor-default opacity-80' : 'cursor-pointer'
+        disabled && !canZoom ? 'cursor-default opacity-85' : 'cursor-pointer'
       }`}
     >
       {faceDown || !def ? (
@@ -93,17 +153,16 @@ export function YugiohCard({
         <div
           className={`w-full h-full bg-gradient-to-b ${FRAME_STYLES[def.frameType]} p-[3px] flex flex-col justify-between text-left`}
         >
-          {/* Full artwork when available */}
           {def.imageUrl && !imgFailed ? (
             <div className="relative w-full h-full rounded-[3px] overflow-hidden bg-slate-900">
               <img
                 src={def.imageUrl}
                 alt={def.name}
                 loading="lazy"
+                draggable={false}
                 onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover pointer-events-none"
               />
-              {/* Live ATK/DEF overlay strip for Monsters */}
               {def.cardType === 'MONSTER' && (
                 <StatBadge def={def} stats={stats} compact={size === 'xs' || size === 'sm'} />
               )}
@@ -114,7 +173,6 @@ export function YugiohCard({
               )}
             </div>
           ) : (
-            /* Rich Offline Fallback Card Frame */
             <div className="w-full h-full rounded-[3px] bg-slate-950/80 p-1 flex flex-col justify-between border border-white/15">
               <div className="truncate font-bold text-white leading-tight drop-shadow">
                 {def.name}

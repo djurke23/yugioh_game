@@ -3,12 +3,18 @@ import {
   chooseAiAction,
   createGame,
   dispatchAction,
+  type AiDifficulty,
   type GameAction,
   type GameEvent,
   type GameState,
   type PlayerId,
 } from '@yugioh/engine';
-import { getCardDefinition, getStarterDecks, type FormatId } from '@yugioh/shared';
+import {
+  getCardDefinition,
+  getStarterDecks,
+  type CustomDeck,
+  type FormatId,
+} from '@yugioh/shared';
 import { playSfx } from '../utils/soundFx';
 import { useSettingsStore } from './settingsStore';
 
@@ -60,6 +66,8 @@ interface DuelStore {
   mode: DuelMode;
   formatId: FormatId;
   humanSide: PlayerCharacter;
+  aiDifficulty: AiDifficulty;
+  customDeck: CustomDeck | null;
   perspective: PlayerId;
   selectedCardId: string | null;
   inspectedCardId: number | null;
@@ -77,6 +85,8 @@ interface DuelStore {
     formatId: FormatId;
     mode: DuelMode;
     humanSide?: PlayerCharacter;
+    aiDifficulty?: AiDifficulty;
+    customDeck?: CustomDeck | null;
   }) => void;
   exitToMenu: () => void;
   performAction: (action: GameAction) => void;
@@ -412,6 +422,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     mode: 'VS_AI',
     formatId: 'CLASSIC_DM',
     humanSide: 'YUGI',
+    aiDifficulty: 'PRO',
+    customDeck: null,
     perspective: 'P1',
     selectedCardId: null,
     inspectedCardId: null,
@@ -425,29 +437,44 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     lastError: null,
     aiThinking: false,
 
-    startDuel: ({ formatId, mode, humanSide = 'YUGI' }) => {
+    startDuel: ({
+      formatId,
+      mode,
+      humanSide = 'YUGI',
+      aiDifficulty = 'PRO',
+      customDeck = null,
+    }) => {
       if (aiTimer) clearTimeout(aiTimer);
       if (fxTimer) clearTimeout(fxTimer);
 
       const { yugi, kaiba } = getStarterDecks(formatId);
-      const p1Deck = humanSide === 'YUGI' ? yugi : kaiba;
-      const p2Deck = humanSide === 'YUGI' ? kaiba : yugi;
+      const effectiveChar = customDeck ? customDeck.character : humanSide;
+      const p1Base = effectiveChar === 'YUGI' ? yugi : kaiba;
+      const p2Deck = effectiveChar === 'YUGI' ? kaiba : yugi;
+
+      const p1Main = customDeck ? customDeck.mainDeck : p1Base.mainDeck;
+      const p1Extra = customDeck ? customDeck.extraDeck : p1Base.extraDeck;
+      const p1Name = customDeck ? `${p1Base.duelistName} (${customDeck.name})` : p1Base.duelistName;
 
       const { state, events } = createGame({
         formatId,
         p1: {
-          name: p1Deck.duelistName,
-          mainDeck: p1Deck.mainDeck,
-          extraDeck: p1Deck.extraDeck,
-          accentColor: p1Deck.accentColor,
-          aceCardId: p1Deck.aceCardId,
+          name: p1Name,
+          mainDeck: p1Main,
+          extraDeck: p1Extra,
+          accentColor: p1Base.accentColor,
+          aceCardId: p1Base.aceCardId,
+          portraitUrl: p1Base.portraitUrl,
         },
         p2: {
-          name: p2Deck.duelistName + (mode === 'VS_AI' ? ' (AI)' : ''),
+          name:
+            p2Deck.duelistName +
+            (mode === 'VS_AI' ? (aiDifficulty === 'PRO' ? ' (Pro AI)' : ' (AI)') : ''),
           mainDeck: p2Deck.mainDeck,
           extraDeck: p2Deck.extraDeck,
           accentColor: p2Deck.accentColor,
           aceCardId: p2Deck.aceCardId,
+          portraitUrl: p2Deck.portraitUrl,
         },
       });
 
@@ -455,10 +482,12 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         gameState: state,
         mode,
         formatId,
-        humanSide,
+        humanSide: effectiveChar,
+        aiDifficulty,
+        customDeck,
         perspective: computePerspective(state, mode),
         selectedCardId: null,
-        inspectedCardId: p1Deck.aceCardId,
+        inspectedCardId: p1Base.aceCardId,
         attackingCardId: null,
         zoneViewer: null,
         fxQueue: [],
@@ -566,7 +595,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
           set({ aiThinking: false });
           return;
         }
-        const aiAction = chooseAiAction(current, 'P2');
+        const aiAction = chooseAiAction(current, 'P2', get().aiDifficulty);
         if (aiAction) {
           get().performAction(aiAction);
         } else {

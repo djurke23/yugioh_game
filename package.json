@@ -8,6 +8,7 @@
     "test": "pnpm --filter @yugioh/engine test",
     "test:watch": "pnpm --filter @yugioh/engine test:watch",
     "typecheck": "pnpm -r typecheck",
+    "sync:cards": "node scripts/sync-ygoprodeck.mjs",
     "ios:sync": "pnpm build && pnpm --filter @yugioh/web exec cap sync ios"
   },
   "devDependencies": {

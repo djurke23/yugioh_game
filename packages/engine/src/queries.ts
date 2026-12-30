@@ -29,6 +29,15 @@ export function getAllSpellTrapsOnField(state: GameState): CardInstance[] {
   );
 }
 
+/**
+ * Jinzo (77585513): While face-up on the field, Trap cards cannot be activated.
+ */
+export function isJinzoActive(state: GameState): boolean {
+  return Object.values(state.cards).some(
+    (c) => c.cardId === 77585513 && c.zone === 'MONSTER' && c.faceUp,
+  );
+}
+
 export function getFreeSlot(
   state: GameState,
   playerId: PlayerId,
@@ -66,9 +75,8 @@ export interface EffectiveStats {
 /**
  * Derived Stats Pipeline:
  * Base ATK/DEF -> Original ATK multipliers (e.g. Shrink) ->
+ * Continuous Monster Effects (Buster Blader, Dark Magician Girl) ->
  * Continuous Field/Spell/Equip bonuses -> Temporary Modifiers.
- * Because stats are derived on read, destroying a Field/Equip Spell
- * automatically reverts bonuses with zero stale-state bugs.
  */
 export function getEffectiveStats(
   state: GameState,
@@ -91,18 +99,47 @@ export function getEffectiveStats(
 
   // 1. Original ATK multipliers (e.g., Shrink)
   for (const mod of state.continuousModifiers) {
-    if (mod.targetInstanceId === instanceId && mod.originalAtkMultiplier !== undefined) {
+    if (
+      mod.targetInstanceId === instanceId &&
+      mod.originalAtkMultiplier !== undefined
+    ) {
       atk = Math.floor(baseAtk * mod.originalAtkMultiplier);
     }
   }
 
-  // 2. Field Spells (face-up on either player's Field Zone)
+  // 2. Continuous Monster Effects
+  if (card.faceUp) {
+    // Buster Blader (78193831): +500 ATK for each Dragon opponent controls or has in GY
+    if (card.cardId === 78193831) {
+      const opp = getOpponent(card.controllerId);
+      const oppDragons = Object.values(state.cards).filter((c) => {
+        if (c.zone === 'MONSTER' && c.controllerId === opp && c.faceUp) {
+          return getCardDefinition(c.cardId).race === 'Dragon';
+        }
+        if (c.zone === 'GY' && c.ownerId === opp) {
+          return getCardDefinition(c.cardId).race === 'Dragon';
+        }
+        return false;
+      }).length;
+      atk += oppDragons * 500;
+    }
+
+    // Dark Magician Girl (38033121): +300 ATK for each Dark Magician in either GY
+    if (card.cardId === 38033121) {
+      const dmInGy = Object.values(state.cards).filter(
+        (c) => c.zone === 'GY' && c.cardId === 46986414,
+      ).length;
+      atk += dmInGy * 300;
+    }
+  }
+
+  // 3. Field Spells (face-up on either player's Field Zone)
   const fieldSpells = Object.values(state.cards).filter(
     (c) => c.zone === 'FIELD' && c.faceUp,
   );
   for (const fs of fieldSpells) {
     if (fs.cardId === 59197169) {
-      // Yami: Fiend & Spellcaster +200 ATK/DEF, Fairy -200 ATK/DEF
+      // Yami: Fiend & Spellcaster +200, Fairy -200
       if (def.race === 'Fiend' || def.race === 'Spellcaster') {
         atk += 200;
         defense += 200;
@@ -111,7 +148,7 @@ export function getEffectiveStats(
         defense -= 200;
       }
     } else if (fs.cardId === 50913601) {
-      // Mountain: Dragon, Winged Beast, Thunder +200 ATK/DEF
+      // Mountain: Dragon, Winged Beast, Thunder +200
       if (
         def.race === 'Dragon' ||
         def.race === 'Winged Beast' ||
@@ -120,10 +157,51 @@ export function getEffectiveStats(
         atk += 200;
         defense += 200;
       }
+    } else if (fs.cardId === 23424603) {
+      // Wasteland: Dinosaur, Zombie, Rock +200
+      if (
+        def.race === 'Dinosaur' ||
+        def.race === 'Zombie' ||
+        def.race === 'Rock'
+      ) {
+        atk += 200;
+        defense += 200;
+      }
+    } else if (fs.cardId === 87430998) {
+      // Forest: Insect, Beast, Plant, Beast-Warrior +200
+      if (
+        def.race === 'Insect' ||
+        def.race === 'Beast' ||
+        def.race === 'Plant' ||
+        def.race === 'Beast-Warrior'
+      ) {
+        atk += 200;
+        defense += 200;
+      }
+    } else if (fs.cardId === 22702055) {
+      // Umi: Fish, Sea Serpent, Thunder, Aqua +200; Machine, Pyro -200
+      if (
+        def.race === 'Fish' ||
+        def.race === 'Sea Serpent' ||
+        def.race === 'Thunder' ||
+        def.race === 'Aqua'
+      ) {
+        atk += 200;
+        defense += 200;
+      } else if (def.race === 'Machine' || def.race === 'Pyro') {
+        atk -= 200;
+        defense -= 200;
+      }
+    } else if (fs.cardId === 86318356) {
+      // Sogen: Warrior, Beast-Warrior +200
+      if (def.race === 'Warrior' || def.race === 'Beast-Warrior') {
+        atk += 200;
+        defense += 200;
+      }
     }
   }
 
-  // 3. Continuous Spells (Banner of Courage: +200 ATK to controller's monsters during own Battle Phase)
+  // 4. Continuous Spells & Equip Spells
   const continuousSpells = Object.values(state.cards).filter(
     (c) => c.zone === 'SPELL_TRAP' && c.faceUp,
   );
@@ -136,23 +214,26 @@ export function getEffectiveStats(
     ) {
       atk += 200;
     }
-  }
 
-  // 4. Equip Spells attached to this monster
-  for (const eq of continuousSpells) {
-    if (eq.equippedToId === instanceId) {
-      if (eq.cardId === 40619825) {
+    if (cs.equippedToId === instanceId) {
+      if (cs.cardId === 40619825) {
         // Axe of Despair: +1000 ATK
         atk += 1000;
-      } else if (eq.cardId === 91595718) {
+      } else if (cs.cardId === 91595718) {
         // Book of Secret Arts: +300 ATK/DEF
         atk += 300;
         defense += 300;
+      } else if (cs.cardId === 65169794) {
+        // Black Pendant: +500 ATK
+        atk += 500;
+      } else if (cs.cardId === 99597615) {
+        // Malevolent Nuzzler: +700 ATK
+        atk += 700;
       }
     }
   }
 
-  // 5. Temporary / explicit additive modifiers (e.g., Reinforcements)
+  // 5. Temporary / explicit additive modifiers
   for (const mod of state.continuousModifiers) {
     if (mod.targetInstanceId === instanceId) {
       if (mod.atkDelta) atk += mod.atkDelta;
@@ -168,10 +249,6 @@ export function getEffectiveStats(
   };
 }
 
-/**
- * Checks whether player has the exact Fusion Materials in Hand or Monster Zone
- * for a given Fusion Monster in their Extra Deck.
- */
 export function getFusionMaterialMatches(
   state: GameState,
   playerId: PlayerId,
@@ -208,7 +285,6 @@ export function getSummonableFusionMonsters(
   return extraMonsters.filter((fusion) => {
     const matches = getFusionMaterialMatches(state, playerId, fusion.cardId);
     if (!matches) return false;
-    // Need a free monster zone OR at least one material is on the Monster Zone
     const hasFree = getFreeSlot(state, playerId, 'MONSTER') !== null;
     const materialOnField = matches.some(
       (id) => state.cards[id]?.zone === 'MONSTER',

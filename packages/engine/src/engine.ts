@@ -1,5 +1,6 @@
 import { FORMAT_CONFIGS, getCardDefinition } from '@yugioh/shared';
 import { registerDmCardEffects } from './effects/dmEffects.js';
+import { registerDmPhase2Effects } from './effects/dmEffectsPhase2.js';
 import { getCardEffect, getCardScript } from './effects/registry.js';
 import {
   getCardsInZone,
@@ -9,6 +10,7 @@ import {
   getOpponent,
   getSummonableFusionMonsters,
   getTributeRequirement,
+  isJinzoActive,
 } from './queries.js';
 import { shuffleWithState } from './rng.js';
 import {
@@ -35,12 +37,14 @@ import type {
 } from './types.js';
 
 registerDmCardEffects();
+registerDmPhase2Effects();
 
 export function createGame(options: CreateGameOptions): {
   state: GameState;
   events: GameEvent[];
 } {
   registerDmCardEffects();
+  registerDmPhase2Effects();
 
   const format = FORMAT_CONFIGS[options.formatId ?? 'CLASSIC_DM'];
   const state: GameState = {
@@ -58,6 +62,7 @@ export function createGame(options: CreateGameOptions): {
         normalSummonUsed: false,
         accentColor: options.p1.accentColor ?? '#8b5cf6',
         aceCardId: options.p1.aceCardId ?? 46986414,
+        portraitUrl: options.p1.portraitUrl,
       },
       P2: {
         id: 'P2',
@@ -66,6 +71,7 @@ export function createGame(options: CreateGameOptions): {
         normalSummonUsed: false,
         accentColor: options.p2.accentColor ?? '#0ea5e9',
         aceCardId: options.p2.aceCardId ?? 89631139,
+        portraitUrl: options.p2.portraitUrl,
       },
     },
     cards: {},
@@ -562,6 +568,9 @@ function handleActivateCard(
       return 'Spell kartu možeš aktivirati iz ruke ili sa table.';
     }
   } else if (def.cardType === 'TRAP') {
+    if (isJinzoActive(state)) {
+      return 'Jinzo je na tabli — Trap karte ne mogu da se aktiviraju!';
+    }
     if (card.zone !== 'SPELL_TRAP' || card.faceUp) {
       return 'Trap karta mora biti postavljena (Set) na tabli pre aktivacije.';
     }
@@ -570,6 +579,14 @@ function handleActivateCard(
     }
     if (effect.triggers && effect.triggers.length > 0) {
       return 'Ova Trap karta se aktivira samo kao odgovor na odgovarajući događaj.';
+    }
+  } else if (def.cardType === 'MONSTER') {
+    // Support Ignition Monster Effects on the field (e.g. Time Wizard)
+    if (!isMainPhase(state.phase)) {
+      return 'Efekat ovog čudovišta se aktivira samo u Main Phase.';
+    }
+    if (card.zone !== 'MONSTER' || !card.faceUp || effect.kind !== 'ACTIVATION') {
+      return 'Ova karta se ne aktivira ručno na ovaj način.';
     }
   } else {
     return 'Ova karta se ne aktivira ručno na ovaj način.';
@@ -585,8 +602,10 @@ function handleActivateCard(
     return 'Uslovi za aktivaciju ove karte trenutno nisu ispunjeni.';
   }
 
-  // Place card face-up on field if from HAND or face-down
-  placeActivatedSpellTrapOnField(state, action.playerId, card, events);
+  // Place card face-up on field if Spell/Trap from HAND or face-down
+  if (def.cardType === 'SPELL' || def.cardType === 'TRAP') {
+    placeActivatedSpellTrapOnField(state, action.playerId, card, events);
+  }
 
   // Special flow for Polymerization: pick Fusion monster & materials
   if (card.cardId === 24094653) {
@@ -1039,8 +1058,12 @@ function getLegalChainResponses(
       : [];
 
   const candidates = [...setCards, ...handQuickPlays];
+  const jinzoOnField = isJinzoActive(state);
 
   for (const card of candidates) {
+    if (jinzoOnField && getCardDefinition(card.cardId).cardType === 'TRAP') {
+      continue;
+    }
     const script = getCardScript(card.cardId);
     if (!script) continue;
     for (const effect of script.effects) {
@@ -1369,6 +1392,55 @@ function processPendingTriggers(state: GameState, events: GameEvent[]): void {
   while (state.pendingTriggers.length > 0) {
     const trig = state.pendingTriggers.shift()!;
 
+    // Special trigger: Witch of the Black Forest search (DEF <= 1500)
+    if (trig.effectId === 'witch_search') {
+      const validIds = state.deckOrder[trig.playerId].filter((id) => {
+        const def = getCardDefinition(state.cards[id].cardId);
+        return def.cardType === 'MONSTER' && (def.def ?? 9999) <= 1500;
+      });
+      if (validIds.length === 0) continue;
+
+      state.pendingPrompt = {
+        id: nextId(state, 'prompt'),
+        playerId: trig.playerId,
+        kind: 'SELECT_CARDS',
+        title: 'Witch of the Black Forest — Izaberi čudovište (DEF ≤ 1500)',
+        description: 'Dodaj izabrano čudovište iz svog špila u ruku.',
+        min: 1,
+        max: 1,
+        validCardIds: validIds,
+        context: {
+          type: 'WITCH_SEARCH',
+          playerId: trig.playerId,
+        },
+      };
+      return;
+    }
+
+    // Special trigger: Graceful Charity discard 2 cards from hand
+    if (trig.effectId === 'graceful_discard') {
+      const handIds = getCardsInZone(state, trig.playerId, 'HAND').map(
+        (c) => c.instanceId,
+      );
+      if (handIds.length < 2) continue;
+
+      state.pendingPrompt = {
+        id: nextId(state, 'prompt'),
+        playerId: trig.playerId,
+        kind: 'SELECT_CARDS',
+        title: 'Graceful Charity — Odbaci 2 karte iz ruke',
+        description: 'Izaberi tačno 2 karte koje šalješ u Graveyard.',
+        min: 2,
+        max: 2,
+        validCardIds: handIds,
+        context: {
+          type: 'GRACEFUL_DISCARD',
+          playerId: trig.playerId,
+        },
+      };
+      return;
+    }
+
     // Special trigger: Sangan search from Deck
     if (trig.effectId === 'sangan_search') {
       const validIds = state.deckOrder[trig.playerId].filter((id) => {
@@ -1599,7 +1671,8 @@ function handleSubmitChoice(
       return undefined;
     }
 
-    case 'SANGAN_SEARCH': {
+    case 'SANGAN_SEARCH':
+    case 'WITCH_SEARCH': {
       const pickedId = (action.selectedCardIds ?? [])[0];
       const picked = state.cards[pickedId];
       if (!picked || picked.zone !== 'DECK') return 'Nevažeća karta iz špila.';
@@ -1618,6 +1691,14 @@ function handleSubmitChoice(
         cardInstanceId: pickedId,
         cardId: picked.cardId,
       });
+      processPendingTriggers(state, events);
+      return undefined;
+    }
+
+    case 'GRACEFUL_DISCARD': {
+      for (const dId of action.selectedCardIds ?? []) {
+        sendToGY(state, dId, events);
+      }
       processPendingTriggers(state, events);
       return undefined;
     }
@@ -1700,10 +1781,18 @@ export function getCardActions(
         card.faceUp &&
         card.position === 'ATK' &&
         !card.hasAttacked;
+      const script = getCardScript(card.cardId);
+      const ignition = script?.effects.find((e) => e.kind === 'ACTIVATION');
+      const canActMonster =
+        mainPhase &&
+        card.faceUp &&
+        !!ignition &&
+        ignition.canActivate({ state, playerId, sourceId: card.instanceId });
       return {
         ...none,
         canFlipSummon: canFlip,
         canChangePosition: canChangePos,
+        canActivate: canActMonster,
         canAttack: canAtk,
       };
     }
@@ -1738,6 +1827,7 @@ export function getCardActions(
         }
       } else if (
         def.cardType === 'TRAP' &&
+        !isJinzoActive(state) &&
         card.zone === 'SPELL_TRAP' &&
         !card.faceUp &&
         card.turnPlaced < state.turnNumber &&

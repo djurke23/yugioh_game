@@ -190,7 +190,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       : 'border-white/10 bg-slate-950/60'
                   }`}
                 >
-                  <YugiohCard cardId={46986414} size="sm" disabled />
+                  <img
+                    src="/portraits/yugi.jpg"
+                    alt="Yugi Muto"
+                    className="w-16 h-16 rounded-full object-cover border-2 border-violet-400 shadow-[0_0_16px_rgba(139,92,246,0.45)]"
+                  />
                   <div className="font-bold text-sm text-violet-200">
                     Yugi Muto
                   </div>
@@ -211,7 +215,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       : 'border-white/10 bg-slate-950/60'
                   }`}
                 >
-                  <YugiohCard cardId={89631139} size="sm" disabled />
+                  <img
+                    src="/portraits/kaiba.jpg"
+                    alt="Seto Kaiba"
+                    className="w-16 h-16 rounded-full object-cover border-2 border-sky-400 shadow-[0_0_16px_rgba(14,165,233,0.45)]"
+                  />
                   <div className="font-bold text-sm text-sky-200">Seto Kaiba</div>
                   <div className="text-[11px] text-slate-400">
                     Blue-Eyes · Axe of Despair

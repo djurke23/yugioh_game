@@ -5,5 +5,6 @@ export * from './stateChecks.js';
 export * from './projection.js';
 export * from './effects/registry.js';
 export * from './effects/dmEffects.js';
+export * from './effects/dmEffectsPhase2.js';
 export * from './engine.js';
 export * from './ai/basicAi.js';

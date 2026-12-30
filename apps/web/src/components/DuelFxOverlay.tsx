@@ -15,6 +15,11 @@ import { YugiohCard } from './YugiohCard';
  */
 export function DuelFxOverlay() {
   const activeFx = useDuelStore((s) => s.activeFx);
+  const gameState = useDuelStore((s) => s.gameState);
+  const portraitUrl =
+    activeFx?.targetPlayerId && gameState
+      ? gameState.players[activeFx.targetPlayerId]?.portraitUrl
+      : undefined;
 
   return (
     <AnimatePresence>
@@ -102,8 +107,15 @@ export function DuelFxOverlay() {
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 1.08, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-              className="relative flex items-center gap-4 px-6 py-4 rounded-3xl border-2 border-amber-300/80 bg-gradient-to-r from-slate-950/95 via-indigo-950/95 to-amber-950/95 shadow-[0_0_50px_rgba(251,191,36,0.45)] backdrop-blur-md"
+              className="relative flex items-center gap-3.5 px-5 py-4 rounded-3xl border-2 border-amber-300/80 bg-gradient-to-r from-slate-950/95 via-indigo-950/95 to-amber-950/95 shadow-[0_0_50px_rgba(251,191,36,0.45)] backdrop-blur-md"
             >
+              {portraitUrl && (
+                <img
+                  src={portraitUrl}
+                  alt="Duelist"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.5)] shrink-0"
+                />
+              )}
               {activeFx.cardId && (
                 <motion.div
                   initial={{ rotateY: 90, scale: 0.8 }}

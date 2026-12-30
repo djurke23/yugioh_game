@@ -6,6 +6,7 @@ export interface StarterDeckConfig {
   title: string;
   aceCardId: number;
   accentColor: string;
+  portraitUrl: string;
   mainDeck: number[];
   extraDeck: number[];
 }
@@ -16,6 +17,7 @@ export const YUGI_STARTER_CLASSIC: StarterDeckConfig = {
   title: 'King of Games — Classic Deck',
   aceCardId: 46986414, // Dark Magician
   accentColor: '#8b5cf6',
+  portraitUrl: '/portraits/yugi.jpg',
   mainDeck: [
     // Monsters (21)
     46986414, 46986414, // 2x Dark Magician
@@ -60,6 +62,7 @@ export const KAIBA_STARTER_CLASSIC: StarterDeckConfig = {
   title: 'Blue-Eyes Dominance — Classic Deck',
   aceCardId: 89631139, // Blue-Eyes White Dragon
   accentColor: '#0ea5e9',
+  portraitUrl: '/portraits/kaiba.jpg',
   mainDeck: [
     // Monsters (21)
     89631139, 89631139, 89631139, // 3x Blue-Eyes White Dragon
@@ -102,6 +105,7 @@ export const YUGI_STARTER_SPEED: StarterDeckConfig = {
   title: 'King of Games — Speed Duel Deck',
   aceCardId: 46986414,
   accentColor: '#8b5cf6',
+  portraitUrl: '/portraits/yugi.jpg',
   mainDeck: [
     46986414, // Dark Magician
     70781052, // Summoned Skull
@@ -132,6 +136,7 @@ export const KAIBA_STARTER_SPEED: StarterDeckConfig = {
   title: 'Blue-Eyes Dominance — Speed Duel Deck',
   aceCardId: 89631139,
   accentColor: '#0ea5e9',
+  portraitUrl: '/portraits/kaiba.jpg',
   mainDeck: [
     89631139, 89631139, 89631139, // 3x Blue-Eyes White Dragon
     30113682, // Judge Man

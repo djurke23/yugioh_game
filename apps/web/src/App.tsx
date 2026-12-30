@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { CardZoomOverlay } from './components/CardZoomOverlay';
 import { DuelBoard } from './components/DuelBoard';
 import { MainShell } from './components/MainShell';
 import { OnboardingFlow } from './components/OnboardingFlow';
@@ -20,21 +21,26 @@ export function App() {
     setForceOnboarding(true);
   };
 
-  if (gameState) {
-    return <DuelBoard />;
-  }
-
   return (
     <>
-      <AnimatePresence>
-        {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
-      </AnimatePresence>
-
-      {!showSplash && (!hasCompletedOnboarding || forceOnboarding) ? (
-        <OnboardingFlow onComplete={() => setForceOnboarding(false)} />
+      {gameState ? (
+        <DuelBoard />
       ) : (
-        <MainShell onReplayOnboarding={handleReplayOnboarding} />
+        <>
+          <AnimatePresence>
+            {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
+          </AnimatePresence>
+
+          {!showSplash && (!hasCompletedOnboarding || forceOnboarding) ? (
+            <OnboardingFlow onComplete={() => setForceOnboarding(false)} />
+          ) : (
+            <MainShell onReplayOnboarding={handleReplayOnboarding} />
+          )}
+        </>
       )}
+
+      {/* Global Press-and-Hold Zoom Preview for any face-up card */}
+      <CardZoomOverlay />
     </>
   );
 }

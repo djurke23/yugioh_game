@@ -69,6 +69,16 @@ export interface CardDefinition {
   linkMarkers?: string[];
   description: string;
   imageUrl?: string;
-  /** Visual styling accent for offline / fallback rendering */
+  imageUrlFull?: string;
   accentColor?: string;
+}
+
+export interface CustomDeck {
+  id: string;
+  name: string;
+  formatId: 'CLASSIC_DM' | 'SPEED_DUEL';
+  character: 'YUGI' | 'KAIBA';
+  mainDeck: number[];
+  extraDeck: number[];
+  updatedAt: number;
 }

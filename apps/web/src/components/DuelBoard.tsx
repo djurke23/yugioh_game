@@ -50,6 +50,8 @@ export function DuelBoard() {
   const mode = useDuelStore((s) => s.mode);
   const formatId = useDuelStore((s) => s.formatId);
   const humanSide = useDuelStore((s) => s.humanSide);
+  const aiDifficulty = useDuelStore((s) => s.aiDifficulty);
+  const customDeck = useDuelStore((s) => s.customDeck);
   const perspective = useDuelStore((s) => s.perspective);
   const selectedCardId = useDuelStore((s) => s.selectedCardId);
   const attackingCardId = useDuelStore((s) => s.attackingCardId);
@@ -239,7 +241,7 @@ export function DuelBoard() {
               type="button"
               onClick={() => {
                 playSfx('click');
-                startDuel({ formatId, mode, humanSide });
+                startDuel({ formatId, mode, humanSide, aiDifficulty, customDeck });
               }}
               className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title="Restartuj duel"
@@ -315,6 +317,7 @@ export function DuelBoard() {
               lp={opp.lp}
               maxLp={gameState.format.startingLP}
               accent={opp.accentColor}
+              portraitUrl={opp.portraitUrl}
               isTurn={gameState.activePlayerId === oppId}
               deltas={floatingDeltas.filter((d) => d.playerId === oppId)}
             />
@@ -915,6 +918,7 @@ export function DuelBoard() {
               lp={viewer.lp}
               maxLp={gameState.format.startingLP}
               accent={viewer.accentColor}
+              portraitUrl={viewer.portraitUrl}
               isTurn={gameState.activePlayerId === viewerId}
               deltas={floatingDeltas.filter((d) => d.playerId === viewerId)}
             />
@@ -1064,7 +1068,9 @@ export function DuelBoard() {
               <div className="mt-6 flex gap-3 justify-center">
                 <button
                   type="button"
-                  onClick={() => startDuel({ formatId, mode, humanSide })}
+                  onClick={() =>
+                    startDuel({ formatId, mode, humanSide, aiDifficulty, customDeck })
+                  }
                   className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
                 >
                   Revanš
@@ -1097,6 +1103,7 @@ function PlayerLpBar({
   lp,
   maxLp,
   accent,
+  portraitUrl,
   isTurn,
   deltas,
 }: {
@@ -1104,61 +1111,74 @@ function PlayerLpBar({
   lp: number;
   maxLp: number;
   accent: string;
+  portraitUrl?: string;
   isTurn: boolean;
   deltas: FloatingLpDelta[];
 }) {
   const pct = Math.max(0, Math.min(100, (lp / maxLp) * 100));
   return (
-    <div className="relative flex-1 min-w-[150px] max-w-sm">
-      {/* Floating LP Change Popups */}
-      <AnimatePresence>
-        {deltas.map((d) => (
-          <motion.div
-            key={d.id}
-            initial={{ opacity: 1, y: 0, scale: 0.9 }}
-            animate={{ opacity: 0, y: -28, scale: 1.15 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.25, ease: 'easeOut' }}
-            className={`pointer-events-none absolute -top-4 right-0 z-30 font-mono font-black text-base drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${
-              d.delta < 0 ? 'text-rose-400' : 'text-emerald-300'
-            }`}
-          >
-            {d.delta > 0 ? `+${d.delta}` : d.delta} LP
-          </motion.div>
-        ))}
-      </AnimatePresence>
-
-      <div className="flex items-center justify-between text-xs mb-1">
-        <span className="font-bold text-white flex items-center gap-1.5 truncate">
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: accent }}
-          />
-          <span className="truncate">{name}</span>
-          {isTurn && (
-            <span className="rounded bg-amber-400/20 border border-amber-400/40 px-1.5 text-[9px] text-amber-300 uppercase shrink-0">
-              Turn
-            </span>
-          )}
-        </span>
-        <span className="font-mono font-black text-sm text-amber-300 shrink-0 ml-2">
-          {lp} <span className="text-[10px] text-slate-400">LP</span>
-        </span>
-      </div>
-      <div className="h-2 rounded-full bg-slate-800 overflow-hidden border border-white/10">
-        <motion.div
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.45 }}
-          className="h-full rounded-full"
-          style={{
-            background:
-              pct > 40
-                ? 'linear-gradient(90deg, #10b981, #34d399)'
-                : pct > 20
-                  ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
-                  : 'linear-gradient(90deg, #e11d48, #fb7185)',
-          }}
+    <div className="relative flex-1 min-w-[155px] max-w-sm flex items-center gap-2">
+      {portraitUrl && (
+        <img
+          src={portraitUrl}
+          alt={name}
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 border-2 shadow-md"
+          style={{ borderColor: isTurn ? '#fbbf24' : accent }}
         />
+      )}
+      <div className="relative flex-1 min-w-0">
+        {/* Floating LP Change Popups */}
+        <AnimatePresence>
+          {deltas.map((d) => (
+            <motion.div
+              key={d.id}
+              initial={{ opacity: 1, y: 0, scale: 0.9 }}
+              animate={{ opacity: 0, y: -28, scale: 1.15 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.25, ease: 'easeOut' }}
+              className={`pointer-events-none absolute -top-4 right-0 z-30 font-mono font-black text-base drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${
+                d.delta < 0 ? 'text-rose-400' : 'text-emerald-300'
+              }`}
+            >
+              {d.delta > 0 ? `+${d.delta}` : d.delta} LP
+            </motion.div>
+          ))}
+        </AnimatePresence>
+
+        <div className="flex items-center justify-between text-xs mb-1">
+          <span className="font-bold text-white flex items-center gap-1.5 truncate">
+            {!portraitUrl && (
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: accent }}
+              />
+            )}
+            <span className="truncate">{name}</span>
+            {isTurn && (
+              <span className="rounded bg-amber-400/20 border border-amber-400/40 px-1.5 text-[9px] text-amber-300 uppercase shrink-0">
+                Turn
+              </span>
+            )}
+          </span>
+          <span className="font-mono font-black text-sm text-amber-300 shrink-0 ml-2">
+            {lp} <span className="text-[10px] text-slate-400">LP</span>
+          </span>
+        </div>
+        <div className="h-2 rounded-full bg-slate-800 overflow-hidden border border-white/10">
+          <motion.div
+            animate={{ width: `${pct}%` }}
+            transition={{ duration: 0.45 }}
+            className="h-full rounded-full"
+            style={{
+              background:
+                pct > 40
+                  ? 'linear-gradient(90deg, #10b981, #34d399)'
+                  : pct > 20
+                    ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
+                    : 'linear-gradient(90deg, #e11d48, #fb7185)',
+            }}
+          />
+        </div>
       </div>
     </div>
   );

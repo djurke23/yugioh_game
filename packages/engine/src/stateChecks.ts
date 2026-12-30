@@ -1,5 +1,5 @@
 import { getCardDefinition } from '@yugioh/shared';
-import { getFreeSlot, getOpponent } from './queries.js';
+import { getCardsInZone, getFreeSlot, getOpponent } from './queries.js';
 import type {
   BattlePosition,
   GameEvent,
@@ -8,9 +8,55 @@ import type {
   ZoneType,
 } from './types.js';
 
+const EXODIA_IDS = [33396948, 7902349, 44519536, 70903634, 8124921];
+
 export function nextId(state: GameState, prefix: string): string {
   state.nextSeq += 1;
   return `${prefix}_${state.nextSeq}`;
+}
+
+export function banishCard(
+  state: GameState,
+  instanceId: string,
+  events: GameEvent[],
+  destroyedReason?: 'BATTLE' | 'EFFECT' | 'STATE_BASED',
+): void {
+  const card = state.cards[instanceId];
+  if (!card || card.zone === 'BANISHED') return;
+  const ownerId = card.ownerId;
+  if (card.zone === 'DECK') {
+    state.deckOrder[ownerId] = state.deckOrder[ownerId].filter(
+      (id) => id !== instanceId,
+    );
+  } else if (card.zone === 'GY') {
+    state.gyOrder[ownerId] = state.gyOrder[ownerId].filter(
+      (id) => id !== instanceId,
+    );
+  }
+
+  card.zone = 'BANISHED';
+  card.controllerId = ownerId;
+  card.slotIndex = undefined;
+  card.position = undefined;
+  card.faceUp = true;
+  card.equippedToId = undefined;
+  card.linkedTargetId = undefined;
+  card.returnControlAtEndPhase = false;
+  card.hasAttacked = false;
+  card.hasChangedPosition = false;
+
+  if (destroyedReason) {
+    events.push({
+      type: 'CARD_DESTROYED',
+      cardInstanceId: instanceId,
+      cardId: card.cardId,
+      reason: destroyedReason,
+    });
+  }
+  events.push({
+    type: 'LOG',
+    message: `${getCardDefinition(card.cardId).name} je prognan (Banished)!`,
+  });
 }
 
 export function sendToGY(
@@ -24,15 +70,14 @@ export function sendToGY(
 
   const fromZone: ZoneType = card.zone;
   const ownerId = card.ownerId;
+  const prevController = card.controllerId;
 
-  // Remove from deckOrder if coming from deck
   if (fromZone === 'DECK') {
     state.deckOrder[ownerId] = state.deckOrder[ownerId].filter(
       (id) => id !== instanceId,
     );
   }
 
-  // If Extra Deck monster leaves field, it goes to GY (for Fusion)
   card.zone = 'GY';
   card.controllerId = ownerId;
   card.slotIndex = undefined;
@@ -63,7 +108,7 @@ export function sendToGY(
     fromZone,
   });
 
-  // Trigger Sangan if sent from the field (MONSTER zone) to GY
+  // Trigger Sangan (26202165): field -> GY search ATK <= 1500
   if (card.cardId === 26202165 && fromZone === 'MONSTER') {
     const validSearch = state.deckOrder[ownerId].filter((id) => {
       const def = getCardDefinition(state.cards[id].cardId);
@@ -82,6 +127,32 @@ export function sendToGY(
         },
       });
     }
+  }
+
+  // Trigger Witch of the Black Forest (78010363): field -> GY search DEF <= 1500
+  if (card.cardId === 78010363 && fromZone === 'MONSTER') {
+    const validSearch = state.deckOrder[ownerId].filter((id) => {
+      const def = getCardDefinition(state.cards[id].cardId);
+      return def.cardType === 'MONSTER' && (def.def ?? 9999) <= 1500;
+    });
+    if (validSearch.length > 0) {
+      state.pendingTriggers.push({
+        cardInstanceId: instanceId,
+        effectId: 'witch_search',
+        playerId: ownerId,
+        triggerEvent: {
+          type: 'CARD_SENT_TO_GY',
+          cardInstanceId: instanceId,
+          cardId: card.cardId,
+          fromZone,
+        },
+      });
+    }
+  }
+
+  // Trigger Black Pendant (65169794): sent from field to GY -> inflict 500 damage to opponent
+  if (card.cardId === 65169794 && fromZone === 'SPELL_TRAP') {
+    changeLP(state, getOpponent(prevController), -500, 'EFFECT', events);
   }
 }
 
@@ -102,7 +173,6 @@ export function returnToHand(
     );
   }
 
-  // Fusion / Extra Deck monsters return to Extra Deck instead of Hand
   if (def.frameType === 'fusion' || def.subtypes?.includes('Fusion')) {
     card.zone = 'EXTRA';
   } else {
@@ -254,10 +324,11 @@ export function takeControl(
 
 /**
  * Automatic State-Based Checks loop — executed after every operation:
- * 1. Destroy Equip Spells whose target left the Monster Zone or flipped face-down.
- * 2. Synchronize Call of the Haunted <-> summoned monster destruction link.
- * 3. Clean up WHILE_SOURCE_ON_FIELD modifiers whose source left the field.
- * 4. Immediate 0 LP victory check.
+ * 1. Equip Spells integrity
+ * 2. Call of the Haunted <-> monster link integrity
+ * 3. Orphaned WHILE_SOURCE_ON_FIELD modifiers cleanup
+ * 4. Immediate Exodia 5-piece hand victory check
+ * 5. Immediate 0 LP victory check
  */
 export function runStateBasedChecks(
   state: GameState,
@@ -288,14 +359,12 @@ export function runStateBasedChecks(
       if (card.cardId === 97077563 && card.linkedTargetId) {
         const target = state.cards[card.linkedTargetId];
         if (card.zone === 'SPELL_TRAP' && card.faceUp) {
-          // If the revived monster left the Monster Zone -> destroy Call of the Haunted
           if (!target || target.zone !== 'MONSTER') {
             card.linkedTargetId = undefined;
             sendToGY(state, card.instanceId, events, 'STATE_BASED');
             changed = true;
           }
         } else {
-          // Call of the Haunted left the field -> destroy the linked monster
           const targetId = card.linkedTargetId;
           card.linkedTargetId = undefined;
           if (target && target.zone === 'MONSTER') {
@@ -325,12 +394,36 @@ export function runStateBasedChecks(
       changed = true;
     }
 
-    // 4. Immediate 0 LP victory check
+    // 4. Exodia 5-piece instant victory check
+    if (!state.winnerId) {
+      for (const pid of ['P1', 'P2'] as PlayerId[]) {
+        const handIds = new Set(
+          getCardsInZone(state, pid, 'HAND').map((c) => c.cardId),
+        );
+        if (EXODIA_IDS.every((id) => handIds.has(id))) {
+          state.winnerId = pid;
+          state.winReason = `EXODIA, OBLITERATE! ${state.players[pid].name} ima svih 5 delova Exodije u ruci!`;
+          events.push({
+            type: 'GAME_OVER',
+            winnerId: pid,
+            reason: state.winReason,
+          });
+          break;
+        }
+      }
+    }
+
+    // 5. Immediate 0 LP victory check
     if (!state.winnerId) {
       const p1Dead = state.players.P1.lp <= 0;
       const p2Dead = state.players.P2.lp <= 0;
       if (p1Dead || p2Dead) {
-        const winner: PlayerId = p1Dead && !p2Dead ? 'P2' : !p1Dead && p2Dead ? 'P1' : getOpponent(state.activePlayerId);
+        const winner: PlayerId =
+          p1Dead && !p2Dead
+            ? 'P2'
+            : !p1Dead && p2Dead
+              ? 'P1'
+              : getOpponent(state.activePlayerId);
         const loser = getOpponent(winner);
         state.winnerId = winner;
         state.winReason = `${state.players[loser].name} je spao na 0 LP!`;
@@ -344,23 +437,14 @@ export function runStateBasedChecks(
   }
 }
 
-/**
- * End Phase cleanup:
- * - Clears all END_OF_TURN stat modifiers (e.g. Shrink, Reinforcements)
- * - Returns temporarily controlled monsters (e.g. Change of Heart) to their owner
- *   (or destroys them if the owner has no open Monster Zone)
- * - Runs state-based checks
- */
 export function runEndPhaseCleanup(
   state: GameState,
   events: GameEvent[],
 ): void {
-  // 1. Remove temporary modifiers
   state.continuousModifiers = state.continuousModifiers.filter(
     (m) => m.expiresAt !== 'END_OF_TURN',
   );
 
-  // 2. Return temporarily controlled monsters
   for (const card of Object.values(state.cards)) {
     if (card.zone === 'MONSTER' && card.returnControlAtEndPhase) {
       card.returnControlAtEndPhase = false;
@@ -376,14 +460,12 @@ export function runEndPhaseCleanup(
             newControllerId: card.ownerId,
           });
         } else {
-          // Authentic rule: if owner has no free Monster Zone, monster is destroyed
           sendToGY(state, card.instanceId, events, 'STATE_BASED');
         }
       }
     }
   }
 
-  // 3. Reset per-turn flags
   for (const card of Object.values(state.cards)) {
     card.hasAttacked = false;
     card.hasChangedPosition = false;
