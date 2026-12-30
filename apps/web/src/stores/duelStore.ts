@@ -25,7 +25,7 @@ import {
 } from './progressionStore';
 import { useSettingsStore } from './settingsStore';
 
-export type DuelMode = 'VS_AI' | 'HOTSEAT';
+export type DuelMode = 'VS_AI' | 'HOTSEAT' | 'ONLINE_PVP';
 export type PlayerCharacter = 'YUGI' | 'KAIBA';
 
 export type FxKind =
@@ -99,6 +99,7 @@ interface DuelStore {
   customDeck: CustomDeck | null;
   campaignContext: CampaignDuelContext | null;
   victoryRewards: StageClaimResult | null;
+  onlineTurnTimeLeft: number | null;
   perspective: PlayerId;
   selectedCardId: string | null;
   inspectedCardId: number | null;
@@ -113,6 +114,12 @@ interface DuelStore {
   aiThinking: boolean;
 
   startDuel: (opts: StartDuelOptions) => void;
+  syncOnlineState: (
+    state: GameState,
+    events: GameEvent[],
+    yourPlayerId: PlayerId,
+    turnTimeLeft: number,
+  ) => void;
   rematch: () => void;
   exitToMenu: () => void;
   performAction: (action: GameAction) => void;
@@ -492,6 +499,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     customDeck: null,
     campaignContext: null,
     victoryRewards: null,
+    onlineTurnTimeLeft: null,
     perspective: 'P1',
     selectedCardId: null,
     inspectedCardId: null,
@@ -605,6 +613,25 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       get().triggerAiStepIfNeeded();
     },
 
+    syncOnlineState: (state, events, yourPlayerId, turnTimeLeft) => {
+      const isFresh = get().gameState?.matchId !== state.matchId;
+      set({
+        gameState: state,
+        mode: 'ONLINE_PVP',
+        formatId: state.format.id,
+        perspective: yourPlayerId,
+        onlineTurnTimeLeft: turnTimeLeft,
+        selectedCardId: null,
+        attackingCardId: null,
+        lastError: null,
+        aiThinking: false,
+        campaignContext: null,
+        victoryRewards: null,
+        ...(isFresh ? { logs: [], fxQueue: [], activeFx: null, floatingDeltas: [] } : {}),
+      });
+      processEvents(events, state);
+    },
+
     rematch: () => {
       const opts = get().lastLaunchOpts;
       if (opts) get().startDuel(opts);
@@ -617,6 +644,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         gameState: null,
         campaignContext: null,
         victoryRewards: null,
+        onlineTurnTimeLeft: null,
         selectedCardId: null,
         attackingCardId: null,
         zoneViewer: null,
@@ -630,6 +658,15 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     performAction: (action) => {
       const { gameState, mode } = get();
       if (!gameState) return;
+
+      if (mode === 'ONLINE_PVP') {
+        // Authoritative server handles validation & broadcasts projected state
+        void import('./multiplayerStore').then(({ useMultiplayerStore }) => {
+          useMultiplayerStore.getState().sendDuelAction(action);
+        });
+        set({ selectedCardId: null, attackingCardId: null, lastError: null });
+        return;
+      }
 
       const result = dispatchAction(gameState, action);
       if (result.error) {

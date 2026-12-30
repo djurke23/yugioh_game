@@ -1,0 +1,558 @@
+import { useMemo, useState } from 'react';
+import {
+  CHARACTER_LIST,
+  FORMAT_CONFIGS,
+  getCharacter,
+  validateDeck,
+  type CharacterId,
+  type FormatId,
+  type SkillId,
+} from '@yugioh/shared';
+import {
+  CheckCircle2,
+  Copy,
+  LogOut,
+  Play,
+  Radio,
+  Send,
+  Server,
+  Users,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { useDeckStore } from '../stores/deckStore';
+import { useMultiplayerStore } from '../stores/multiplayerStore';
+import {
+  getCharacterLevel,
+  useProgressionStore,
+} from '../stores/progressionStore';
+import { playSfx } from '../utils/soundFx';
+
+export function PvpLobbyView() {
+  const serverUrl = useMultiplayerStore((s) => s.serverUrl);
+  const connected = useMultiplayerStore((s) => s.connected);
+  const connecting = useMultiplayerStore((s) => s.connecting);
+  const socketId = useMultiplayerStore((s) => s.socketId);
+  const room = useMultiplayerStore((s) => s.room);
+  const chat = useMultiplayerStore((s) => s.chat);
+  const error = useMultiplayerStore((s) => s.error);
+
+  const setServerUrl = useMultiplayerStore((s) => s.setServerUrl);
+  const connect = useMultiplayerStore((s) => s.connect);
+  const createRoom = useMultiplayerStore((s) => s.createRoom);
+  const joinRoom = useMultiplayerStore((s) => s.joinRoom);
+  const updateLoadout = useMultiplayerStore((s) => s.updateLoadout);
+  const setReady = useMultiplayerStore((s) => s.setReady);
+  const startMatch = useMultiplayerStore((s) => s.startMatch);
+  const sendChat = useMultiplayerStore((s) => s.sendChat);
+  const leaveRoom = useMultiplayerStore((s) => s.leaveRoom);
+
+  const customDecks = useDeckStore((s) => s.decks);
+  const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
+  const characterXp = useProgressionStore((s) => s.characterXp);
+
+  const [playerName, setPlayerName] = useState('Duelista');
+  const [formatId, setFormatId] = useState<FormatId>('SPEED_DUEL');
+  const [joinCode, setJoinCode] = useState('');
+  const [charId, setCharId] = useState<CharacterId>('yugi');
+  const [skillId, setSkillId] = useState<SkillId>('destiny_draw');
+  const [deckChoiceId, setDeckChoiceId] = useState<string>('');
+  const [chatInput, setChatInput] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const effectiveFormat = room ? room.formatId : formatId;
+  const selectedChar = getCharacter(charId);
+  const charLevel = getCharacterLevel(characterXp[charId] ?? 0).level;
+
+  const validCustomDecks = useMemo(
+    () =>
+      customDecks.filter(
+        (d) =>
+          d.formatId === effectiveFormat &&
+          validateDeck(d.mainDeck, d.extraDeck, d.formatId).valid,
+      ),
+    [customDecks, effectiveFormat],
+  );
+
+  const buildLoadout = (
+    nextCharId = charId,
+    nextSkillId = skillId,
+    nextDeckId = deckChoiceId,
+  ) => {
+    const ch = getCharacter(nextCharId);
+    const custom = validCustomDecks.find((d) => d.id === nextDeckId);
+    return {
+      characterId: nextCharId,
+      skillId: nextSkillId,
+      deckName: custom ? custom.name : `${ch.name} Starter`,
+      mainDeck: custom ? custom.mainDeck : ch.decks[effectiveFormat].mainDeck,
+      extraDeck: custom ? custom.extraDeck : ch.decks[effectiveFormat].extraDeck,
+    };
+  };
+
+  const handleCopyCode = () => {
+    if (!room) return;
+    void navigator.clipboard?.writeText(room.code);
+    playSfx('click');
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const me = room?.players.find((p) => p.socketId === socketId);
+  const isHost = !!room && room.hostSocketId === socketId;
+  const canStart =
+    isHost && room.players.length === 2 && room.players.every((p) => p.ready);
+
+  return (
+    <div className="space-y-4 pb-6">
+      {/* Header + Server Connection Status */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-black text-white flex items-center gap-2">
+            <Radio className="w-5 h-5 text-emerald-400" />
+            Online Multiplayer (PvP sa drugarima)
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Authoritative Socket.io server — privatne sobe putem koda, tajmer poteza i anti-cheat sinhronizacija!
+          </p>
+        </div>
+
+        <div
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+            connected
+              ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+              : 'border-white/15 bg-slate-900 text-slate-400'
+          }`}
+        >
+          {connected ? (
+            <>
+              <Wifi className="w-3.5 h-3.5" /> Povezan
+            </>
+          ) : (
+            <>
+              <WifiOff className="w-3.5 h-3.5" />{' '}
+              {connecting ? 'Povezivanje...' : 'Nije povezan'}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Server Address Config Bar */}
+      <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0">
+          <Server className="w-4 h-4 text-amber-400" />
+          <span>PvP Server:</span>
+        </div>
+        <input
+          type="text"
+          value={serverUrl}
+          onChange={(e) => setServerUrl(e.target.value)}
+          className="flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400"
+        />
+        <button
+          type="button"
+          onClick={() => {
+            playSfx('click');
+            connect();
+          }}
+          className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-1.5 text-xs font-bold text-emerald-200 cursor-pointer"
+        >
+          Poveži se
+        </button>
+      </div>
+
+      {error && (
+        <div className="rounded-2xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs font-bold text-rose-200">
+          {error}
+        </div>
+      )}
+
+      {/* NOT IN A ROOM YET: Create or Join */}
+      {!room ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Player Identity & Loadout */}
+          <div className="rounded-2xl border border-white/10 bg-slate-900/85 p-4 space-y-3">
+            <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
+              Tvoj profil i špil
+            </div>
+
+            <div>
+              <label className="text-[11px] text-slate-400 block mb-1">
+                Nadimak u duelu
+              </label>
+              <input
+                type="text"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                maxLength={24}
+                className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {CHARACTER_LIST.filter((c) => unlockedCharacters.includes(c.id)).map(
+                (ch) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setCharId(ch.id);
+                      setSkillId(ch.skills[0].id);
+                    }}
+                    className={`rounded-xl border p-2 flex flex-col items-center gap-1 cursor-pointer ${
+                      charId === ch.id
+                        ? 'border-amber-400 bg-amber-400/15'
+                        : 'border-white/10 bg-slate-950/60'
+                    }`}
+                  >
+                    <img
+                      src={ch.portraitUrl}
+                      alt={ch.name}
+                      className="w-10 h-10 rounded-full object-cover border"
+                      style={{ borderColor: ch.accentColor }}
+                    />
+                    <span className="text-[11px] font-bold text-white truncate w-full text-center">
+                      {ch.name.split(' ')[0]}
+                    </span>
+                  </button>
+                ),
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select
+                value={skillId}
+                onChange={(e) => setSkillId(e.target.value as SkillId)}
+                className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs font-bold text-amber-200"
+              >
+                {selectedChar.skills.map((sk) => (
+                  <option
+                    key={sk.id}
+                    value={sk.id}
+                    disabled={charLevel < sk.unlockLevel}
+                  >
+                    ★ {sk.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={deckChoiceId}
+                onChange={(e) => setDeckChoiceId(e.target.value)}
+                className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs font-bold text-slate-200"
+              >
+                <option value="">Kanonski špil ({selectedChar.name})</option>
+                {validCustomDecks.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    ★ {d.name} ({d.mainDeck.length}+{d.extraDeck.length})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Create Room / Join via Code */}
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-amber-400/30 bg-slate-900/85 p-4 space-y-3">
+              <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
+                Kreiraj privatnu sobu
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {(['SPEED_DUEL', 'CLASSIC_DM'] as FormatId[]).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setFormatId(fmt);
+                      setDeckChoiceId('');
+                    }}
+                    className={`rounded-xl border p-2.5 text-xs font-bold cursor-pointer ${
+                      formatId === fmt
+                        ? 'border-amber-400 bg-amber-400/15 text-amber-200'
+                        : 'border-white/10 bg-slate-950 text-slate-400'
+                    }`}
+                  >
+                    {FORMAT_CONFIGS[fmt].name}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  const loadout = buildLoadout();
+                  createRoom({
+                    playerName: playerName.trim() || 'Duelista',
+                    formatId,
+                    ...loadout,
+                    turnTimerSeconds: 90,
+                  });
+                }}
+                className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-110 py-3 text-sm font-black text-slate-950 cursor-pointer shadow"
+              >
+                Kreiraj sobu i dobij kod
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-sky-400/30 bg-slate-900/85 p-4 space-y-3">
+              <div className="text-xs uppercase tracking-widest text-sky-300 font-bold">
+                Pridruži se sobi putem koda
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  placeholder="Unesi kod (npr. DM7K4P)"
+                  maxLength={8}
+                  className="flex-1 rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-sm font-mono font-black tracking-widest text-white uppercase focus:outline-none focus:border-sky-400"
+                />
+                <button
+                  type="button"
+                  disabled={joinCode.trim().length < 4}
+                  onClick={() => {
+                    playSfx('click');
+                    const loadout = buildLoadout();
+                    joinRoom({
+                      code: joinCode.trim().toUpperCase(),
+                      playerName: playerName.trim() || 'Duelista',
+                      ...loadout,
+                    });
+                  }}
+                  className="rounded-xl bg-sky-400 hover:bg-sky-300 disabled:opacity-40 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
+                >
+                  Uđi
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ACTIVE LOBBY VIEW */
+        <div className="rounded-3xl border border-amber-400/35 bg-slate-900/90 p-5 space-y-5 shadow-2xl">
+          {/* Room Code Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div>
+              <div className="text-[11px] uppercase tracking-widest text-amber-300 font-bold">
+                Kod privatne sobe ({FORMAT_CONFIGS[room.formatId].name})
+              </div>
+              <div className="flex items-center gap-2.5 mt-1">
+                <span className="text-3xl font-mono font-black tracking-[0.2em] text-white">
+                  {room.code}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 flex items-center gap-1 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  {copied ? 'Kopirano!' : 'Kopiraj'}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                leaveRoom();
+              }}
+              className="rounded-xl border border-rose-500/35 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Napusti sobu
+            </button>
+          </div>
+
+          {/* Players Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {([0, 1] as const).map((slotIdx) => {
+              const p = room.players[slotIdx];
+              if (!p) {
+                return (
+                  <div
+                    key={slotIdx}
+                    className="rounded-2xl border border-dashed border-white/15 bg-slate-950/50 p-6 flex flex-col items-center justify-center text-center gap-2"
+                  >
+                    <Users className="w-7 h-7 text-slate-500" />
+                    <div className="text-sm font-bold text-slate-300">
+                      Čeka se protivnik...
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      Pošalji drugaru kod{' '}
+                      <strong className="text-amber-300 font-mono">
+                        {room.code}
+                      </strong>
+                    </div>
+                  </div>
+                );
+              }
+              const ch = getCharacter(p.characterId);
+              const sk = ch.skills.find((s) => s.id === p.skillId);
+              return (
+                <div
+                  key={p.socketId}
+                  className={`rounded-2xl border p-4 flex items-center gap-3.5 ${
+                    p.ready
+                      ? 'border-emerald-400/50 bg-emerald-950/20'
+                      : 'border-white/10 bg-slate-950/70'
+                  }`}
+                >
+                  <img
+                    src={ch.portraitUrl}
+                    alt={ch.name}
+                    className="w-14 h-14 rounded-2xl object-cover border-2 shrink-0"
+                    style={{ borderColor: ch.accentColor }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-black text-sm text-white truncate">
+                        {p.name} ({p.playerId})
+                      </span>
+                      {p.ready ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                          <CheckCircle2 className="w-3 h-3" /> Spreman
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-amber-300 font-bold">
+                          Bira špil...
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-300 mt-0.5">
+                      {ch.name} · ★ {sk?.name}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      Špil: {p.deckName} ({p.mainDeckCount}+{p.extraDeckCount})
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Quick Loadout Switcher inside Lobby */}
+          {me && (
+            <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-3 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold text-slate-400">
+                Promeni špil u lobiju:
+              </span>
+              <select
+                value={charId}
+                onChange={(e) => {
+                  const nextChar = e.target.value as CharacterId;
+                  const nextSkill = getCharacter(nextChar).skills[0].id;
+                  setCharId(nextChar);
+                  setSkillId(nextSkill);
+                  updateLoadout(buildLoadout(nextChar, nextSkill, deckChoiceId));
+                }}
+                className="rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white"
+              >
+                {CHARACTER_LIST.filter((c) =>
+                  unlockedCharacters.includes(c.id),
+                ).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={deckChoiceId}
+                onChange={(e) => {
+                  setDeckChoiceId(e.target.value);
+                  updateLoadout(buildLoadout(charId, skillId, e.target.value));
+                }}
+                className="rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-amber-200"
+              >
+                <option value="">Kanonski špil</option>
+                {validCustomDecks.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    ★ {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Lobby Chat */}
+          <div className="rounded-2xl border border-white/10 bg-slate-950/70 p-3 space-y-2">
+            <div className="max-h-28 overflow-y-auto space-y-1 text-xs">
+              {chat.length === 0 ? (
+                <div className="text-slate-500 text-[11px]">
+                  Lobi čet — pozdravi protivnika pre duela!
+                </div>
+              ) : (
+                chat.map((m) => (
+                  <div key={m.id} className="text-slate-200">
+                    <strong className="text-amber-300">{m.sender}:</strong>{' '}
+                    {m.message}
+                  </div>
+                ))
+              )}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!chatInput.trim()) return;
+                sendChat(chatInput);
+                setChatInput('');
+              }}
+              className="flex gap-2"
+            >
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Napiši poruku..."
+                className="flex-1 rounded-xl border border-white/10 bg-slate-900 px-3 py-1.5 text-xs text-white"
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-amber-300 cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </div>
+
+          {/* Ready & Start Controls */}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {me && (
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setReady(!me.ready);
+                }}
+                className={`rounded-xl px-5 py-2.5 text-sm font-black cursor-pointer ${
+                  me.ready
+                    ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                    : 'bg-emerald-400 text-slate-950'
+                }`}
+              >
+                {me.ready ? 'Spreman ✓ (Otkaži)' : 'Označi kao Spreman'}
+              </button>
+            )}
+
+            {isHost && (
+              <button
+                type="button"
+                disabled={!canStart}
+                onClick={() => {
+                  playSfx('ace_summon');
+                  startMatch();
+                }}
+                className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 disabled:opacity-35 px-6 py-2.5 text-sm font-black text-slate-950 flex items-center gap-1.5 cursor-pointer shadow"
+              >
+                <Play className="w-4 h-4 fill-slate-950" />
+                Započni Online Duel!
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

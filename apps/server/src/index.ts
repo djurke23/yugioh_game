@@ -1,0 +1,187 @@
+import { createServer } from 'node:http';
+import { Server } from 'socket.io';
+import type { GameAction } from '@yugioh/engine';
+import {
+  CreateRoomSchema,
+  JoinRoomSchema,
+  UpdateLoadoutSchema,
+} from '@yugioh/shared';
+import { RoomManager } from './roomManager.js';
+
+const PORT = Number(process.env.PORT ?? 3001);
+const HOST = process.env.HOST ?? '0.0.0.0';
+
+const httpServer = createServer((req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        ok: true,
+        service: 'yugioh-duel-arena-pvp',
+        timestamp: Date.now(),
+      }),
+    );
+    return;
+  }
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('Yu-Gi-Oh! Duel Arena Authoritative PvP Server is running.');
+});
+
+const io = new Server(httpServer, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
+});
+
+const manager = new RoomManager();
+
+function emitBroadcasts(
+  broadcasts?: ReturnType<RoomManager['applyDuelAction']>['broadcasts'],
+) {
+  if (!broadcasts) return;
+  for (const b of broadcasts) {
+    io.to(b.socketId).emit('duel:state', {
+      state: b.state,
+      events: b.events,
+      yourPlayerId: b.playerId,
+      turnTimeLeft: b.turnTimeLeft,
+    });
+  }
+}
+
+io.on('connection', (socket) => {
+  socket.on('room:create', (rawPayload) => {
+    const parsed = CreateRoomSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      socket.emit('room:error', {
+        message: 'Neispravni podaci za kreiranje sobe.',
+      });
+      return;
+    }
+    const { room, error } = manager.createRoom(socket.id, parsed.data);
+    if (error || !room) {
+      socket.emit('room:error', { message: error ?? 'Greška pri kreiranju sobe.' });
+      return;
+    }
+    void socket.join(room.code);
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+  });
+
+  socket.on('room:join', (rawPayload) => {
+    const parsed = JoinRoomSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      socket.emit('room:error', { message: 'Neispravan kod sobe ili podaci.' });
+      return;
+    }
+    const { room, error } = manager.joinRoom(socket.id, parsed.data);
+    if (error || !room) {
+      socket.emit('room:error', { message: error ?? 'Ulazak u sobu nije uspeo.' });
+      return;
+    }
+    void socket.join(room.code);
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+  });
+
+  socket.on('room:update_loadout', (rawPayload) => {
+    const parsed = UpdateLoadoutSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      socket.emit('room:error', { message: 'Neispravan špil ili lik.' });
+      return;
+    }
+    const { room, error } = manager.updateLoadout(socket.id, parsed.data);
+    if (error || !room) {
+      socket.emit('room:error', { message: error ?? 'Ažuriranje nije uspelo.' });
+      return;
+    }
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+  });
+
+  socket.on('room:set_ready', ({ ready }: { ready: boolean }) => {
+    const { room, error } = manager.setReady(socket.id, Boolean(ready));
+    if (error || !room) {
+      socket.emit('room:error', { message: error ?? 'Greška.' });
+      return;
+    }
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+  });
+
+  socket.on('room:start', () => {
+    const { room, broadcasts, error } = manager.startMatch(socket.id);
+    if (error || !room) {
+      socket.emit('room:error', { message: error ?? 'Duel ne može da počne.' });
+      return;
+    }
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+    emitBroadcasts(broadcasts);
+  });
+
+  socket.on('duel:action', ({ action }: { action: GameAction }) => {
+    const { room, broadcasts, error } = manager.applyDuelAction(socket.id, action);
+    if (error) {
+      socket.emit('room:error', { message: error });
+      return;
+    }
+    emitBroadcasts(broadcasts);
+    if (room && room.status === 'FINISHED') {
+      io.to(room.code).emit('room:state', manager.toDTO(room));
+    }
+  });
+
+  socket.on('duel:surrender', () => {
+    const { room, broadcasts } = manager.surrender(socket.id);
+    emitBroadcasts(broadcasts);
+    if (room) {
+      io.to(room.code).emit('room:state', manager.toDTO(room));
+    }
+  });
+
+  socket.on('room:chat', ({ message }: { message: string }) => {
+    const room = manager.getRoomBySocket(socket.id);
+    if (!room) return;
+    const player = room.players.find((p) => p.socketId === socket.id);
+    const trimmed = String(message ?? '').trim().slice(0, 200);
+    if (!player || !trimmed) return;
+    io.to(room.code).emit('room:chat', {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      sender: player.name,
+      message: trimmed,
+      timestamp: Date.now(),
+    });
+  });
+
+  const handleLeave = () => {
+    const prevRoom = manager.getRoomBySocket(socket.id);
+    const { room, broadcasts } = manager.leaveRoom(socket.id);
+    if (prevRoom) void socket.leave(prevRoom.code);
+    emitBroadcasts(broadcasts);
+    if (room) {
+      io.to(room.code).emit('room:state', manager.toDTO(room));
+    }
+  };
+
+  socket.on('room:leave', handleLeave);
+  socket.on('disconnect', handleLeave);
+});
+
+// 1-second authoritative turn & prompt timer loop
+setInterval(() => {
+  const updates = manager.tickTimers();
+  for (const upd of updates) {
+    if (upd.broadcasts) {
+      emitBroadcasts(upd.broadcasts);
+      if (upd.room.status === 'FINISHED') {
+        io.to(upd.room.code).emit('room:state', manager.toDTO(upd.room));
+      }
+    } else if (upd.timerUpdate) {
+      io.to(upd.room.code).emit('duel:timer', upd.timerUpdate);
+    }
+  }
+}, 1000);
+
+httpServer.listen(PORT, HOST, () => {
+  console.log(
+    `[Yu-Gi-Oh! PvP Server] Listening on http://${HOST}:${PORT} (health: /health)`,
+  );
+});

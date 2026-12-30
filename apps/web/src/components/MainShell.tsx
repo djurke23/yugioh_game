@@ -21,6 +21,7 @@ import {
   Lock,
   Menu,
   Play,
+  Radio,
   Settings,
   ShoppingBag,
   Swords,
@@ -39,12 +40,13 @@ import { playSfx } from '../utils/soundFx';
 import { CampaignView } from './CampaignView';
 import { DeckBuilderView } from './DeckBuilderView';
 import { EncyclopediaView } from './EncyclopediaView';
+import { PvpLobbyView } from './PvpLobbyView';
 import { SettingsView } from './SettingsView';
 import { ShopView } from './ShopView';
 import { TutorialView } from './TutorialView';
 import { YugiohCard } from './YugiohCard';
 
-type NavTab = 'ARENA' | 'CAMPAIGN' | 'SHOP' | 'DECK_BUILDER' | 'MORE';
+type NavTab = 'ARENA' | 'PVP' | 'CAMPAIGN' | 'SHOP' | 'DECK_BUILDER' | 'MORE';
 type MoreSubTab = 'ENCYCLOPEDIA' | 'TUTORIAL' | 'SETTINGS';
 
 interface MainShellProps {
@@ -97,6 +99,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { id: 'ARENA', label: 'Arena', icon: Swords },
+    { id: 'PVP', label: 'PvP', icon: Radio },
     { id: 'CAMPAIGN', label: 'Kampanja', icon: Trophy },
     { id: 'SHOP', label: 'Shop', icon: ShoppingBag },
     { id: 'DECK_BUILDER', label: 'Špilovi', icon: Layers },
@@ -125,7 +128,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 YU-GI-OH! <span className="text-amber-400">DUEL ARENA</span>
               </div>
               <div className="text-[9px] sm:text-[10px] uppercase tracking-widest text-slate-400 mt-0.5">
-                Duel Monsters · Phase 3
+                Duel Monsters · Online PvP Ready
               </div>
             </div>
           </div>
@@ -389,6 +392,23 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                       Kontroliši oba igrača na istom ekranu.
                     </div>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setTab('PVP');
+                    }}
+                    className="w-full rounded-xl border border-emerald-400/40 bg-emerald-500/12 hover:bg-emerald-500/20 p-3 text-left transition cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 font-bold text-sm text-emerald-200">
+                      <Radio className="w-4 h-4 text-emerald-400" />
+                      Online PvP (Soba putem koda)
+                    </div>
+                    <div className="text-[11px] text-slate-300 mt-0.5">
+                      Kreiraj sobu ili uđi sa kodom i igraj uživo protiv drugara!
+                    </div>
+                  </button>
                 </div>
 
                 {/* Skill + Deck + Start */}
@@ -468,6 +488,17 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                   </button>
                 </div>
               </div>
+            </motion.div>
+          )}
+
+          {tab === 'PVP' && (
+            <motion.div
+              key="pvp"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              <PvpLobbyView />
             </motion.div>
           )}
 
@@ -555,9 +586,9 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
         </AnimatePresence>
       </main>
 
-      {/* Mobile Bottom Tab Bar (5 Tabs) */}
+      {/* Mobile Bottom Tab Bar (6 Tabs) */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-amber-500/25 bg-slate-950/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5 px-1.5 py-1.5">
+        <div className="grid grid-cols-6 px-1 py-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;

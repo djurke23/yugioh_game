@@ -9,6 +9,7 @@ import { YugiohCard } from './YugiohCard';
 export function PromptModal() {
   const gameState = useDuelStore((s) => s.gameState);
   const mode = useDuelStore((s) => s.mode);
+  const perspective = useDuelStore((s) => s.perspective);
   const performAction = useDuelStore((s) => s.performAction);
   const inspectCard = useDuelStore((s) => s.inspectCard);
 
@@ -23,6 +24,8 @@ export function PromptModal() {
 
   // In VS_AI mode, don't show modal for P2 (AI answers automatically)
   if (mode === 'VS_AI' && prompt.playerId === 'P2') return null;
+  // In ONLINE_PVP mode, only show modal to the player who owns this prompt
+  if (mode === 'ONLINE_PVP' && prompt.playerId !== perspective) return null;
 
   const targetPlayer = gameState.players[prompt.playerId];
   const min = prompt.min ?? 1;

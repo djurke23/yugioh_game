@@ -14,9 +14,11 @@ import {
 import { getCampaignStage, getCardDefinition, getCharacter } from '@yugioh/shared';
 import {
   ArrowRight,
+  Clock,
   Coins,
   Crown,
   Eye,
+  Flag,
   Gem,
   Hand,
   Home,
@@ -33,6 +35,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useDuelStore, type FloatingLpDelta } from '../stores/duelStore';
+import { useMultiplayerStore } from '../stores/multiplayerStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
 import { CardInspector } from './CardInspector';
@@ -74,8 +77,11 @@ export function DuelBoard() {
   const openZoneViewer = useDuelStore((s) => s.openZoneViewer);
   const campaignContext = useDuelStore((s) => s.campaignContext);
   const victoryRewards = useDuelStore((s) => s.victoryRewards);
+  const onlineTurnTimeLeft = useDuelStore((s) => s.onlineTurnTimeLeft);
   const rematch = useDuelStore((s) => s.rematch);
   const exitToMenu = useDuelStore((s) => s.exitToMenu);
+  const leaveOnlineRoom = useMultiplayerStore((s) => s.leaveRoom);
+  const surrenderOnline = useMultiplayerStore((s) => s.surrender);
 
   const [postDialogueDone, setPostDialogueDone] = useState(false);
 
@@ -240,6 +246,7 @@ export function DuelBoard() {
               type="button"
               onClick={() => {
                 playSfx('click');
+                if (mode === 'ONLINE_PVP') leaveOnlineRoom();
                 exitToMenu();
               }}
               className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
@@ -247,18 +254,32 @@ export function DuelBoard() {
             >
               <Home className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                playSfx('click');
-                setPostDialogueDone(false);
-                rematch();
-              }}
-              className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
-              title="Restartuj duel"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
+            {mode !== 'ONLINE_PVP' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setPostDialogueDone(false);
+                  rematch();
+                }}
+                className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
+                title="Restartuj duel"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  surrenderOnline();
+                }}
+                className="rounded-lg border border-rose-500/35 bg-rose-500/15 hover:bg-rose-500/25 p-1.5 text-rose-300 cursor-pointer"
+                title="Predaj se (Surrender)"
+              >
+                <Flag className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setSfxEnabled(!sfxEnabled)}
@@ -306,8 +327,20 @@ export function DuelBoard() {
             })}
           </div>
 
-          {/* Active Player Status */}
-          <div className="text-[11px] font-semibold">
+          {/* Active Player Status & Online Timer */}
+          <div className="flex items-center gap-2 text-[11px] font-semibold">
+            {mode === 'ONLINE_PVP' && onlineTurnTimeLeft !== null && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono font-black ${
+                  onlineTurnTimeLeft <= 15
+                    ? 'bg-rose-500/25 border border-rose-400 text-rose-300 animate-pulse'
+                    : 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300'
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                {onlineTurnTimeLeft}s
+              </span>
+            )}
             {aiThinking ? (
               <span className="text-sky-300 animate-pulse">AI razmišlja...</span>
             ) : (
@@ -1158,19 +1191,24 @@ export function DuelBoard() {
                 )}
 
                 <div className="mt-6 flex gap-3 justify-center">
+                  {mode !== 'ONLINE_PVP' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPostDialogueDone(false);
+                        rematch();
+                      }}
+                      className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
+                    >
+                      Revanš
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
-                      setPostDialogueDone(false);
-                      rematch();
+                      if (mode === 'ONLINE_PVP') leaveOnlineRoom();
+                      exitToMenu();
                     }}
-                    className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
-                  >
-                    Revanš
-                  </button>
-                  <button
-                    type="button"
-                    onClick={exitToMenu}
                     className="rounded-xl border border-white/15 bg-slate-800 hover:bg-slate-700 px-5 py-2.5 text-sm font-bold text-white cursor-pointer"
                   >
                     Glavni meni
