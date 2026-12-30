@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#7e22ce"/>
+      <stop offset="52%" stop-color="#3b0764"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+    <linearGradient id="hair" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="60%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#a16207"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="108" fill="none" stroke="#a855f7" stroke-opacity="0.5" stroke-width="3" stroke-dasharray="12 5"/>
+  <!-- Dark Egyptian Cloak -->
+  <path d="M36 256 C48 190 84 176 128 176 C172 176 208 190 220 256 Z" fill="#1e1b4b" stroke="#f59e0b" stroke-width="3"/>
+  <path d="M100 184 L128 242 L156 184" fill="none" stroke="#fbbf24" stroke-width="4"/>
+  <!-- Neck & Face -->
+  <rect x="114" y="152" width="28" height="32" rx="8" fill="#d97706" fill-opacity="0.75"/>
+  <path d="M84 104 C84 68 172 68 172 104 C172 146 152 168 128 168 C104 168 84 146 84 104 Z" fill="#e2a773"/>
+  <!-- Wild Upward Spiked Hair -->
+  <path d="M68 112 L48 64 L78 72 L70 30 L106 58 L128 18 L150 58 L186 30 L178 72 L208 64 L188 112 C172 86 150 80 128 80 C106 80 84 86 68 112 Z" fill="url(#hair)" stroke="#854d0e" stroke-width="2.5"/>
+  <!-- Fierce Glowing Lavender Eyes -->
+  <path d="M94 114 L118 120 L98 124 Z" fill="#c084fc" stroke="#1e1b4b" stroke-width="2"/>
+  <path d="M162 114 L138 120 L158 124 Z" fill="#c084fc" stroke="#1e1b4b" stroke-width="2"/>
+  <path d="M110 144 Q128 136 146 144" fill="none" stroke="#4c1d95" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Millennium Rod Crest -->
+  <circle cx="216" cy="52" r="12" fill="#fbbf24" stroke="#fef08a" stroke-width="2.5"/>
+  <line x1="216" y1="64" x2="216" y2="96" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+</svg>

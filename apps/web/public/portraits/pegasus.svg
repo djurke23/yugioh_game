@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#be123c"/>
+      <stop offset="55%" stop-color="#450a0a"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </radialGradient>
+    <linearGradient id="silver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="108" fill="none" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="3"/>
+  <!-- Long Silver Hair Back -->
+  <path d="M56 96 C46 154 50 212 62 256 L194 256 C206 212 210 154 200 96 C192 40 64 40 56 96 Z" fill="url(#silver)"/>
+  <!-- Crimson Suit & White Cravat -->
+  <path d="M40 256 C52 192 86 178 128 178 C170 178 204 192 216 256 Z" fill="#9f1239" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="3"/>
+  <path d="M112 182 L128 232 L144 182 Z" fill="#f8fafc"/>
+  <!-- Face -->
+  <path d="M84 104 C84 68 172 68 172 104 C172 146 152 168 128 168 C104 168 84 146 84 104 Z" fill="#ffedd5"/>
+  <!-- Sweeping Bang Over Left Eye + Golden Millennium Eye -->
+  <path d="M74 114 C78 52 180 50 186 126 C166 132 148 112 134 92 C110 92 92 104 74 114 Z" fill="url(#silver)" stroke="#475569" stroke-width="2"/>
+  <ellipse cx="106" cy="118" rx="8" ry="4.5" fill="#1e293b"/>
+  <!-- Millennium Eye Glow -->
+  <circle cx="152" cy="118" r="10" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>
+  <circle cx="152" cy="118" r="4" fill="#0f172a"/>
+  <path d="M112 145 Q128 153 145 142" fill="none" stroke="#881337" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

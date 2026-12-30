@@ -1,4 +1,9 @@
-import type { FormatConfig, FormatId } from '@yugioh/shared';
+import type {
+  CharacterId,
+  FormatConfig,
+  FormatId,
+  SkillId,
+} from '@yugioh/shared';
 
 export type PlayerId = 'P1' | 'P2';
 
@@ -52,6 +57,9 @@ export interface PlayerState {
   accentColor: string;
   aceCardId: number;
   portraitUrl?: string;
+  characterId?: CharacterId;
+  skillId?: SkillId;
+  skillUsesRemaining: number;
 }
 
 export interface StatModifier {
@@ -138,6 +146,14 @@ export type PromptContext =
     }
   | {
       type: 'GRACEFUL_DISCARD';
+      playerId: PlayerId;
+    }
+  | {
+      type: 'SKILL_DESTINY_DRAW';
+      playerId: PlayerId;
+    }
+  | {
+      type: 'SKILL_DESTROY_ST';
       playerId: PlayerId;
     };
 
@@ -275,6 +291,13 @@ export type GameEvent =
   | { type: 'CARD_RETURNED_TO_HAND'; cardInstanceId: string; cardId: number }
   | { type: 'CONTROL_CHANGED'; cardInstanceId: string; cardId: number; newControllerId: PlayerId }
   | { type: 'CARD_EQUIPPED'; equipInstanceId: string; targetInstanceId: string }
+  | {
+      type: 'SKILL_ACTIVATED';
+      playerId: PlayerId;
+      skillId: SkillId;
+      skillName: string;
+      dialogue?: string;
+    }
   | { type: 'LOG'; message: string }
   | { type: 'GAME_OVER'; winnerId: PlayerId; reason: string };
 
@@ -292,6 +315,7 @@ export type GameAction =
   | { type: 'ACTIVATE_CARD'; playerId: PlayerId; cardInstanceId: string; effectId?: string }
   | { type: 'DECLARE_ATTACK'; playerId: PlayerId; attackerId: string; targetId: string | null }
   | { type: 'CHANGE_PHASE'; playerId: PlayerId; nextPhase: Phase }
+  | { type: 'ACTIVATE_SKILL'; playerId: PlayerId }
   | {
       type: 'SUBMIT_CHOICE';
       playerId: PlayerId;
@@ -318,6 +342,8 @@ export interface CreateGameOptions {
     accentColor?: string;
     aceCardId?: number;
     portraitUrl?: string;
+    characterId?: CharacterId;
+    skillId?: SkillId;
   };
   p2: {
     name: string;
@@ -326,6 +352,8 @@ export interface CreateGameOptions {
     accentColor?: string;
     aceCardId?: number;
     portraitUrl?: string;
+    characterId?: CharacterId;
+    skillId?: SkillId;
   };
   skipShuffle?: boolean;
 }

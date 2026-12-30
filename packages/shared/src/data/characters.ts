@@ -1,0 +1,459 @@
+import type { FormatId } from '../types/formats.js';
+import {
+  KAIBA_STARTER_CLASSIC,
+  KAIBA_STARTER_SPEED,
+  YUGI_STARTER_CLASSIC,
+  YUGI_STARTER_SPEED,
+} from './starterDecks.js';
+
+export type CharacterId = 'yugi' | 'kaiba' | 'joey' | 'mai' | 'pegasus' | 'marik';
+
+export type SkillId =
+  | 'destiny_draw'
+  | 'power_of_dark'
+  | 'peak_performance'
+  | 'beatdown'
+  | 'last_gamble'
+  | 'field_of_warriors'
+  | 'harpies_hunting_ground'
+  | 'aroma_strategy'
+  | 'creator'
+  | 'draw_sense_spell'
+  | 'shadow_game'
+  | 'power_of_tributed';
+
+export interface CharacterSkillMeta {
+  id: SkillId;
+  name: string;
+  description: string;
+  kind: 'PASSIVE_START_OF_DUEL' | 'ACTIVATED_MAIN_PHASE';
+  maxUsesPerDuel: number;
+  unlockLevel: number;
+}
+
+export interface CharacterProfile {
+  id: CharacterId;
+  name: string;
+  title: string;
+  era: 'DM';
+  portraitUrl: string;
+  accentColor: string;
+  aceCardId: number;
+  aceDialogue: string;
+  skillDialogue: string;
+  victoryDialogue: string;
+  unlockedByDefault: boolean;
+  unlockCostGold: number;
+  unlockHint: string;
+  skills: CharacterSkillMeta[];
+  decks: Record<FormatId, { mainDeck: number[]; extraDeck: number[] }>;
+}
+
+export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
+  yugi: {
+    id: 'yugi',
+    name: 'Yugi Muto',
+    title: 'King of Games',
+    era: 'DM',
+    portraitUrl: '/portraits/yugi.jpg',
+    accentColor: '#8b5cf6',
+    aceCardId: 46986414,
+    aceDialogue: 'Veruj u Srce Karata! Dođi, moj najverniji magu — Dark Magician!',
+    skillDialogue: 'Sada se sve menja! Aktiviram svoju veštinu!',
+    victoryDialogue: 'Srce Karata nas je ponovo dovelo do pobede!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Početni lik',
+    skills: [
+      {
+        id: 'destiny_draw',
+        name: 'Destiny Draw',
+        description:
+          'Jednom po duelu (kada imaš ≤ 70% LP): Izaberi BILO KOJU kartu iz svog špila i dodaj je u ruku!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'power_of_dark',
+        name: 'Power of Dark',
+        description:
+          'Početak duela: Automatski postavlja Field Spell "Yami" (+200 ATK/DEF za Fiend i Spellcaster).',
+        kind: 'PASSIVE_START_OF_DUEL',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      CLASSIC_DM: {
+        mainDeck: YUGI_STARTER_CLASSIC.mainDeck,
+        extraDeck: YUGI_STARTER_CLASSIC.extraDeck,
+      },
+      SPEED_DUEL: {
+        mainDeck: YUGI_STARTER_SPEED.mainDeck,
+        extraDeck: YUGI_STARTER_SPEED.extraDeck,
+      },
+    },
+  },
+
+  kaiba: {
+    id: 'kaiba',
+    name: 'Seto Kaiba',
+    title: 'CEO of KaibaCorp',
+    era: 'DM',
+    portraitUrl: '/portraits/kaiba.jpg',
+    accentColor: '#0ea5e9',
+    aceCardId: 89631139,
+    aceDialogue: 'Drhti pred apsolutnom moći! Prizivam Blue-Eyes White Dragon!',
+    skillDialogue: 'Pokazaću ti razliku između amatera i šampiona!',
+    victoryDialogue: 'Predvidljivo. Niko ne može zaustaviti Blue-Eyes!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Početni lik',
+    skills: [
+      {
+        id: 'peak_performance',
+        name: 'Peak Performance',
+        description:
+          'Početak duela: Automatski postavlja Field Spell "Mountain" (+200 ATK/DEF za Dragon/Winged Beast/Thunder).',
+        kind: 'PASSIVE_START_OF_DUEL',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'beatdown',
+        name: 'Beatdown!',
+        description:
+          '2× po duelu u Main Phase: Sva tvoja face-up čudovišta dobijaju +300 ATK do kraja poteza.',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 2,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      CLASSIC_DM: {
+        mainDeck: KAIBA_STARTER_CLASSIC.mainDeck,
+        extraDeck: KAIBA_STARTER_CLASSIC.extraDeck,
+      },
+      SPEED_DUEL: {
+        mainDeck: KAIBA_STARTER_SPEED.mainDeck,
+        extraDeck: KAIBA_STARTER_SPEED.extraDeck,
+      },
+    },
+  },
+
+  joey: {
+    id: 'joey',
+    name: 'Joey Wheeler',
+    title: 'Red-Eyes Gambler',
+    era: 'DM',
+    portraitUrl: '/portraits/joey.svg',
+    accentColor: '#f97316',
+    aceCardId: 74677422,
+    aceDialogue: 'Ajmo druže! Spali sve pred sobom — Red-Eyes Black Dragon!',
+    skillDialogue: 'Sve na jednu kocku — ovo je moj trenutak!',
+    victoryDialogue: 'Haha! Video si to, Yugi?! Bruklinški stil!',
+    unlockedByDefault: false,
+    unlockCostGold: 600,
+    unlockHint: 'Pobedi Joey-a u Duelist Kingdom-u ili kupi u Shop-u',
+    skills: [
+      {
+        id: 'last_gamble',
+        name: 'Last Gamble',
+        description:
+          'Jednom po duelu (od 4. poteza): Spusti LP na 100, baci kockicu (1–6) i vuci toliko karata!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'field_of_warriors',
+        name: 'Field of the Warriors',
+        description:
+          'Početak duela: Automatski postavlja Field Spell "Sogen" (+200 ATK/DEF za Warrior & Beast-Warrior).',
+        kind: 'PASSIVE_START_OF_DUEL',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          74677422, 74677422, // 2x Red-Eyes Black Dragon
+          71625222, 71625222, // 2x Time Wizard
+          14898066, 14898066, // 2x Vorse Raider
+          5053103, 5053103, // 2x Battle Ox
+          91152256, 91152256, // 2x Celtic Guardian
+          78193831, // Buster Blader
+          55144522, // Pot of Greed
+          79571449, // Graceful Charity
+          86318356, // Sogen
+          40619825, // Axe of Despair
+          70046172, // Rush Recklessly
+          83764718, // Monster Reborn
+          4206964, // Trap Hole
+          56120475, // Sakuretsu Armor
+          12607053, // Waboku
+        ],
+        extraDeck: [],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          74677422, 74677422, 74677422,
+          78193831, 78193831,
+          70781052, 70781052,
+          71625222, 71625222,
+          14898066, 14898066, 14898066,
+          5053103, 5053103, 5053103,
+          91152256, 91152256,
+          26202165, 26202165,
+          54652250, 54652250,
+          55144522, 79571449, 83764718, 24094653,
+          86318356, 86318356, 40619825, 40619825,
+          70046172, 70046172, 5318639, 66788016,
+          4206964, 4206964, 56120475, 56120475,
+          12607053, 51482758, 3819470,
+        ],
+        extraDeck: [11901678], // Black Skull Dragon
+      },
+    },
+  },
+
+  mai: {
+    id: 'mai',
+    name: 'Mai Valentine',
+    title: 'Harpie Tempest',
+    era: 'DM',
+    portraitUrl: '/portraits/mai.svg',
+    accentColor: '#d946ef',
+    aceCardId: 18144506,
+    aceDialogue: 'Oseti oluju perja! Harpie strategija te melje!',
+    skillDialogue: 'Elegancija i preciznost — moja veština je spremna!',
+    victoryDialogue: 'Da li si zaista mislio da možeš protiv mene?',
+    unlockedByDefault: false,
+    unlockCostGold: 800,
+    unlockHint: 'Pobedi Mai u Duelist Kingdom-u ili kupi u Shop-u',
+    skills: [
+      {
+        id: 'harpies_hunting_ground',
+        name: "Harpies' Hunting Ground",
+        description:
+          'Jednom po duelu u Main Phase: Uništi 1 protivničku Spell ili Trap kartu na tabli!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'aroma_strategy',
+        name: 'Aroma Strategy',
+        description:
+          '2× po duelu u Main Phase: Ako imaš ≤ 3 karte u ruci, vuci 1 kartu iz špila.',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 2,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          78193831, // Buster Blader
+          30113682, // Judge Man
+          87796900, 87796900, // 2x Winged Dragon #1
+          50930991, 50930991, // 2x Neo
+          14898066, 14898066, // 2x Vorse Raider
+          93920745, 93920745, // 2x Penguin Soldier
+          31560081, // Magician of Faith
+          18144506, // Harpie's Feather Duster
+          55144522, // Pot of Greed
+          50913601, // Mountain
+          70046172, // Rush Recklessly
+          14087893, // Book of Moon
+          44095762, // Mirror Force
+          29401950, // Bottomless Trap Hole
+          60082869, // Dust Tornado
+          51482758, // Reinforcements
+        ],
+        extraDeck: [],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          78193831, 78193831,
+          30113682, 30113682,
+          87796900, 87796900, 87796900,
+          50930991, 50930991, 50930991,
+          14898066, 14898066, 14898066,
+          93920745, 93920745, 93920745,
+          31560081, 31560081,
+          7089711, 7089711,
+          18144506, 55144522, 79571449, 83764718,
+          50913601, 50913601, 70046172, 70046172,
+          14087893, 14087893, 5318639, 99597615,
+          44095762, 29401950, 29401950, 60082869,
+          60082869, 51482758, 3819470, 77414722,
+        ],
+        extraDeck: [],
+      },
+    },
+  },
+
+  pegasus: {
+    id: 'pegasus',
+    name: 'Maximillion Pegasus',
+    title: 'Creator of Duel Monsters',
+    era: 'DM',
+    portraitUrl: '/portraits/pegasus.svg',
+    accentColor: '#e11d48',
+    aceCardId: 70781052,
+    aceDialogue: 'Oh, Yugi-boy! Moje Millennium Oko je već videlo tvoj poraz!',
+    skillDialogue: 'Kao tvorac ove igre, menjam pravila u svoju korist!',
+    victoryDialogue: 'Magnificent! Tvoj špil je sada deo moje kolekcije!',
+    unlockedByDefault: false,
+    unlockCostGold: 1200,
+    unlockHint: 'Pobedi Pegasusa u finalu Duelist Kingdom-a ili kupi u Shop-u',
+    skills: [
+      {
+        id: 'creator',
+        name: 'Creator',
+        description:
+          'Jednom po duelu (od 3. poteza, ≤ 70% LP): Dodaje moćni "Pot of Greed" ili "Monster Reborn" direktno u tvoju ruku!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'draw_sense_spell',
+        name: 'Draw Sense: Spell',
+        description:
+          'Jednom po duelu (kada imaš ≤ 75% LP): Dodaj nasumičnu Spell kartu iz svog špila u ruku.',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          70781052, 70781052, // 2x Summoned Skull
+          97590747, 97590747, // 2x La Jinn
+          24611934, 24611934, // 2x Ryu-Kishin Powered
+          31560081, 31560081, // 2x Magician of Faith
+          78010363, // Witch of the Black Forest
+          54652250, // Man-Eater Bug
+          55144522, // Pot of Greed
+          79571449, // Graceful Charity
+          4031928, // Change of Heart
+          12580477, // Raigeki
+          59197169, // Yami
+          65169794, // Black Pendant
+          62279055, // Magic Cylinder
+          41420027, // Solemn Judgment
+          77414722, // Magic Jammer
+          53582587, // Torrential Tribute
+        ],
+        extraDeck: [],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          70781052, 70781052, 70781052,
+          97590747, 97590747, 97590747,
+          24611934, 24611934, 24611934,
+          31560081, 31560081,
+          28933734, 28933734,
+          78010363, 78010363,
+          26202165, 26202165,
+          54652250, 54652250, 93920745,
+          55144522, 79571449, 4031928, 12580477,
+          53129443, 83764718, 59197169, 59197169,
+          65169794, 65169794, 14087893, 5318639,
+          62279055, 62279055, 41420027, 41420027,
+          77414722, 53582587, 44095762, 97077563,
+        ],
+        extraDeck: [],
+      },
+    },
+  },
+
+  marik: {
+    id: 'marik',
+    name: 'Marik Ishtar',
+    title: 'Master of the Shadow Realm',
+    era: 'DM',
+    portraitUrl: '/portraits/marik.svg',
+    accentColor: '#a855f7',
+    aceCardId: 77585513,
+    aceDialogue: 'Uđi u Igru Senki! Jinzo i tama gutaju tvoje nade!',
+    skillDialogue: 'Oseti bol Igre Senki — aktiviram svoju moć!',
+    victoryDialogue: 'Tvoja duša sada pripada Shadow Realm-u!',
+    unlockedByDefault: false,
+    unlockCostGold: 1600,
+    unlockHint: 'Pobedi Marika u finalu Battle City-ja ili kupi u Shop-u',
+    skills: [
+      {
+        id: 'shadow_game',
+        name: 'Shadow Game',
+        description:
+          '2× po duelu u Main Phase: Nanosi 500 direktne Shadow štete protivničkim LP!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 2,
+        unlockLevel: 1,
+      },
+      {
+        id: 'power_of_tributed',
+        name: 'Power of the Tributed',
+        description:
+          'Jednom po duelu u Main Phase: Tvoje najjače face-up čudovište dobija +800 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          77585513, 77585513, // 2x Jinzo
+          70781052, // Summoned Skull
+          97590747, 97590747, // 2x La Jinn
+          14898066, 14898066, // 2x Vorse Raider
+          26202165, // Sangan
+          78010363, // Witch
+          54652250, // Man-Eater Bug
+          12580477, // Raigeki
+          53129443, // Dark Hole
+          83764718, // Monster Reborn
+          19523799, // Ookazi
+          46130346, // Hinotama
+          65169794, // Black Pendant
+          83555666, // Ring of Destruction
+          62279055, // Magic Cylinder
+          53582587, // Torrential Tribute
+          29401950, // Bottomless Trap Hole
+        ],
+        extraDeck: [],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          77585513, 77585513, 77585513,
+          70781052, 70781052,
+          97590747, 97590747, 97590747,
+          14898066, 14898066, 14898066,
+          24611934, 24611934,
+          26202165, 26202165,
+          78010363, 78010363,
+          54652250, 54652250, 28933734,
+          12580477, 53129443, 83764718, 55144522,
+          79571449, 19523799, 19523799, 46130346,
+          46130346, 65169794, 65169794, 59197169,
+          83555666, 83555666, 62279055, 62279055,
+          53582587, 29401950, 29401950, 41420027,
+        ],
+        extraDeck: [],
+      },
+    },
+  },
+};
+
+export const CHARACTER_LIST: CharacterProfile[] = Object.values(CHARACTERS);
+
+export function getCharacter(id: CharacterId): CharacterProfile {
+  return CHARACTERS[id];
+}

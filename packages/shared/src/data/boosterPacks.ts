@@ -1,0 +1,185 @@
+export type CardRarity = 'COMMON' | 'RARE' | 'SUPER_RARE' | 'ULTRA_RARE';
+
+export interface BoosterPackPoolItem {
+  cardId: number;
+  rarity: CardRarity;
+}
+
+export interface BoosterPackDefinition {
+  id: string;
+  name: string;
+  code: string;
+  era: 'DM';
+  description: string;
+  priceGold: number;
+  priceGems: number;
+  cardsPerPack: number;
+  gradient: string;
+  spotlightCardId: number;
+  pool: BoosterPackPoolItem[];
+}
+
+export const BOOSTER_PACKS: BoosterPackDefinition[] = [
+  {
+    id: 'lob',
+    name: 'Legend of Blue Eyes White Dragon',
+    code: 'LOB',
+    era: 'DM',
+    description:
+      'Prvi istorijski Yu-Gi-Oh! set: Blue-Eyes White Dragon, Dark Magician, svih 5 delova Exodije, Raigeki i Pot of Greed!',
+    priceGold: 300,
+    priceGems: 45,
+    cardsPerPack: 5,
+    gradient: 'from-sky-600 via-indigo-800 to-slate-950',
+    spotlightCardId: 89631139,
+    pool: [
+      // Ultra Rare
+      { cardId: 89631139, rarity: 'ULTRA_RARE' }, // Blue-Eyes White Dragon
+      { cardId: 46986414, rarity: 'ULTRA_RARE' }, // Dark Magician
+      { cardId: 33396948, rarity: 'ULTRA_RARE' }, // Exodia the Forbidden One
+      { cardId: 74677422, rarity: 'ULTRA_RARE' }, // Red-Eyes Black Dragon
+      { cardId: 66889139, rarity: 'ULTRA_RARE' }, // Gaia the Dragon Champion
+      // Super Rare
+      { cardId: 12580477, rarity: 'SUPER_RARE' }, // Raigeki
+      { cardId: 83764718, rarity: 'SUPER_RARE' }, // Monster Reborn
+      { cardId: 53129443, rarity: 'SUPER_RARE' }, // Dark Hole
+      { cardId: 24094653, rarity: 'SUPER_RARE' }, // Polymerization
+      { cardId: 6368038, rarity: 'SUPER_RARE' },  // Gaia The Fierce Knight
+      { cardId: 28279543, rarity: 'SUPER_RARE' }, // Curse of Dragon
+      // Rare
+      { cardId: 55144522, rarity: 'RARE' }, // Pot of Greed
+      { cardId: 7902349, rarity: 'RARE' },  // Left Arm
+      { cardId: 44519536, rarity: 'RARE' }, // Left Leg
+      { cardId: 70903634, rarity: 'RARE' }, // Right Arm
+      { cardId: 8124921, rarity: 'RARE' },  // Right Leg
+      { cardId: 4206964, rarity: 'RARE' },  // Trap Hole
+      { cardId: 54652250, rarity: 'RARE' }, // Man-Eater Bug
+      { cardId: 66788016, rarity: 'RARE' }, // Fissure
+      // Common
+      { cardId: 91152256, rarity: 'COMMON' }, // Celtic Guardian
+      { cardId: 15025844, rarity: 'COMMON' }, // Mystical Elf
+      { cardId: 13039848, rarity: 'COMMON' }, // Giant Soldier of Stone
+      { cardId: 59197169, rarity: 'COMMON' }, // Yami
+      { cardId: 50913601, rarity: 'COMMON' }, // Mountain
+      { cardId: 86318356, rarity: 'COMMON' }, // Sogen
+      { cardId: 87430998, rarity: 'COMMON' }, // Forest
+      { cardId: 22702055, rarity: 'COMMON' }, // Umi
+      { cardId: 23424603, rarity: 'COMMON' }, // Wasteland
+      { cardId: 46130346, rarity: 'COMMON' }, // Hinotama
+      { cardId: 38199696, rarity: 'COMMON' }, // Red Medicine
+    ],
+  },
+  {
+    id: 'mrd',
+    name: 'Metal Raiders',
+    code: 'MRD',
+    era: 'DM',
+    description:
+      'Kultne zamke i kontrola: Summoned Skull, Mirror Force, Solemn Judgment, Heavy Storm, Change of Heart i Time Wizard!',
+    priceGold: 350,
+    priceGems: 55,
+    cardsPerPack: 5,
+    gradient: 'from-fuchsia-700 via-purple-900 to-slate-950',
+    spotlightCardId: 70781052,
+    pool: [
+      // Ultra Rare
+      { cardId: 70781052, rarity: 'ULTRA_RARE' }, // Summoned Skull
+      { cardId: 44095762, rarity: 'ULTRA_RARE' }, // Mirror Force
+      { cardId: 41420027, rarity: 'ULTRA_RARE' }, // Solemn Judgment
+      { cardId: 11901678, rarity: 'ULTRA_RARE' }, // Black Skull Dragon
+      { cardId: 4031928, rarity: 'ULTRA_RARE' },  // Change of Heart
+      // Super Rare
+      { cardId: 19613556, rarity: 'SUPER_RARE' }, // Heavy Storm
+      { cardId: 71625222, rarity: 'SUPER_RARE' }, // Time Wizard
+      { cardId: 3819470, rarity: 'SUPER_RARE' },  // Seven Tools of the Bandit
+      { cardId: 77414722, rarity: 'SUPER_RARE' }, // Magic Jammer
+      { cardId: 79759861, rarity: 'SUPER_RARE' }, // Tribute to the Doomed
+      // Rare
+      { cardId: 31560081, rarity: 'RARE' }, // Magician of Faith
+      { cardId: 26202165, rarity: 'RARE' }, // Sangan
+      { cardId: 78010363, rarity: 'RARE' }, // Witch of the Black Forest
+      { cardId: 28933734, rarity: 'RARE' }, // Mask of Darkness
+      { cardId: 93920745, rarity: 'RARE' }, // Penguin Soldier
+      { cardId: 7089711, rarity: 'RARE' },  // Hane-Hane
+      // Common
+      { cardId: 97590747, rarity: 'COMMON' }, // La Jinn
+      { cardId: 5053103, rarity: 'COMMON' },  // Battle Ox
+      { cardId: 24611934, rarity: 'COMMON' }, // Ryu-Kishin Powered
+      { cardId: 30113682, rarity: 'COMMON' }, // Judge Man
+      { cardId: 51482758, rarity: 'COMMON' }, // Reinforcements
+      { cardId: 65169794, rarity: 'COMMON' }, // Black Pendant
+      { cardId: 99597615, rarity: 'COMMON' }, // Malevolent Nuzzler
+      { cardId: 12607053, rarity: 'COMMON' }, // Waboku
+      { cardId: 19523799, rarity: 'COMMON' }, // Ookazi
+    ],
+  },
+  {
+    id: 'bcl',
+    name: 'Battle City Legends',
+    code: 'BCL',
+    era: 'DM',
+    description:
+      'Elitne Battle City karte: Blue-Eyes Ultimate Dragon, Jinzo, Buster Blader, Dark Magician Girl, Magic Cylinder i Ring of Destruction!',
+    priceGold: 450,
+    priceGems: 70,
+    cardsPerPack: 5,
+    gradient: 'from-amber-600 via-rose-800 to-slate-950',
+    spotlightCardId: 23995346,
+    pool: [
+      // Ultra Rare
+      { cardId: 23995346, rarity: 'ULTRA_RARE' }, // Blue-Eyes Ultimate Dragon
+      { cardId: 77585513, rarity: 'ULTRA_RARE' }, // Jinzo
+      { cardId: 78193831, rarity: 'ULTRA_RARE' }, // Buster Blader
+      { cardId: 38033121, rarity: 'ULTRA_RARE' }, // Dark Magician Girl
+      { cardId: 18144506, rarity: 'ULTRA_RARE' }, // Harpie's Feather Duster
+      // Super Rare
+      { cardId: 62279055, rarity: 'SUPER_RARE' }, // Magic Cylinder
+      { cardId: 53582587, rarity: 'SUPER_RARE' }, // Torrential Tribute
+      { cardId: 83555666, rarity: 'SUPER_RARE' }, // Ring of Destruction
+      { cardId: 40619825, rarity: 'SUPER_RARE' }, // Axe of Despair
+      { cardId: 79571449, rarity: 'SUPER_RARE' }, // Graceful Charity
+      // Rare
+      { cardId: 29401950, rarity: 'RARE' }, // Bottomless Trap Hole
+      { cardId: 97077563, rarity: 'RARE' }, // Call of the Haunted
+      { cardId: 5318639, rarity: 'RARE' },  // Mystical Space Typhoon
+      { cardId: 14087893, rarity: 'RARE' }, // Book of Moon
+      { cardId: 55713623, rarity: 'RARE' }, // Shrink
+      { cardId: 56120475, rarity: 'RARE' }, // Sakuretsu Armor
+      // Common
+      { cardId: 14898066, rarity: 'COMMON' }, // Vorse Raider
+      { cardId: 50930991, rarity: 'COMMON' }, // Neo
+      { cardId: 87796900, rarity: 'COMMON' }, // Winged Dragon #1
+      { cardId: 60082869, rarity: 'COMMON' }, // Dust Tornado
+      { cardId: 70046172, rarity: 'COMMON' }, // Rush Recklessly
+      { cardId: 10012614, rarity: 'COMMON' }, // Banner of Courage
+      { cardId: 63102017, rarity: 'COMMON' }, // Stop Defense
+      { cardId: 25880422, rarity: 'COMMON' }, // Block Attack
+    ],
+  },
+];
+
+export function rollBoosterPack(pack: BoosterPackDefinition): BoosterPackPoolItem[] {
+  const byRarity = (r: CardRarity) => pack.pool.filter((x) => x.rarity === r);
+  const pick = (arr: BoosterPackPoolItem[]) =>
+    arr[Math.floor(Math.random() * arr.length)] ?? pack.pool[0];
+
+  const pulled: BoosterPackPoolItem[] = [];
+  // Slots 1-3: Common / Rare mix
+  for (let i = 0; i < 3; i++) {
+    const roll = Math.random();
+    if (roll < 0.72) pulled.push(pick(byRarity('COMMON')));
+    else pulled.push(pick(byRarity('RARE')));
+  }
+  // Slot 4: Guaranteed Rare or Super Rare
+  pulled.push(
+    Math.random() < 0.65 ? pick(byRarity('RARE')) : pick(byRarity('SUPER_RARE')),
+  );
+  // Slot 5 (Foil Slot): Guaranteed Super Rare (62%) or Ultra Rare (38%)!
+  pulled.push(
+    Math.random() < 0.62
+      ? pick(byRarity('SUPER_RARE'))
+      : pick(byRarity('ULTRA_RARE')),
+  );
+
+  return pulled;
+}

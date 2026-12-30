@@ -14,6 +14,11 @@ import {
 } from './queries.js';
 import { shuffleWithState } from './rng.js';
 import {
+  canActivatePlayerSkill,
+  getSkillDefinition,
+  getSkillDialogue,
+} from './skills/skillRegistry.js';
+import {
   changeLP,
   drawCards,
   nextId,
@@ -63,6 +68,11 @@ export function createGame(options: CreateGameOptions): {
         accentColor: options.p1.accentColor ?? '#8b5cf6',
         aceCardId: options.p1.aceCardId ?? 46986414,
         portraitUrl: options.p1.portraitUrl,
+        characterId: options.p1.characterId,
+        skillId: options.p1.skillId,
+        skillUsesRemaining: options.p1.skillId
+          ? getSkillDefinition(options.p1.skillId).maxUsesPerDuel
+          : 0,
       },
       P2: {
         id: 'P2',
@@ -72,6 +82,11 @@ export function createGame(options: CreateGameOptions): {
         accentColor: options.p2.accentColor ?? '#0ea5e9',
         aceCardId: options.p2.aceCardId ?? 89631139,
         portraitUrl: options.p2.portraitUrl,
+        characterId: options.p2.characterId,
+        skillId: options.p2.skillId,
+        skillUsesRemaining: options.p2.skillId
+          ? getSkillDefinition(options.p2.skillId).maxUsesPerDuel
+          : 0,
       },
     },
     cards: {},
@@ -140,6 +155,25 @@ export function createGame(options: CreateGameOptions): {
   // Draw starting hands
   drawCards(state, 'P1', format.startingHandSize, events);
   drawCards(state, 'P2', format.startingHandSize, events);
+
+  // Trigger Passive Start-of-Duel Duel Links Skills (e.g. Peak Performance, Power of Dark, Field of the Warriors)
+  for (const pid of ['P1', 'P2'] as PlayerId[]) {
+    const p = state.players[pid];
+    if (p.skillId) {
+      const skill = getSkillDefinition(p.skillId);
+      if (skill.kind === 'PASSIVE_START_OF_DUEL' && p.skillUsesRemaining > 0) {
+        p.skillUsesRemaining -= 1;
+        events.push({
+          type: 'SKILL_ACTIVATED',
+          playerId: pid,
+          skillId: skill.id,
+          skillName: skill.name,
+          dialogue: getSkillDialogue(p.characterId),
+        });
+        skill.execute(state, pid, events);
+      }
+    }
+  }
 
   events.push({ type: 'TURN_STARTED', turnNumber: 1, playerId: 'P1' });
   if (format.firstTurnPlayerDraws) {
@@ -215,6 +249,9 @@ export function dispatchAction(
     case 'CHANGE_PHASE':
       error = handleChangePhase(state, action, events);
       break;
+    case 'ACTIVATE_SKILL':
+      error = handleActivateSkill(state, action, events);
+      break;
     case 'SUBMIT_CHOICE':
       error = 'Trenutno nema aktivnog izbora.';
       break;
@@ -234,6 +271,29 @@ export function dispatchAction(
 
 function isMainPhase(phase: Phase): boolean {
   return phase === 'MAIN1' || phase === 'MAIN2';
+}
+
+function handleActivateSkill(
+  state: GameState,
+  action: Extract<GameAction, { type: 'ACTIVATE_SKILL' }>,
+  events: GameEvent[],
+): string | undefined {
+  if (!canActivatePlayerSkill(state, action.playerId)) {
+    return 'Uslovi za aktivaciju veštine trenutno nisu ispunjeni.';
+  }
+  const player = state.players[action.playerId];
+  const skill = getSkillDefinition(player.skillId!);
+  player.skillUsesRemaining -= 1;
+  events.push({
+    type: 'SKILL_ACTIVATED',
+    playerId: action.playerId,
+    skillId: skill.id,
+    skillName: skill.name,
+    dialogue: getSkillDialogue(player.characterId),
+  });
+  skill.execute(state, action.playerId, events);
+  runStateBasedChecks(state, events);
+  return undefined;
 }
 
 function handleNormalSummon(
@@ -1672,7 +1732,8 @@ function handleSubmitChoice(
     }
 
     case 'SANGAN_SEARCH':
-    case 'WITCH_SEARCH': {
+    case 'WITCH_SEARCH':
+    case 'SKILL_DESTINY_DRAW': {
       const pickedId = (action.selectedCardIds ?? [])[0];
       const picked = state.cards[pickedId];
       if (!picked || picked.zone !== 'DECK') return 'Nevažeća karta iz špila.';
@@ -1692,6 +1753,16 @@ function handleSubmitChoice(
         cardId: picked.cardId,
       });
       processPendingTriggers(state, events);
+      return undefined;
+    }
+
+    case 'SKILL_DESTROY_ST': {
+      const targetId = (action.selectedCardIds ?? [])[0];
+      const target = targetId ? state.cards[targetId] : undefined;
+      if (target && (target.zone === 'SPELL_TRAP' || target.zone === 'FIELD')) {
+        sendToGY(state, targetId, events, 'EFFECT');
+      }
+      runStateBasedChecks(state, events);
       return undefined;
     }
 

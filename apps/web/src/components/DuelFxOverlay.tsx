@@ -78,10 +78,11 @@ export function DuelFxOverlay() {
             </>
           )}
 
-          {/* Expanding Arcane Ring for Spell / Trap / Summon */}
+          {/* Expanding Arcane Ring for Spell / Trap / Summon / Skill */}
           {(activeFx.kind === 'SPELL_ACTIVATE' ||
             activeFx.kind === 'TRAP_ACTIVATE' ||
             activeFx.kind === 'ACE_SUMMON' ||
+            activeFx.kind === 'SKILL_ACTIVATE' ||
             activeFx.kind === 'SUMMON' ||
             activeFx.kind === 'CHAIN_LINK') && (
             <motion.div
@@ -101,13 +102,13 @@ export function DuelFxOverlay() {
           )}
 
           {/* Main FX Card / Cut-In Banner */}
-          {activeFx.kind === 'ACE_SUMMON' ? (
+          {activeFx.kind === 'ACE_SUMMON' || activeFx.kind === 'SKILL_ACTIVATE' ? (
             <motion.div
               initial={{ scale: 0.75, y: 24, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 1.08, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-              className="relative flex items-center gap-3.5 px-5 py-4 rounded-3xl border-2 border-amber-300/80 bg-gradient-to-r from-slate-950/95 via-indigo-950/95 to-amber-950/95 shadow-[0_0_50px_rgba(251,191,36,0.45)] backdrop-blur-md"
+              className="relative max-w-md mx-4 flex items-center gap-3.5 px-5 py-4 rounded-3xl border-2 border-amber-300/80 bg-gradient-to-r from-slate-950/95 via-indigo-950/95 to-amber-950/95 shadow-[0_0_50px_rgba(251,191,36,0.45)] backdrop-blur-md"
             >
               {portraitUrl && (
                 <img
@@ -122,17 +123,22 @@ export function DuelFxOverlay() {
                   animate={{ rotateY: 0, scale: 1 }}
                   transition={{ duration: 0.38 }}
                 >
-                  <YugiohCard cardId={activeFx.cardId} size="md" disabled />
+                  <YugiohCard cardId={activeFx.cardId} size="sm" disabled />
                 </motion.div>
               )}
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] text-amber-300 font-black">
-                  <Flame className="w-4 h-4 fill-amber-300" />
-                  {activeFx.title}
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-amber-300 font-black">
+                  <Flame className="w-4 h-4 fill-amber-300 shrink-0" />
+                  <span className="truncate">{activeFx.title}</span>
                 </div>
-                <div className="text-lg sm:text-2xl font-black text-white mt-0.5 drop-shadow">
+                <div className="text-sm sm:text-lg font-black text-white mt-0.5 drop-shadow">
                   {activeFx.subtitle}
                 </div>
+                {activeFx.dialogue && (
+                  <p className="text-[11px] italic text-amber-100/90 mt-1 leading-snug">
+                    &ldquo;{activeFx.dialogue}&rdquo;
+                  </p>
+                )}
               </div>
             </motion.div>
           ) : activeFx.kind === 'DAMAGE_HIT' ? (

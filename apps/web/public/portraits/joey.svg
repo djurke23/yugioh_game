@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="55%" stop-color="#7c2d12"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </radialGradient>
+    <linearGradient id="hair" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#a16207"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="108" fill="none" stroke="#fb923c" stroke-opacity="0.35" stroke-width="3" stroke-dasharray="10 6"/>
+  <!-- Jacket -->
+  <path d="M36 256 C44 195 82 178 128 178 C174 178 212 195 220 256 Z" fill="#14532d" stroke="#22c55e" stroke-opacity="0.4" stroke-width="3"/>
+  <path d="M98 184 L128 240 L158 184 Z" fill="#f8fafc"/>
+  <!-- Neck & Face -->
+  <rect x="112" y="152" width="32" height="34" rx="10" fill="#fed7aa"/>
+  <path d="M78 104 C78 66 178 66 178 104 C178 148 156 172 128 172 C100 172 78 148 78 104 Z" fill="#ffedd5"/>
+  <!-- Spiky Blonde Hair -->
+  <path d="M62 116 L54 78 L80 86 L74 44 L108 66 L128 30 L148 64 L184 42 L176 86 L204 76 L192 118 C182 88 156 78 128 80 C100 78 74 88 62 116 Z" fill="url(#hair)" stroke="#854d0e" stroke-width="2.5"/>
+  <!-- Confident Eyes & Grin -->
+  <path d="M94 114 L116 118 L98 122 Z" fill="#1e293b"/>
+  <path d="M162 114 L140 118 L158 122 Z" fill="#1e293b"/>
+  <circle cx="105" cy="118" r="3" fill="#b45309"/>
+  <circle cx="151" cy="118" r="3" fill="#b45309"/>
+  <path d="M110 144 Q128 156 148 141" fill="none" stroke="#9a3412" stroke-width="4" stroke-linecap="round"/>
+  <!-- Fiery Red-Eyes Flame Badge -->
+  <path d="M214 54 C222 40 232 48 228 62 C236 58 238 74 222 78 C208 74 206 62 214 54 Z" fill="#ef4444" stroke="#fef08a" stroke-width="2"/>
+</svg>

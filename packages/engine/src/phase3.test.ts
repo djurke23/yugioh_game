@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ALL_CAMPAIGN_STAGES,
+  BOOSTER_PACKS,
+  CHARACTER_LIST,
+  rollBoosterPack,
+  validateDeck,
+} from '@yugioh/shared';
+import {
+  canActivatePlayerSkill,
+  createGame,
+  dispatchAction,
+  getCardsInZone,
+  getEffectiveStats,
+} from './index.js';
+
+const FILLER = [91152256, 91152256, 91152256, 91152256, 91152256, 91152256, 91152256];
+
+describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () => {
+  it('validates all 6 DM character decks (Classic & Speed Duel) and 6 campaign stages', () => {
+    expect(CHARACTER_LIST).toHaveLength(6);
+    expect(ALL_CAMPAIGN_STAGES).toHaveLength(6);
+
+    for (const ch of CHARACTER_LIST) {
+      expect(
+        validateDeck(ch.decks.CLASSIC_DM.mainDeck, ch.decks.CLASSIC_DM.extraDeck, 'CLASSIC_DM').valid,
+      ).toBe(true);
+      expect(
+        validateDeck(ch.decks.SPEED_DUEL.mainDeck, ch.decks.SPEED_DUEL.extraDeck, 'SPEED_DUEL').valid,
+      ).toBe(true);
+    }
+
+    for (const pack of BOOSTER_PACKS) {
+      const pull = rollBoosterPack(pack);
+      expect(pull).toHaveLength(5);
+    }
+  });
+
+  it('activates Passive Start-of-Duel Skills (Kaiba Peak Performance -> Mountain)', () => {
+    const { state } = createGame({
+      formatId: 'SPEED_DUEL',
+      seed: 99,
+      skipShuffle: true,
+      p1: {
+        name: 'Seto Kaiba',
+        mainDeck: [87796900, ...FILLER],
+        extraDeck: [],
+        characterId: 'kaiba',
+        skillId: 'peak_performance',
+      },
+      p2: {
+        name: 'Yugi Muto',
+        mainDeck: [...FILLER, ...FILLER],
+        extraDeck: [],
+        characterId: 'yugi',
+        skillId: 'power_of_dark',
+      },
+    });
+
+    // Kaiba has Mountain (50913601) and Yugi has Yami (59197169) active from Turn 1!
+    const p1Field = getCardsInZone(state, 'P1', 'FIELD');
+    const p2Field = getCardsInZone(state, 'P2', 'FIELD');
+    expect(p1Field).toHaveLength(1);
+    expect(p1Field[0].cardId).toBe(50913601);
+    expect(p2Field).toHaveLength(1);
+    expect(p2Field[0].cardId).toBe(59197169);
+
+    // Summon Winged Dragon #1 (1400 ATK Dragon) -> gets +200 from Mountain -> 1600 ATK!
+    const dragon = getCardsInZone(state, 'P1', 'HAND')[0];
+    const res = dispatchAction(state, {
+      type: 'NORMAL_SUMMON',
+      playerId: 'P1',
+      cardInstanceId: dragon.instanceId,
+      position: 'ATK',
+      faceUp: true,
+    });
+    expect(getEffectiveStats(res.state, dragon.instanceId).atk).toBe(1600);
+  });
+
+  it('activates Yugi Destiny Draw (searches any card from Deck) & Marik Shadow Game (-500 LP)', () => {
+    let { state } = createGame({
+      formatId: 'SPEED_DUEL',
+      seed: 7,
+      skipShuffle: true,
+      p1: {
+        name: 'Yugi Muto',
+        mainDeck: [91152256, 91152256, 91152256, 91152256, 46986414, ...FILLER],
+        extraDeck: [],
+        characterId: 'yugi',
+        skillId: 'destiny_draw',
+      },
+      p2: {
+        name: 'Marik Ishtar',
+        mainDeck: [...FILLER, ...FILLER],
+        extraDeck: [],
+        characterId: 'marik',
+        skillId: 'shadow_game',
+      },
+    });
+
+    // At full 4000 LP, Destiny Draw cannot activate yet
+    expect(canActivatePlayerSkill(state, 'P1')).toBe(false);
+
+    // Drop P1 to 2500 LP (<= 70% of 4000) -> Destiny Draw becomes ready!
+    state.players.P1.lp = 2500;
+    expect(canActivatePlayerSkill(state, 'P1')).toBe(true);
+
+    let res = dispatchAction(state, { type: 'ACTIVATE_SKILL', playerId: 'P1' });
+    expect(res.state.pendingPrompt?.context.type).toBe('SKILL_DESTINY_DRAW');
+
+    const dmId = res.state.pendingPrompt!.validCardIds!.find(
+      (id) => res.state.cards[id].cardId === 46986414,
+    )!;
+    res = dispatchAction(res.state, {
+      type: 'SUBMIT_CHOICE',
+      playerId: 'P1',
+      promptId: res.state.pendingPrompt!.id,
+      selectedCardIds: [dmId],
+    });
+    expect(res.state.cards[dmId].zone).toBe('HAND');
+    expect(res.state.players.P1.skillUsesRemaining).toBe(0);
+
+    // End P1 turn -> P2 (Marik) activates Shadow Game -> -500 LP to P1!
+    res = dispatchAction(res.state, { type: 'CHANGE_PHASE', playerId: 'P1', nextPhase: 'END' });
+    res = dispatchAction(res.state, { type: 'ACTIVATE_SKILL', playerId: 'P2' });
+    expect(res.state.players.P1.lp).toBe(2000);
+    expect(res.state.players.P2.skillUsesRemaining).toBe(1);
+  });
+});

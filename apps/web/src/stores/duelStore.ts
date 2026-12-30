@@ -10,12 +10,19 @@ import {
   type PlayerId,
 } from '@yugioh/engine';
 import {
+  getCampaignStage,
   getCardDefinition,
-  getStarterDecks,
+  getCharacter,
+  type CharacterId,
   type CustomDeck,
   type FormatId,
+  type SkillId,
 } from '@yugioh/shared';
 import { playSfx } from '../utils/soundFx';
+import {
+  useProgressionStore,
+  type StageClaimResult,
+} from './progressionStore';
 import { useSettingsStore } from './settingsStore';
 
 export type DuelMode = 'VS_AI' | 'HOTSEAT';
@@ -24,6 +31,7 @@ export type PlayerCharacter = 'YUGI' | 'KAIBA';
 export type FxKind =
   | 'SUMMON'
   | 'ACE_SUMMON'
+  | 'SKILL_ACTIVATE'
   | 'SET_CARD'
   | 'SPELL_ACTIVATE'
   | 'TRAP_ACTIVATE'
@@ -41,6 +49,7 @@ export interface DuelFxItem {
   kind: FxKind;
   title: string;
   subtitle?: string;
+  dialogue?: string;
   cardId?: number;
   linkNumber?: number;
   spellSpeed?: number;
@@ -61,13 +70,35 @@ export interface LogEntry {
   text: string;
 }
 
+export interface CampaignDuelContext {
+  stageId: string;
+  mode: 'ANIME_STORY' | 'CONQUEST';
+  playerCharacterId: CharacterId;
+}
+
+export interface StartDuelOptions {
+  formatId: FormatId;
+  mode: DuelMode;
+  humanSide?: PlayerCharacter;
+  p1CharacterId?: CharacterId;
+  p1SkillId?: SkillId;
+  p2CharacterId?: CharacterId;
+  p2SkillId?: SkillId;
+  aiDifficulty?: AiDifficulty;
+  customDeck?: CustomDeck | null;
+  campaignContext?: CampaignDuelContext | null;
+}
+
 interface DuelStore {
   gameState: GameState | null;
+  lastLaunchOpts: StartDuelOptions | null;
   mode: DuelMode;
   formatId: FormatId;
   humanSide: PlayerCharacter;
   aiDifficulty: AiDifficulty;
   customDeck: CustomDeck | null;
+  campaignContext: CampaignDuelContext | null;
+  victoryRewards: StageClaimResult | null;
   perspective: PlayerId;
   selectedCardId: string | null;
   inspectedCardId: number | null;
@@ -81,13 +112,8 @@ interface DuelStore {
   lastError: string | null;
   aiThinking: boolean;
 
-  startDuel: (opts: {
-    formatId: FormatId;
-    mode: DuelMode;
-    humanSide?: PlayerCharacter;
-    aiDifficulty?: AiDifficulty;
-    customDeck?: CustomDeck | null;
-  }) => void;
+  startDuel: (opts: StartDuelOptions) => void;
+  rematch: () => void;
   exitToMenu: () => void;
   performAction: (action: GameAction) => void;
   selectCard: (instanceId: string | null) => void;
@@ -105,7 +131,9 @@ let deltaSeq = 1;
 let aiTimer: ReturnType<typeof setTimeout> | null = null;
 let fxTimer: ReturnType<typeof setTimeout> | null = null;
 
-const ACE_CARD_IDS = new Set([46986414, 89631139, 70781052, 66889139, 23995346]);
+const ACE_CARD_IDS = new Set([
+  46986414, 89631139, 70781052, 66889139, 23995346, 74677422, 77585513, 78193831,
+]);
 
 function mapEventToFxAndLog(
   ev: GameEvent,
@@ -128,9 +156,28 @@ function mapEventToFxAndLog(
     case 'CARD_DRAWN':
       playSfx('draw');
       return {};
+    case 'SKILL_ACTIVATED':
+      return {
+        fx: {
+          id: fxSeq++,
+          kind: 'SKILL_ACTIVATE',
+          title: `SKILL: ${ev.skillName}!`,
+          subtitle: pName(ev.playerId),
+          dialogue: ev.dialogue,
+          targetPlayerId: ev.playerId,
+        },
+        log: `★ ${pName(ev.playerId)} aktivira veštinu "${ev.skillName}"!`,
+        shake: true,
+      };
     case 'MONSTER_SUMMONED': {
       const def = getCardDefinition(ev.cardId);
-      const isAce = ACE_CARD_IDS.has(ev.cardId) || ev.summonType === 'FUSION';
+      const summoner = state.players[ev.playerId];
+      const charProfile = summoner.characterId
+        ? getCharacter(summoner.characterId)
+        : undefined;
+      const isPlayerAce = charProfile?.aceCardId === ev.cardId;
+      const isAce =
+        isPlayerAce || ACE_CARD_IDS.has(ev.cardId) || ev.summonType === 'FUSION';
       const label =
         ev.summonType === 'FUSION'
           ? 'FUSION SUMMON!'
@@ -147,6 +194,7 @@ function mapEventToFxAndLog(
           kind: isAce ? 'ACE_SUMMON' : 'SUMMON',
           title: label,
           subtitle: `${def.name} · ATK ${def.atk ?? 0} / DEF ${def.def ?? 0}`,
+          dialogue: isPlayerAce ? charProfile?.aceDialogue : undefined,
           cardId: ev.cardId,
           targetPlayerId: ev.playerId,
         },
@@ -182,7 +230,7 @@ function mapEventToFxAndLog(
         fx: {
           id: fxSeq++,
           kind: 'FLIP',
-          title: 'FLIP EFFECT / REVEAL!',
+          title: 'FLIP REVEAL!',
           subtitle: def.name,
           cardId: ev.cardId,
         },
@@ -283,9 +331,7 @@ function mapEventToFxAndLog(
     }
     case 'CARD_DESTROYED': {
       const def = getCardDefinition(ev.cardId);
-      return {
-        log: `${def.name} je uništen (${ev.reason}).`,
-      };
+      return { log: `${def.name} je uništen (${ev.reason}).` };
     }
     case 'CONTROL_CHANGED': {
       const def = getCardDefinition(ev.cardId);
@@ -313,6 +359,7 @@ function mapEventToFxAndLog(
 function playFxSound(fx: DuelFxItem): void {
   switch (fx.kind) {
     case 'ACE_SUMMON':
+    case 'SKILL_ACTIVATE':
       playSfx('ace_summon');
       break;
     case 'SUMMON':
@@ -368,9 +415,11 @@ export const useDuelStore = create<DuelStore>((set, get) => {
 
     const fast = useSettingsStore.getState().animationSpeed === 'fast';
     const baseMs =
-      next.kind === 'ACE_SUMMON'
-        ? 1550
-        : next.kind === 'ATTACK_SLASH' || next.kind === 'TRAP_ACTIVATE' || next.kind === 'SPELL_ACTIVATE'
+      next.kind === 'ACE_SUMMON' || next.kind === 'SKILL_ACTIVATE'
+        ? 1700
+        : next.kind === 'ATTACK_SLASH' ||
+            next.kind === 'TRAP_ACTIVATE' ||
+            next.kind === 'SPELL_ACTIVATE'
           ? 1100
           : next.kind === 'SET_CARD' || next.kind === 'TURN'
             ? 780
@@ -393,9 +442,24 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     for (const ev of events) {
       const mapped = mapEventToFxAndLog(ev, nextState);
       if (mapped.fx) newFx.push(mapped.fx);
-      if (mapped.log) newLogs.push({ id: logSeq++, turn: nextState.turnNumber, text: mapped.log });
+      if (mapped.log)
+        newLogs.push({ id: logSeq++, turn: nextState.turnNumber, text: mapped.log });
       if (mapped.lpDelta) newDeltas.push(mapped.lpDelta);
       if (mapped.shake) shouldShake = true;
+    }
+
+    // Claim campaign rewards automatically on P1 victory
+    let claimedRewards = get().victoryRewards;
+    if (nextState.winnerId === 'P1' && !claimedRewards) {
+      const ctx = get().campaignContext;
+      if (ctx) {
+        const stage = getCampaignStage(ctx.stageId);
+        if (stage) {
+          claimedRewards = useProgressionStore
+            .getState()
+            .claimStageVictory(stage, ctx.mode, ctx.playerCharacterId);
+        }
+      }
     }
 
     set((s) => ({
@@ -403,6 +467,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       fxQueue: [...s.fxQueue, ...newFx].slice(-6),
       floatingDeltas: [...s.floatingDeltas, ...newDeltas],
       screenShakeSeq: shouldShake ? s.screenShakeSeq + 1 : s.screenShakeSeq,
+      victoryRewards: claimedRewards,
     }));
 
     if (newDeltas.length > 0) {
@@ -419,11 +484,14 @@ export const useDuelStore = create<DuelStore>((set, get) => {
 
   return {
     gameState: null,
+    lastLaunchOpts: null,
     mode: 'VS_AI',
     formatId: 'CLASSIC_DM',
     humanSide: 'YUGI',
     aiDifficulty: 'PRO',
     customDeck: null,
+    campaignContext: null,
+    victoryRewards: null,
     perspective: 'P1',
     selectedCardId: null,
     inspectedCardId: null,
@@ -437,24 +505,48 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     lastError: null,
     aiThinking: false,
 
-    startDuel: ({
-      formatId,
-      mode,
-      humanSide = 'YUGI',
-      aiDifficulty = 'PRO',
-      customDeck = null,
-    }) => {
+    startDuel: (opts) => {
       if (aiTimer) clearTimeout(aiTimer);
       if (fxTimer) clearTimeout(fxTimer);
 
-      const { yugi, kaiba } = getStarterDecks(formatId);
-      const effectiveChar = customDeck ? customDeck.character : humanSide;
-      const p1Base = effectiveChar === 'YUGI' ? yugi : kaiba;
-      const p2Deck = effectiveChar === 'YUGI' ? kaiba : yugi;
+      const {
+        formatId,
+        mode,
+        humanSide = 'YUGI',
+        aiDifficulty = 'PRO',
+        customDeck = null,
+        campaignContext = null,
+      } = opts;
 
-      const p1Main = customDeck ? customDeck.mainDeck : p1Base.mainDeck;
-      const p1Extra = customDeck ? customDeck.extraDeck : p1Base.extraDeck;
-      const p1Name = customDeck ? `${p1Base.duelistName} (${customDeck.name})` : p1Base.duelistName;
+      const resolvedP1CharId: CharacterId =
+        opts.p1CharacterId ??
+        (customDeck
+          ? customDeck.character === 'KAIBA'
+            ? 'kaiba'
+            : 'yugi'
+          : humanSide === 'KAIBA'
+            ? 'kaiba'
+            : 'yugi');
+
+      const resolvedP2CharId: CharacterId =
+        opts.p2CharacterId ?? (resolvedP1CharId === 'yugi' ? 'kaiba' : 'yugi');
+
+      const p1Char = getCharacter(resolvedP1CharId);
+      const p2Char = getCharacter(resolvedP2CharId);
+
+      const p1SkillId = opts.p1SkillId ?? p1Char.skills[0].id;
+      const p2SkillId = opts.p2SkillId ?? p2Char.skills[0].id;
+
+      const p1Main = customDeck
+        ? customDeck.mainDeck
+        : p1Char.decks[formatId].mainDeck;
+      const p1Extra = customDeck
+        ? customDeck.extraDeck
+        : p1Char.decks[formatId].extraDeck;
+
+      const p1Name = customDeck
+        ? `${p1Char.name} (${customDeck.name})`
+        : p1Char.name;
 
       const { state, events } = createGame({
         formatId,
@@ -462,32 +554,43 @@ export const useDuelStore = create<DuelStore>((set, get) => {
           name: p1Name,
           mainDeck: p1Main,
           extraDeck: p1Extra,
-          accentColor: p1Base.accentColor,
-          aceCardId: p1Base.aceCardId,
-          portraitUrl: p1Base.portraitUrl,
+          accentColor: p1Char.accentColor,
+          aceCardId: p1Char.aceCardId,
+          portraitUrl: p1Char.portraitUrl,
+          characterId: p1Char.id,
+          skillId: p1SkillId,
         },
         p2: {
           name:
-            p2Deck.duelistName +
-            (mode === 'VS_AI' ? (aiDifficulty === 'PRO' ? ' (Pro AI)' : ' (AI)') : ''),
-          mainDeck: p2Deck.mainDeck,
-          extraDeck: p2Deck.extraDeck,
-          accentColor: p2Deck.accentColor,
-          aceCardId: p2Deck.aceCardId,
-          portraitUrl: p2Deck.portraitUrl,
+            p2Char.name +
+            (mode === 'VS_AI'
+              ? aiDifficulty === 'PRO'
+                ? ' (Pro AI)'
+                : ' (AI)'
+              : ''),
+          mainDeck: p2Char.decks[formatId].mainDeck,
+          extraDeck: p2Char.decks[formatId].extraDeck,
+          accentColor: p2Char.accentColor,
+          aceCardId: p2Char.aceCardId,
+          portraitUrl: p2Char.portraitUrl,
+          characterId: p2Char.id,
+          skillId: p2SkillId,
         },
       });
 
       set({
         gameState: state,
+        lastLaunchOpts: opts,
         mode,
         formatId,
-        humanSide: effectiveChar,
+        humanSide: resolvedP1CharId === 'kaiba' ? 'KAIBA' : 'YUGI',
         aiDifficulty,
         customDeck,
+        campaignContext,
+        victoryRewards: null,
         perspective: computePerspective(state, mode),
         selectedCardId: null,
-        inspectedCardId: p1Base.aceCardId,
+        inspectedCardId: p1Char.aceCardId,
         attackingCardId: null,
         zoneViewer: null,
         fxQueue: [],
@@ -502,11 +605,18 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       get().triggerAiStepIfNeeded();
     },
 
+    rematch: () => {
+      const opts = get().lastLaunchOpts;
+      if (opts) get().startDuel(opts);
+    },
+
     exitToMenu: () => {
       if (aiTimer) clearTimeout(aiTimer);
       if (fxTimer) clearTimeout(fxTimer);
       set({
         gameState: null,
+        campaignContext: null,
+        victoryRewards: null,
         selectedCardId: null,
         attackingCardId: null,
         zoneViewer: null,

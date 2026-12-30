@@ -1,5 +1,6 @@
 import { getCardDefinition } from '@yugioh/shared';
 import { getCardActions } from '../engine.js';
+import { canActivatePlayerSkill } from '../skills/skillRegistry.js';
 import {
   getCardsInZone,
   getEffectiveStats,
@@ -46,6 +47,27 @@ export function chooseAiAction(
   // MAIN PHASE 1
   // =========================================================================
   if (state.phase === 'MAIN1') {
+    // 0. Activate Duel Links Skill when ready and advantageous!
+    if (canActivatePlayerSkill(state, aiPlayerId)) {
+      const skillId = state.players[aiPlayerId].skillId;
+      const shouldUseSkill =
+        skillId === 'shadow_game' ||
+        skillId === 'creator' ||
+        skillId === 'aroma_strategy' ||
+        skillId === 'harpies_hunting_ground' ||
+        skillId === 'draw_sense_spell' ||
+        skillId === 'destiny_draw' ||
+        ((skillId === 'beatdown' || skillId === 'power_of_tributed') &&
+          myMonsters.some((m) => m.faceUp && m.position === 'ATK') &&
+          state.turnNumber > 1) ||
+        (skillId === 'last_gamble' &&
+          hand.length <= 2 &&
+          state.players[aiPlayerId].lp <= 1500);
+      if (shouldUseSkill) {
+        return { type: 'ACTIVATE_SKILL', playerId: aiPlayerId };
+      }
+    }
+
     // 1. Draw power first (Pot of Greed, Graceful Charity)
     for (const drawId of [55144522, 79571449]) {
       const card = hand.find(

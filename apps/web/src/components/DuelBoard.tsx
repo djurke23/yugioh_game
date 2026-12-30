@@ -1,19 +1,23 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import {
+  canActivatePlayerSkill,
   getCardActions,
   getCardsInZone,
   getEffectiveStats,
   getOpponent,
+  getSkillDefinition,
   projectStateForPlayer,
   type Phase,
   type PlayerId,
 } from '@yugioh/engine';
-import { getCardDefinition } from '@yugioh/shared';
+import { getCampaignStage, getCardDefinition, getCharacter } from '@yugioh/shared';
 import {
   ArrowRight,
+  Coins,
   Crown,
   Eye,
+  Gem,
   Hand,
   Home,
   Layers,
@@ -26,11 +30,13 @@ import {
   Volume2,
   VolumeX,
   X,
+  Zap,
 } from 'lucide-react';
 import { useDuelStore, type FloatingLpDelta } from '../stores/duelStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
 import { CardInspector } from './CardInspector';
+import { DialogueModal } from './DialogueModal';
 import { DuelFxOverlay } from './DuelFxOverlay';
 import { PromptModal } from './PromptModal';
 import { YugiohCard } from './YugiohCard';
@@ -66,8 +72,12 @@ export function DuelBoard() {
   const inspectCard = useDuelStore((s) => s.inspectCard);
   const startAttackSelection = useDuelStore((s) => s.startAttackSelection);
   const openZoneViewer = useDuelStore((s) => s.openZoneViewer);
-  const startDuel = useDuelStore((s) => s.startDuel);
+  const campaignContext = useDuelStore((s) => s.campaignContext);
+  const victoryRewards = useDuelStore((s) => s.victoryRewards);
+  const rematch = useDuelStore((s) => s.rematch);
   const exitToMenu = useDuelStore((s) => s.exitToMenu);
+
+  const [postDialogueDone, setPostDialogueDone] = useState(false);
 
   const dragToPlayEnabled = useSettingsStore((s) => s.dragToPlayEnabled);
   const showHints = useSettingsStore((s) => s.showHints);
@@ -241,7 +251,8 @@ export function DuelBoard() {
               type="button"
               onClick={() => {
                 playSfx('click');
-                startDuel({ formatId, mode, humanSide, aiDifficulty, customDeck });
+                setPostDialogueDone(false);
+                rematch();
               }}
               className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title="Restartuj duel"
@@ -501,6 +512,37 @@ export function DuelBoard() {
             </div>
 
             <div className="flex items-center gap-1.5 ml-auto">
+              {/* Duel Links Character Skill Button */}
+              {viewer.skillId &&
+                getSkillDefinition(viewer.skillId).kind ===
+                  'ACTIVATED_MAIN_PHASE' && (
+                  <button
+                    type="button"
+                    disabled={!canActivatePlayerSkill(gameState, viewerId)}
+                    onClick={() =>
+                      performAction({
+                        type: 'ACTIVATE_SKILL',
+                        playerId: viewerId,
+                      })
+                    }
+                    className={`rounded-lg px-2.5 py-1.5 text-[11px] font-black flex items-center gap-1 transition ${
+                      canActivatePlayerSkill(gameState, viewerId)
+                        ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.65)] animate-pulse cursor-pointer'
+                        : 'bg-white/5 text-slate-500 border border-white/10 cursor-not-allowed'
+                    }`}
+                    title={getSkillDefinition(viewer.skillId).name}
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">
+                      {getSkillDefinition(viewer.skillId).name}
+                    </span>
+                    <span className="sm:hidden">Skill</span>
+                    <span className="font-mono text-[10px]">
+                      ({viewer.skillUsesRemaining})
+                    </span>
+                  </button>
+                )}
+
               {canEnterBattle && (
                 <button
                   type="button"
@@ -1048,44 +1090,95 @@ export function DuelBoard() {
           )}
         </AnimatePresence>
 
-        {/* Victory Overlay */}
-        {gameState.winnerId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
-            <motion.div
-              initial={{ scale: 0.82, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="w-full max-w-md rounded-3xl border border-amber-400/50 bg-slate-900 p-7 text-center shadow-2xl"
-            >
-              <Crown className="w-12 h-12 text-amber-400 mx-auto mb-3 drop-shadow-[0_0_20px_rgba(251,191,36,0.7)]" />
-              <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
-                DUEL ZAVRŠEN
-              </div>
-              <h2 className="text-2xl font-black text-white mt-1">
-                {gameState.players[gameState.winnerId].name} je pobedio!
-              </h2>
-              <p className="text-sm text-slate-300 mt-2">{gameState.winReason}</p>
+        {/* Post-Duel Anime Story Dialogue */}
+        {gameState.winnerId === 'P1' &&
+          campaignContext?.mode === 'ANIME_STORY' &&
+          !postDialogueDone &&
+          (() => {
+            const st = getCampaignStage(campaignContext.stageId);
+            if (!st || st.postDuelDialogue.length === 0) return null;
+            return (
+              <DialogueModal
+                title={`${st.title} — Epilog`}
+                lines={st.postDuelDialogue}
+                ctaLabel="Preuzmi nagrade"
+                onFinish={() => setPostDialogueDone(true)}
+              />
+            );
+          })()}
 
-              <div className="mt-6 flex gap-3 justify-center">
-                <button
-                  type="button"
-                  onClick={() =>
-                    startDuel({ formatId, mode, humanSide, aiDifficulty, customDeck })
-                  }
-                  className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
-                >
-                  Revanš
-                </button>
-                <button
-                  type="button"
-                  onClick={exitToMenu}
-                  className="rounded-xl border border-white/15 bg-slate-800 hover:bg-slate-700 px-5 py-2.5 text-sm font-bold text-white cursor-pointer"
-                >
-                  Glavni meni
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
+        {/* Victory Overlay */}
+        {gameState.winnerId &&
+          (gameState.winnerId !== 'P1' ||
+            campaignContext?.mode !== 'ANIME_STORY' ||
+            postDialogueDone) && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+              <motion.div
+                initial={{ scale: 0.82, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="w-full max-w-md rounded-3xl border border-amber-400/50 bg-slate-900 p-6 text-center shadow-2xl"
+              >
+                <Crown className="w-12 h-12 text-amber-400 mx-auto mb-3 drop-shadow-[0_0_20px_rgba(251,191,36,0.7)]" />
+                <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
+                  DUEL ZAVRŠEN
+                </div>
+                <h2 className="text-2xl font-black text-white mt-1">
+                  {gameState.players[gameState.winnerId].name} je pobedio!
+                </h2>
+                <p className="text-sm text-slate-300 mt-2">{gameState.winReason}</p>
+
+                {victoryRewards && (
+                  <div className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3.5 space-y-2">
+                    <div className="text-[11px] uppercase tracking-widest text-amber-300 font-black">
+                      Osvojene nagrade
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2 text-xs font-black">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/80 px-2.5 py-1 text-amber-300">
+                        <Coins className="w-3.5 h-3.5" />+{victoryRewards.gold} Gold
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/80 px-2.5 py-1 text-sky-300">
+                        <Gem className="w-3.5 h-3.5" />+{victoryRewards.gems} Gems
+                      </span>
+                      <span className="rounded-lg bg-slate-950/80 px-2.5 py-1 text-violet-300">
+                        +{victoryRewards.xp} XP
+                      </span>
+                    </div>
+                    {victoryRewards.leveledUpTo && (
+                      <div className="text-xs font-bold text-emerald-300">
+                        ★ Level Up! Tvoj lik je sada Nivo {victoryRewards.leveledUpTo}!
+                      </div>
+                    )}
+                    {victoryRewards.unlockedCharacter && (
+                      <div className="text-xs font-black text-amber-200">
+                        🎉 Otključan novi duelist:{' '}
+                        {getCharacter(victoryRewards.unlockedCharacter).name}!
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-6 flex gap-3 justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPostDialogueDone(false);
+                      rematch();
+                    }}
+                    className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
+                  >
+                    Revanš
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exitToMenu}
+                    className="rounded-xl border border-white/15 bg-slate-800 hover:bg-slate-700 px-5 py-2.5 text-sm font-bold text-white cursor-pointer"
+                  >
+                    Glavni meni
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
       </motion.div>
 
       {/* Right Desktop Inspector & Log */}

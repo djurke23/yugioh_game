@@ -1,0 +1,377 @@
+import {
+  CHARACTERS,
+  getCardDefinition,
+  type CharacterId,
+  type SkillId,
+} from '@yugioh/shared';
+import {
+  getCardsInZone,
+  getEffectiveStats,
+  getOpponent,
+} from '../queries.js';
+import { nextRandom, shuffleWithState } from '../rng.js';
+import {
+  changeLP,
+  drawCards,
+  nextId,
+  runStateBasedChecks,
+  sendToGY,
+} from '../stateChecks.js';
+import type { GameEvent, GameState, PlayerId } from '../types.js';
+
+export interface SkillDefinition {
+  id: SkillId;
+  name: string;
+  kind: 'PASSIVE_START_OF_DUEL' | 'ACTIVATED_MAIN_PHASE';
+  maxUsesPerDuel: number;
+  canActivate: (state: GameState, playerId: PlayerId) => boolean;
+  execute: (state: GameState, playerId: PlayerId, events: GameEvent[]) => void;
+}
+
+function spawnFieldSpell(
+  state: GameState,
+  playerId: PlayerId,
+  cardId: number,
+  events: GameEvent[],
+): void {
+  const existing = getCardsInZone(state, playerId, 'FIELD');
+  for (const f of existing) {
+    sendToGY(state, f.instanceId, events);
+  }
+  const instId = nextId(state, `${playerId}_skill_fld`);
+  state.cards[instId] = {
+    instanceId: instId,
+    cardId,
+    ownerId: playerId,
+    controllerId: playerId,
+    zone: 'FIELD',
+    slotIndex: 0,
+    faceUp: true,
+    turnPlaced: state.turnNumber,
+    hasAttacked: false,
+    hasChangedPosition: false,
+    attachedMaterialIds: [],
+    counters: {},
+  };
+  events.push({
+    type: 'LOG',
+    message: `Veština postavlja Field Spell "${getCardDefinition(cardId).name}" na tablu!`,
+  });
+}
+
+function spawnCardToHand(
+  state: GameState,
+  playerId: PlayerId,
+  cardId: number,
+  events: GameEvent[],
+): void {
+  const instId = nextId(state, `${playerId}_skill_card`);
+  state.cards[instId] = {
+    instanceId: instId,
+    cardId,
+    ownerId: playerId,
+    controllerId: playerId,
+    zone: 'HAND',
+    faceUp: true,
+    turnPlaced: state.turnNumber,
+    hasAttacked: false,
+    hasChangedPosition: false,
+    attachedMaterialIds: [],
+    counters: {},
+  };
+  events.push({
+    type: 'CARD_DRAWN',
+    playerId,
+    cardInstanceId: instId,
+    cardId,
+  });
+}
+
+export const SKILL_REGISTRY: Record<SkillId, SkillDefinition> = {
+  // === YUGI ===
+  destiny_draw: {
+    id: 'destiny_draw',
+    name: 'Destiny Draw',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => {
+      const lp = state.players[playerId].lp;
+      return (
+        lp <= Math.floor(state.format.startingLP * 0.7) &&
+        state.deckOrder[playerId].length > 0
+      );
+    },
+    execute: (state, playerId) => {
+      state.pendingPrompt = {
+        id: nextId(state, 'prompt'),
+        playerId,
+        kind: 'SELECT_CARDS',
+        title: 'Destiny Draw — Izaberi kartu iz špila!',
+        description: 'Dodaj bilo koju kartu iz svog špila direktno u ruku.',
+        min: 1,
+        max: 1,
+        validCardIds: [...state.deckOrder[playerId]],
+        context: {
+          type: 'SKILL_DESTINY_DRAW',
+          playerId,
+        },
+      };
+    },
+  },
+
+  power_of_dark: {
+    id: 'power_of_dark',
+    name: 'Power of Dark',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 59197169, events); // Yami
+    },
+  },
+
+  // === KAIBA ===
+  peak_performance: {
+    id: 'peak_performance',
+    name: 'Peak Performance',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 50913601, events); // Mountain
+    },
+  },
+
+  beatdown: {
+    id: 'beatdown',
+    name: 'Beatdown!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((c) => c.faceUp),
+    execute: (state, playerId, events) => {
+      const ownFaceUp = getCardsInZone(state, playerId, 'MONSTER').filter(
+        (c) => c.faceUp,
+      );
+      for (const m of ownFaceUp) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: m.instanceId,
+          atkDelta: 300,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      events.push({
+        type: 'LOG',
+        message: `Beatdown! Sva čudovišta igrača ${state.players[playerId].name} dobijaju +300 ATK do kraja poteza!`,
+      });
+    },
+  },
+
+  // === JOEY ===
+  last_gamble: {
+    id: 'last_gamble',
+    name: 'Last Gamble',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      state.turnNumber >= 4 &&
+      state.players[playerId].lp > 100 &&
+      state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      const currentLp = state.players[playerId].lp;
+      changeLP(state, playerId, -(currentLp - 100), 'COST', events);
+      const roll = Math.floor(nextRandom(state) * 6) + 1;
+      const drawCount = Math.min(roll, state.deckOrder[playerId].length);
+      events.push({
+        type: 'LOG',
+        message: `Last Gamble! Kockica je pokazala ${roll} — ${state.players[playerId].name} vuče ${drawCount} karata!`,
+      });
+      drawCards(state, playerId, drawCount, events);
+    },
+  },
+
+  field_of_warriors: {
+    id: 'field_of_warriors',
+    name: 'Field of the Warriors',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 86318356, events); // Sogen
+    },
+  },
+
+  // === MAI ===
+  harpies_hunting_ground: {
+    id: 'harpies_hunting_ground',
+    name: "Harpies' Hunting Ground",
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => {
+      const opp = getOpponent(playerId);
+      return (
+        getCardsInZone(state, opp, 'SPELL_TRAP').length +
+          getCardsInZone(state, opp, 'FIELD').length >
+        0
+      );
+    },
+    execute: (state, playerId) => {
+      const opp = getOpponent(playerId);
+      const validIds = [
+        ...getCardsInZone(state, opp, 'SPELL_TRAP'),
+        ...getCardsInZone(state, opp, 'FIELD'),
+      ].map((c) => c.instanceId);
+      state.pendingPrompt = {
+        id: nextId(state, 'prompt'),
+        playerId,
+        kind: 'SELECT_CARDS',
+        title: "Harpies' Hunting Ground — Uništi protivnički Spell/Trap",
+        description: 'Izaberi 1 Spell/Trap kartu protivnika za uništenje.',
+        min: 1,
+        max: 1,
+        validCardIds: validIds,
+        context: {
+          type: 'SKILL_DESTROY_ST',
+          playerId,
+        },
+      };
+    },
+  },
+
+  aroma_strategy: {
+    id: 'aroma_strategy',
+    name: 'Aroma Strategy',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'HAND').length <= 3 &&
+      state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      drawCards(state, playerId, 1, events);
+    },
+  },
+
+  // === PEGASUS ===
+  creator: {
+    id: 'creator',
+    name: 'Creator',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      state.turnNumber >= 3 &&
+      state.players[playerId].lp <= Math.floor(state.format.startingLP * 0.7),
+    execute: (state, playerId, events) => {
+      const pool = [83764718, 55144522, 12580477]; // Monster Reborn, Pot of Greed, Raigeki
+      const picked = pool[Math.floor(nextRandom(state) * pool.length)];
+      spawnCardToHand(state, playerId, picked, events);
+      events.push({
+        type: 'LOG',
+        message: `Creator! ${state.players[playerId].name} stvara "${getCardDefinition(picked).name}" u svojoj ruci!`,
+      });
+    },
+  },
+
+  draw_sense_spell: {
+    id: 'draw_sense_spell',
+    name: 'Draw Sense: Spell',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      state.players[playerId].lp <= Math.floor(state.format.startingLP * 0.75) &&
+      state.deckOrder[playerId].some(
+        (id) => getCardDefinition(state.cards[id].cardId).cardType === 'SPELL',
+      ),
+    execute: (state, playerId, events) => {
+      const spellId = state.deckOrder[playerId].find(
+        (id) => getCardDefinition(state.cards[id].cardId).cardType === 'SPELL',
+      );
+      if (!spellId) return;
+      state.deckOrder[playerId] = state.deckOrder[playerId].filter(
+        (id) => id !== spellId,
+      );
+      const card = state.cards[spellId];
+      card.zone = 'HAND';
+      card.faceUp = true;
+      state.deckOrder[playerId] = shuffleWithState(
+        state.deckOrder[playerId],
+        state,
+      );
+      events.push({
+        type: 'CARD_DRAWN',
+        playerId,
+        cardInstanceId: spellId,
+        cardId: card.cardId,
+      });
+    },
+  },
+
+  // === MARIK ===
+  shadow_game: {
+    id: 'shadow_game',
+    name: 'Shadow Game',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      changeLP(state, getOpponent(playerId), -500, 'EFFECT', events);
+      runStateBasedChecks(state, events);
+    },
+  },
+
+  power_of_tributed: {
+    id: 'power_of_tributed',
+    name: 'Power of the Tributed',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((c) => c.faceUp),
+    execute: (state, playerId, events) => {
+      const ownFaceUp = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((c) => c.faceUp)
+        .sort(
+          (a, b) =>
+            getEffectiveStats(state, b.instanceId).atk -
+            getEffectiveStats(state, a.instanceId).atk,
+        );
+      const best = ownFaceUp[0];
+      if (!best) return;
+      state.continuousModifiers.push({
+        id: nextId(state, 'mod'),
+        targetInstanceId: best.instanceId,
+        atkDelta: 800,
+        expiresAt: 'END_OF_TURN',
+      });
+      events.push({
+        type: 'LOG',
+        message: `Power of the Tributed! ${getCardDefinition(best.cardId).name} dobija +800 ATK do kraja poteza!`,
+      });
+    },
+  },
+};
+
+export function getSkillDefinition(skillId: SkillId): SkillDefinition {
+  return SKILL_REGISTRY[skillId];
+}
+
+export function canActivatePlayerSkill(
+  state: GameState,
+  playerId: PlayerId,
+): boolean {
+  if (state.winnerId || state.pendingPrompt) return false;
+  if (state.activePlayerId !== playerId) return false;
+  if (state.phase !== 'MAIN1' && state.phase !== 'MAIN2') return false;
+
+  const p = state.players[playerId];
+  if (!p.skillId) return false;
+  const def = SKILL_REGISTRY[p.skillId];
+  if (!def || def.kind !== 'ACTIVATED_MAIN_PHASE') return false;
+  if (p.skillUsesRemaining <= 0) return false;
+
+  return def.canActivate(state, playerId);
+}
+
+export function getSkillDialogue(characterId?: CharacterId): string {
+  if (!characterId) return 'Aktivirana veština!';
+  return CHARACTERS[characterId]?.skillDialogue ?? 'Aktivirana veština!';
+}
