@@ -18,7 +18,8 @@ export type ZoneType =
   | 'GY'
   | 'BANISHED'
   | 'EXTRA'
-  | 'EMZ';
+  | 'EMZ'
+  | 'XYZ_MATERIAL';
 
 export type BattlePosition = 'ATK' | 'DEF';
 
@@ -224,7 +225,7 @@ export type GameEvent =
       playerId: PlayerId;
       cardInstanceId: string;
       cardId: number;
-      summonType: 'NORMAL' | 'TRIBUTE' | 'FLIP' | 'SPECIAL' | 'FUSION' | 'SYNCHRO' | 'RITUAL';
+      summonType: 'NORMAL' | 'TRIBUTE' | 'FLIP' | 'SPECIAL' | 'FUSION' | 'SYNCHRO' | 'RITUAL' | 'XYZ';
       position: BattlePosition;
     }
   | { type: 'MONSTER_SET'; playerId: PlayerId; cardInstanceId: string }
@@ -317,6 +318,7 @@ export type GameAction =
   | { type: 'CHANGE_PHASE'; playerId: PlayerId; nextPhase: Phase }
   | { type: 'ACTIVATE_SKILL'; playerId: PlayerId }
   | { type: 'SYNCHRO_SUMMON'; playerId: PlayerId; synchroInstanceId: string }
+  | { type: 'XYZ_SUMMON'; playerId: PlayerId; xyzInstanceId: string }
   | {
       type: 'SUBMIT_CHOICE';
       playerId: PlayerId;

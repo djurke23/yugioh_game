@@ -121,6 +121,14 @@ const IMPLEMENTED_SCRIPT_IDS = new Set([
   62125438, // Synchron Explorer (5D's Lv2 - revives Tuner from GY)
   60800381, // Junk Warrior (5D's Lv5 Synchro)
   44508094, // Stardust Dragon (5D's Lv8 Synchro Ace!)
+
+  // Phase 6: Iconic DM (Swords, Kuriboh) + ZEXAL Xyz Era (Utopia, Gagaga Cowboy!)
+  72302403, // Swords of Revealing Light (blocks opp attacks 3 turns + flips face-up)
+  40640057, // Kuriboh (discard from hand to negate battle damage!)
+  26082117, // Gagaga Magician (ZEXAL Lv4)
+  6150044,  // Goblindbergh (ZEXAL Lv4 - SS Lv<=4 from hand for Rank 4 Xyz!)
+  84013237, // Number 39: Utopia (ZEXAL Rank 4 Xyz - detach 1 to negate attack!)
+  12014404, // Gagaga Cowboy (ZEXAL Rank 4 Xyz - detach 1 for 800 Burn!)
 ]);
 
 const GX_CARD_IDS = new Set([
@@ -140,10 +148,17 @@ const GX_CARD_IDS = new Set([
 const FIVE_DS_CARD_IDS = new Set([
   63977008, // Junk Synchron
   20932152, // Quickdraw Synchron
-  71971554, // Speed Warrior
-  62125438, // Synchron Explorer
+  71971554, // Road Synchron
+  62125438, // Synchron Carrier
   60800381, // Junk Warrior
   44508094, // Stardust Dragon
+]);
+
+const ZEXAL_CARD_IDS = new Set([
+  26082117, // Gagaga Magician
+  6150044,  // Goblindbergh
+  84013237, // Number 39: Utopia
+  12014404, // Gagaga Cowboy
 ]);
 
 const FUSION_RECIPES = {
@@ -166,6 +181,8 @@ const GUARANTEED_IDS = [
   ...GX_CARD_IDS,
   // 5D's Tuners & Synchros
   ...FIVE_DS_CARD_IDS,
+  // ZEXAL Xyz Monsters & Lv4 Engine
+  ...ZEXAL_CARD_IDS,
   // All implemented effects, Rituals & Egyptian Gods
   ...IMPLEMENTED_SCRIPT_IDS,
 ];
@@ -195,7 +212,6 @@ function accentFor(raw) {
 
 function isCardPlayable(raw) {
   if (
-    raw.frameType === 'xyz' ||
     raw.frameType === 'pendulum' ||
     raw.frameType === 'link' ||
     raw.frameType === 'token' ||
@@ -206,6 +222,7 @@ function isCardPlayable(raw) {
   if (raw.frameType === 'normal') return true;
   if (raw.frameType === 'fusion') return Boolean(FUSION_RECIPES[raw.id]);
   if (raw.frameType === 'synchro') return IMPLEMENTED_SCRIPT_IDS.has(raw.id);
+  if (raw.frameType === 'xyz') return IMPLEMENTED_SCRIPT_IDS.has(raw.id);
   if (raw.frameType === 'ritual') return IMPLEMENTED_SCRIPT_IDS.has(raw.id);
   return IMPLEMENTED_SCRIPT_IDS.has(raw.id);
 }
@@ -227,16 +244,19 @@ function mapRawCard(raw) {
     if (typeStr.includes('Ritual')) subtypes.push('Ritual');
     if (typeStr.includes('Tuner')) subtypes.push('Tuner');
     if (typeStr.includes('Synchro')) subtypes.push('Synchro');
+    if (typeStr.includes('XYZ')) subtypes.push('Xyz');
   }
 
   const card = {
     id: raw.id,
     name: raw.name,
-    era: FIVE_DS_CARD_IDS.has(raw.id)
-      ? '5DS'
-      : GX_CARD_IDS.has(raw.id)
-        ? 'GX'
-        : 'DM',
+    era: ZEXAL_CARD_IDS.has(raw.id)
+      ? 'ZEXAL'
+      : FIVE_DS_CARD_IDS.has(raw.id)
+        ? '5DS'
+        : GX_CARD_IDS.has(raw.id)
+          ? 'GX'
+          : 'DM',
     cardType,
     frameType: raw.frameType,
     race: raw.race || 'Normal',
@@ -289,7 +309,7 @@ async function main() {
         `${API_BASE}?cardset=${encodeURIComponent(setName)}`,
       );
       for (const raw of data.data || []) {
-        if (byId.size >= 195) break;
+        if (byId.size >= 200) break;
         if (byId.has(raw.id)) continue;
         const mapped = mapRawCard(raw);
         if (mapped) byId.set(mapped.id, mapped);

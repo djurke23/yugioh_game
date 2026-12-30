@@ -39,7 +39,7 @@ export function EncyclopediaView() {
   const [tab, setTab] = useState<CodexTab>('CARDS');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CardFilter>('ALL');
-  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX' | '5DS'>('ALL');
+  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL'>('ALL');
   const [sortBy, setSortBy] = useState<SortMode>('ATK');
   const [deckCharId, setDeckCharId] = useState<CharacterId>('yugi');
   const [deckFormat, setDeckFormat] = useState<FormatId>('CLASSIC_DM');
@@ -128,7 +128,7 @@ export function EncyclopediaView() {
             Enciklopedija Karata &amp; Špilova
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Pregled svih {allCards.length} DM &amp; GX karata i kanonskih špilova za svih {CHARACTER_LIST.length} likova.
+            Pregled svih {allCards.length} DM, GX, 5D&apos;s &amp; ZEXAL karata i kanonskih špilova za svih {CHARACTER_LIST.length} likova.
           </p>
         </div>
 
@@ -199,7 +199,8 @@ export function EncyclopediaView() {
                 ['DM', 'DM'],
                 ['GX', 'GX'],
                 ['5DS', "5D's"],
-              ] as ['ALL' | 'DM' | 'GX' | '5DS', string][]
+                ['ZEXAL', 'ZEXAL'],
+              ] as ['ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL', string][]
             ).map(([k, label]) => (
               <button
                 key={k}

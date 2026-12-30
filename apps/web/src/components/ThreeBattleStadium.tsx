@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { useSettingsStore } from '../stores/settingsStore';
 import { createAdaptiveMonsterRig } from '../three/gltfMonsterLoader';
 import { hasDedicated3DHologram } from '../three/monsterModels';
 import type { DuelMatThemeId } from './YgoIcons';
@@ -35,6 +36,7 @@ export function ThreeBattleStadium({
   aceMonsters,
 }: ThreeBattleStadiumProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const graphicsQuality = useSettingsStore((s) => s.graphicsQuality);
   const aceKey = aceMonsters
     .map((m) => `${m.side}_${m.slotIndex}_${m.cardId}`)
     .join('|');
@@ -51,18 +53,21 @@ export function ThreeBattleStadium({
     camera.position.set(0, 4.2, 7.6);
     camera.lookAt(0, 0, -0.4);
 
+    const isEco = graphicsQuality === 'eco';
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isEco,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: isEco ? 'low-power' : 'high-performance',
       });
     } catch {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isEco ? 1 : 1.5),
+    );
     renderer.setSize(width, height);
     el.innerHTML = '';
     el.appendChild(renderer.domElement);
@@ -110,7 +115,7 @@ export function ThreeBattleStadium({
 
     const validAces = aceMonsters
       .filter((m) => hasDedicated3DHologram(m.cardId))
-      .slice(0, 4);
+      .slice(0, isEco ? 2 : 4);
 
     for (const ace of validAces) {
       const xPos = (ace.slotIndex - 1.5) * 1.45;
@@ -151,7 +156,7 @@ export function ThreeBattleStadium({
     }
 
     // 4. Floating Ambient Duel Stadium Sparks
-    const pCount = 48;
+    const pCount = isEco ? 18 : 48;
     const pArr = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
       pArr[i * 3] = (Math.random() - 0.5) * 12;
@@ -214,7 +219,7 @@ export function ThreeBattleStadium({
       pGeom.dispose();
       pMat.dispose();
     };
-  }, [themeId, climax, aceKey]);
+  }, [themeId, climax, aceKey, graphicsQuality]);
 
   return (
     <div

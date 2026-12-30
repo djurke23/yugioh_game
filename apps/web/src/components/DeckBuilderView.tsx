@@ -36,6 +36,7 @@ import {
 import { exportDeckCode, useDeckStore } from '../stores/deckStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { playSfx } from '../utils/soundFx';
+import { CraftPointIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 const SCRIPTED_IDS = new Set([
@@ -73,7 +74,7 @@ export function DeckBuilderView() {
   );
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
-  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX' | '5DS'>('ALL');
+  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL'>('ALL');
   const [attrFilter, setAttrFilter] = useState<Attribute | 'ALL'>('ALL');
   const [sortBy, setSortBy] = useState<SortMode>('ATK');
   const [onlyScripted, setOnlyScripted] = useState(false);
@@ -89,6 +90,16 @@ export function DeckBuilderView() {
   const [copiedCode, setCopiedCode] = useState(false);
 
   const ownedCards = useProgressionStore((s) => s.ownedCards);
+  const craftPoints = useProgressionStore((s) => s.craftPoints);
+  const craftCard = useProgressionStore((s) => s.craftCard);
+  const dismantleExcessCards = useProgressionStore(
+    (s) => s.dismantleExcessCards,
+  );
+  const [craftMessage, setCraftMessage] = useState<string | null>(null);
+  const excessCopies = Object.values(ownedCards).reduce(
+    (acc, n) => acc + Math.max(0, n - 3),
+    0,
+  );
 
   const activeDeck: CustomDeck | null =
     decks.find((d) => d.id === selectedDeckId) ?? decks[0] ?? null;
@@ -962,14 +973,40 @@ export function DeckBuilderView() {
             </div>
 
             {/* Type & Era & Collection Pills */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/50 bg-fuchsia-500/15 px-2.5 py-1 text-[11px] font-mono font-black text-fuchsia-200">
+                <CraftPointIcon className="w-3.5 h-3.5" />
+                {craftPoints} CP
+              </div>
+              {excessCopies > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = dismantleExcessCards();
+                    if (res.cardsDismantled > 0) {
+                      playSfx('ace_summon');
+                      setCraftMessage(`+${res.cpGained} CP!`);
+                      setTimeout(() => setCraftMessage(null), 2400);
+                    }
+                  }}
+                  className="rounded-full border border-fuchsia-400/50 bg-fuchsia-500/20 px-2.5 py-1 text-[10px] font-black text-fuchsia-100 cursor-pointer"
+                >
+                  Razbij višak ({excessCopies})
+                </button>
+              )}
+              {craftMessage && (
+                <span className="text-[10px] font-black text-emerald-300">
+                  {craftMessage}
+                </span>
+              )}
               {(
                 [
                   ['ALL', 'Sve ere'],
                   ['DM', 'DM'],
                   ['GX', 'GX'],
                   ['5DS', "5D's"],
-                ] as ['ALL' | 'DM' | 'GX' | '5DS', string][]
+                  ['ZEXAL', 'ZEXAL'],
+                ] as ['ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL', string][]
               ).map(([k, label]) => (
                 <button
                   key={k}
@@ -1027,6 +1064,7 @@ export function DeckBuilderView() {
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-[56vh] overflow-y-auto pr-1">
               {filteredCatalog.map((card) => {
                 const count = copyMap.get(card.id) ?? 0;
+                const owned = ownedCards[card.id] ?? 0;
                 const maxed = count >= DECK_LIMITS[activeDeck.formatId].maxCopies;
                 return (
                   <div
@@ -1047,6 +1085,23 @@ export function DeckBuilderView() {
                     <div className="text-[10px] font-bold text-slate-200 text-center line-clamp-1 w-full">
                       {card.name}
                     </div>
+                    {owned < 3 && (
+                      <button
+                        type="button"
+                        disabled={craftPoints < 30}
+                        onClick={() => {
+                          if (craftCard(card.id, 30)) {
+                            playSfx('ace_summon');
+                            setCraftMessage(`Kraftovano: ${card.name}`);
+                            setTimeout(() => setCraftMessage(null), 2200);
+                          }
+                        }}
+                        className="w-full rounded-lg border border-fuchsia-400/35 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 disabled:opacity-35 py-0.5 text-[9px] font-black text-fuchsia-200 cursor-pointer"
+                        title={`U kolekciji: ${owned}/3 · Kraftuj 1 kopiju za 30 CP`}
+                      >
+                        Craft 30CP ({owned}/3)
+                      </button>
+                    )}
                   </div>
                 );
               })}

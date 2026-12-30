@@ -453,6 +453,54 @@ export const SKILL_REGISTRY: Record<SkillId, SkillDefinition> = {
       });
     },
   },
+
+  // === YUMA TSUKUMO (ZEXAL — XYZ OVERLAY) ===
+  overlay_network: {
+    id: 'overlay_network',
+    name: 'Overlay Network!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 26082117, events); // Gagaga Magician (Lv4)
+      events.push({
+        type: 'LOG',
+        message: `Overlay Network! ${state.players[playerId].name} dodaje "Gagaga Magician" (Lv4) u ruku!`,
+      });
+    },
+  },
+
+  zexal_weapon: {
+    id: 'zexal_weapon',
+    name: 'ZEXAL Weapon (+1000)',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some(
+        (c) => c.faceUp && getCardDefinition(c.cardId).frameType === 'xyz',
+      ),
+    execute: (state, playerId, events) => {
+      const xyzs = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((c) => c.faceUp && getCardDefinition(c.cardId).frameType === 'xyz')
+        .sort(
+          (a, b) =>
+            getEffectiveStats(state, b.instanceId).atk -
+            getEffectiveStats(state, a.instanceId).atk,
+        );
+      const best = xyzs[0];
+      if (!best) return;
+      state.continuousModifiers.push({
+        id: nextId(state, 'mod'),
+        targetInstanceId: best.instanceId,
+        atkDelta: 1000,
+        expiresAt: 'END_OF_TURN',
+      });
+      events.push({
+        type: 'LOG',
+        message: `ZEXAL Weapon! ${getCardDefinition(best.cardId).name} dobija +1000 ATK do kraja poteza!`,
+      });
+    },
+  },
 };
 
 export function getSkillDefinition(skillId: SkillId): SkillDefinition {

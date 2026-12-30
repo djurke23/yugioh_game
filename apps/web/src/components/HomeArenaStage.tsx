@@ -321,13 +321,17 @@ export function HomeArenaStage({
                     <Lock className="w-3.5 h-3.5 text-slate-300" />
                   </span>
                 )}
-                {(ch.era === 'GX' || ch.era === '5DS') && (
+                {(ch.era === 'GX' || ch.era === '5DS' || ch.era === 'ZEXAL') && (
                   <span
                     className={`absolute -top-0.5 -right-0.5 rounded-full px-1 text-[7px] font-black text-white ${
-                      ch.era === '5DS' ? 'bg-emerald-500' : 'bg-rose-500'
+                      ch.era === 'ZEXAL'
+                        ? 'bg-violet-500'
+                        : ch.era === '5DS'
+                          ? 'bg-emerald-500'
+                          : 'bg-rose-500'
                     }`}
                   >
-                    {ch.era === '5DS' ? '5D' : 'GX'}
+                    {ch.era === 'ZEXAL' ? 'ZX' : ch.era === '5DS' ? '5D' : 'GX'}
                   </span>
                 )}
               </button>

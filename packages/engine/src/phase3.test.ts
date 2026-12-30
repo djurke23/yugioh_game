@@ -20,9 +20,9 @@ import {
 const FILLER = [91152256, 91152256, 91152256, 91152256, 91152256, 91152256, 91152256];
 
 describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () => {
-  it('validates all 9 DM+GX+5DS character decks, 14 campaign stages, and ZERO unscripted cards in catalog', () => {
-    expect(CHARACTER_LIST).toHaveLength(9);
-    expect(ALL_CAMPAIGN_STAGES).toHaveLength(14);
+  it('validates all 10 DM+GX+5DS+ZEXAL character decks, 16 campaign stages, and ZERO unscripted cards in catalog', () => {
+    expect(CHARACTER_LIST).toHaveLength(10);
+    expect(ALL_CAMPAIGN_STAGES).toHaveLength(16);
 
     // Bug Bash Guarantee: every single card in catalog is either Normal, Fusion with recipe, or scripted/passive!
     const scriptedSet = new Set([
@@ -196,5 +196,52 @@ describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () 
     expect(r2.error).toBeUndefined();
     const fieldMons = getCardsInZone(r2.state, 'P1', 'MONSTER');
     expect(fieldMons.some((c) => c.cardId === 60800381)).toBe(true);
+  });
+
+  it('executes ZEXAL Xyz Summon (2x Lv4 -> Number 39: Utopia with 2 Overlay Units) & Gagaga Cowboy 800 Burn', () => {
+    const p1Deck = [26082117, 91152256, 72302403, ...FILLER, ...FILLER, ...FILLER];
+    const p2Deck = [91152256, ...FILLER, ...FILLER, ...FILLER];
+
+    const { state: s0 } = createGame({
+      formatId: 'SPEED_DUEL',
+      skipShuffle: true,
+      p1: { name: 'Yuma', mainDeck: p1Deck, extraDeck: [84013237, 12014404] },
+      p2: { name: 'Yusei', mainDeck: p2Deck, extraDeck: [] },
+    });
+
+    const hand = getCardsInZone(s0, 'P1', 'HAND');
+    const m1 = hand[0];
+    const m2 = hand[1];
+    m1.zone = 'MONSTER';
+    m1.slotIndex = 0;
+    m1.faceUp = true;
+    m1.position = 'ATK';
+    m2.zone = 'MONSTER';
+    m2.slotIndex = 1;
+    m2.faceUp = true;
+    m2.position = 'ATK';
+
+    const cowboy = getCardsInZone(s0, 'P1', 'EXTRA').find(
+      (c) => c.cardId === 12014404,
+    )!;
+    const r1 = dispatchAction(s0, {
+      type: 'XYZ_SUMMON',
+      playerId: 'P1',
+      xyzInstanceId: cowboy.instanceId,
+    });
+    expect(r1.error).toBeUndefined();
+    const onField = r1.state.cards[cowboy.instanceId];
+    expect(onField.zone).toBe('MONSTER');
+    expect(onField.attachedMaterialIds).toHaveLength(2);
+
+    // Detach 1 Overlay Unit via Gagaga Cowboy ignition -> 800 effect damage!
+    const r2 = dispatchAction(r1.state, {
+      type: 'ACTIVATE_CARD',
+      playerId: 'P1',
+      cardInstanceId: cowboy.instanceId,
+    });
+    expect(r2.error).toBeUndefined();
+    expect(r2.state.cards[cowboy.instanceId].attachedMaterialIds).toHaveLength(1);
+    expect(r2.state.players.P2.lp).toBe(3200);
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { getCardDefinition } from '@yugioh/shared';
+import { useSettingsStore } from '../stores/settingsStore';
 import { createAdaptiveMonsterRig } from '../three/gltfMonsterLoader';
 
 interface ThreeArenaCanvasProps {
@@ -20,6 +21,7 @@ export function ThreeArenaCanvas({
   accentColor,
 }: ThreeArenaCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const graphicsQuality = useSettingsStore((s) => s.graphicsQuality);
   const rotTarget = useRef({ y: 0.25, x: 0.08 });
   const dragging = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
@@ -39,18 +41,21 @@ export function ThreeArenaCanvas({
     camera.position.set(0, 1.35, 6.2);
     camera.lookAt(0, 0.35, 0);
 
+    const isEco = graphicsQuality === 'eco';
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isEco,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: isEco ? 'low-power' : 'high-performance',
       });
     } catch {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isEco ? 1 : 2),
+    );
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
@@ -188,7 +193,7 @@ export function ThreeArenaCanvas({
     stageGroup.add(cardMesh);
 
     // 4. Ascending 3D Energy Spark Particles
-    const particleCount = 72;
+    const particleCount = isEco ? 28 : 72;
     const posArr = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
       const r = 0.8 + Math.random() * 2.6;
@@ -268,7 +273,7 @@ export function ThreeArenaCanvas({
       backMat.dispose();
       coneMat.dispose();
     };
-  }, [aceCardId, accentColor]);
+  }, [aceCardId, accentColor, graphicsQuality]);
 
   return (
     <div

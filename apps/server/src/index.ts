@@ -229,6 +229,21 @@ io.on('connection', (socket) => {
     });
   });
 
+  socket.on('room:emote', ({ text }: { text: string }) => {
+    const room = manager.getRoomBySocket(socket.id);
+    if (!room) return;
+    const player = room.players.find((p) => p.socketId === socket.id);
+    const trimmed = String(text ?? '').trim().slice(0, 80);
+    if (!player || !trimmed) return;
+    io.to(room.code).emit('room:emote', {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      senderName: player.name,
+      characterId: player.characterId,
+      text: trimmed,
+      timestamp: Date.now(),
+    });
+  });
+
   socket.on('room:leave', () => {
     const prevRoom = manager.getRoomBySocket(socket.id);
     const { room, broadcasts } = manager.leaveRoom(socket.id, true);

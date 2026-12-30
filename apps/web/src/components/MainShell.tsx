@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getCharacter, type CharacterId } from '@yugioh/shared';
 import {
@@ -14,29 +14,46 @@ import {
 import { useMissionsStore } from '../stores/missionsStore';
 import {
   getCharacterLevel,
+  getRankInfo,
   useProgressionStore,
 } from '../stores/progressionStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
-import { CampaignView } from './CampaignView';
 import { CharacterProfileModal } from './CharacterProfileModal';
-import { DeckBuilderView } from './DeckBuilderView';
-import { EncyclopediaView } from './EncyclopediaView';
 import { HomeArenaStage } from './HomeArenaStage';
 import { MissionsModal } from './MissionsModal';
 import { PlayModeHubModal } from './PlayModeHubModal';
-import { PvpLobbyView } from './PvpLobbyView';
-import { SettingsView } from './SettingsView';
-import { ShopView } from './ShopView';
-import { TutorialView } from './TutorialView';
 import {
   DUEL_MAT_THEMES,
   DuelDiskIcon,
   DuelGemIcon,
   DuelGoldIcon,
   MillenniumPuzzleIcon,
+  RankBadgeIcon,
 } from './YgoIcons';
+
+const CampaignView = lazy(() =>
+  import('./CampaignView').then((m) => ({ default: m.CampaignView })),
+);
+const DeckBuilderView = lazy(() =>
+  import('./DeckBuilderView').then((m) => ({ default: m.DeckBuilderView })),
+);
+const EncyclopediaView = lazy(() =>
+  import('./EncyclopediaView').then((m) => ({ default: m.EncyclopediaView })),
+);
+const PvpLobbyView = lazy(() =>
+  import('./PvpLobbyView').then((m) => ({ default: m.PvpLobbyView })),
+);
+const SettingsView = lazy(() =>
+  import('./SettingsView').then((m) => ({ default: m.SettingsView })),
+);
+const ShopView = lazy(() =>
+  import('./ShopView').then((m) => ({ default: m.ShopView })),
+);
+const TutorialView = lazy(() =>
+  import('./TutorialView').then((m) => ({ default: m.TutorialView })),
+);
 
 type NavTab = 'ARENA' | 'PVP' | 'CAMPAIGN' | 'SHOP' | 'DECK_BUILDER' | 'MORE';
 type MoreSubTab = 'ENCYCLOPEDIA' | 'TUTORIAL' | 'SETTINGS';
@@ -79,6 +96,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
     DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
   const activeChar = getCharacter(p1CharId);
   const activeLevel = getCharacterLevel(characterXp[p1CharId] ?? 0).level;
+  const rankInfo = getRankInfo(wins);
 
   const desktopNavItems: {
     id: NavTab;
@@ -157,12 +175,18 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                   {duelistName}
                 </div>
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5 truncate flex items-center gap-1.5">
-                <span className="text-amber-300/95 font-bold truncate">
+              <div className="text-[10px] text-slate-400 mt-0.5 truncate flex items-center gap-1">
+                <RankBadgeIcon color={rankInfo.color} className="w-3.5 h-3.5 shrink-0" />
+                <span
+                  className="font-black truncate"
+                  style={{ color: rankInfo.color }}
+                >
+                  {rankInfo.label}
+                </span>
+                <span className="text-slate-600 hidden sm:inline">·</span>
+                <span className="text-amber-300/90 font-bold truncate hidden sm:inline">
                   {equippedTitle}
                 </span>
-                <span className="text-slate-600">·</span>
-                <span className="font-mono text-emerald-300">{wins}W</span>
               </div>
             </div>
           </div>
@@ -258,7 +282,14 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
           />
         ) : (
           <div className="max-w-6xl w-full mx-auto px-3 sm:px-4 py-3.5 pb-6">
-            <AnimatePresence mode="wait">
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-20 text-xs font-bold text-amber-300 animate-pulse">
+                  Učitavanje arene...
+                </div>
+              }
+            >
+              <AnimatePresence mode="wait">
               {tab === 'PVP' && (
                 <motion.div
                   key="pvp"
@@ -351,7 +382,8 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                   )}
                 </motion.div>
               )}
-            </AnimatePresence>
+              </AnimatePresence>
+            </Suspense>
           </div>
         )}
       </main>

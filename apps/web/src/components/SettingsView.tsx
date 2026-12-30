@@ -24,10 +24,15 @@ import {
 } from 'lucide-react';
 import { useCloudSyncStore } from '../stores/cloudSyncStore';
 import { useDeckStore } from '../stores/deckStore';
-import { useProgressionStore } from '../stores/progressionStore';
+import {
+  getRankInfo,
+  RANK_TIERS,
+  useProgressionStore,
+} from '../stores/progressionStore';
 import {
   useSettingsStore,
   type ChainPromptMode,
+  type GraphicsQuality,
 } from '../stores/settingsStore';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
@@ -35,6 +40,8 @@ import {
   CARD_SLEEVES,
   CardBackArtwork,
   DUEL_MAT_THEMES,
+  DuelGemIcon,
+  RankBadgeIcon,
   type CardSleeveId,
   type DuelMatThemeId,
 } from './YgoIcons';
@@ -59,6 +66,7 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
   const chainPromptMode = useSettingsStore((s) => s.chainPromptMode);
   const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
+  const graphicsQuality = useSettingsStore((s) => s.graphicsQuality);
 
   const setDuelistName = useSettingsStore((s) => s.setDuelistName);
   const setSfxEnabled = useSettingsStore((s) => s.setSfxEnabled);
@@ -75,10 +83,14 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const setCardSleeve = useSettingsStore((s) => s.setCardSleeve);
   const setChainPromptMode = useSettingsStore((s) => s.setChainPromptMode);
   const setConfirmEndPhase = useSettingsStore((s) => s.setConfirmEndPhase);
+  const setGraphicsQuality = useSettingsStore((s) => s.setGraphicsQuality);
   const resetOnboarding = useSettingsStore((s) => s.resetOnboarding);
 
   const wins = useProgressionStore((s) => s.wins);
   const losses = useProgressionStore((s) => s.losses);
+  const rankInfo = getRankInfo(wins);
+  const nextRankTier =
+    RANK_TIERS.find((t) => t.minWins > rankInfo.minWins) ?? null;
   const matchHistory = useProgressionStore((s) => s.matchHistory);
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const hydrateFromCloud = useProgressionStore((s) => s.hydrateFromCloud);
@@ -173,6 +185,63 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
       </div>
 
       <div className="space-y-3">
+        {/* Ranked Ladder Card */}
+        <div className="rounded-2xl border border-amber-400/35 bg-gradient-to-br from-slate-900/95 via-amber-950/20 to-slate-900/95 p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <RankBadgeIcon color={rankInfo.color} className="w-11 h-11 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                  Ranked Ladder
+                </div>
+                <div
+                  className="text-lg font-black leading-tight"
+                  style={{ color: rankInfo.color }}
+                >
+                  {rankInfo.label}
+                </div>
+                <div className="text-[11px] text-slate-300">
+                  {nextRankTier ? (
+                    <>
+                      Još{' '}
+                      <strong className="text-white">
+                        {Math.max(0, nextRankTier.minWins - wins)}
+                      </strong>{' '}
+                      pobeda do <strong>{nextRankTier.label}</strong> (+
+                      {nextRankTier.gemsReward} Gems)
+                    </>
+                  ) : (
+                    'Dostigao si vrhunski rang: King of Games!'
+                  )}
+                </div>
+              </div>
+            </div>
+            {nextRankTier && (
+              <div className="inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-mono font-black text-sky-200 shrink-0">
+                <DuelGemIcon className="w-3.5 h-3.5" />+{nextRankTier.gemsReward}
+              </div>
+            )}
+          </div>
+          {nextRankTier && (
+            <div className="h-2 rounded-full bg-slate-950 overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round(
+                      ((wins - rankInfo.minWins) /
+                        Math.max(1, nextRankTier.minWins - rankInfo.minWins)) *
+                        100,
+                    ),
+                  )}%`,
+                  backgroundColor: rankInfo.color,
+                }}
+              />
+            </div>
+          )}
+        </div>
+
         {/* Duelist Profile Name */}
         <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-2.5">
           <div className="flex items-center gap-2 font-bold text-sm text-white">
@@ -395,6 +464,37 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
         </SettingRow>
 
         {/* Animation Speed */}
+        <SettingRow
+          icon={Zap}
+          title="3D Kvalitet grafike (iPhone baterija)"
+          description="Eco mod smanjuje rezoluciju 3D arene i čestica radi uštede baterije."
+        >
+          <div className="inline-flex rounded-xl bg-slate-950 border border-white/10 p-0.5">
+            {(
+              [
+                ['high', 'High'],
+                ['eco', 'Eco'],
+              ] as [GraphicsQuality, string][]
+            ).map(([q, label]) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setGraphicsQuality(q);
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  graphicsQuality === q
+                    ? 'bg-emerald-400 text-slate-950'
+                    : 'text-slate-400'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </SettingRow>
+
         <SettingRow
           icon={Zap}
           title="Brzina animacija"

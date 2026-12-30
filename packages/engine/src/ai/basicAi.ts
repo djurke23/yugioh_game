@@ -6,6 +6,7 @@ import {
   getEffectiveStats,
   getOpponent,
   getSummonableSynchroMonsters,
+  getSummonableXyzMonsters,
   getTributeRequirement,
 } from '../queries.js';
 import type { GameAction, GameState, PlayerId } from '../types.js';
@@ -62,9 +63,11 @@ export function chooseAiAction(
         skillId === 'fusion_reserve_cyber' ||
         skillId === 'mark_of_the_dragon' ||
         skillId === 'miracle_draw' ||
+        skillId === 'overlay_network' ||
         ((skillId === 'beatdown' ||
           skillId === 'power_of_tributed' ||
-          skillId === 'tuning_accel') &&
+          skillId === 'tuning_accel' ||
+          skillId === 'zexal_weapon') &&
           myMonsters.some((m) => m.faceUp && m.position === 'ATK') &&
           state.turnNumber > 1) ||
         (skillId === 'last_gamble' &&
@@ -90,8 +93,23 @@ export function chooseAiAction(
       };
     }
 
-    // 0c. Hand Special Summons & Power Bond & Ritual Spells!
-    for (const specialId of [70095154, 37630732, 55761792, 41426869]) {
+    // 0b2. Xyz Summon (Number 39: Utopia / Gagaga Cowboy) when 2 Lv4 monsters are on field!
+    const xyzs = getSummonableXyzMonsters(state, aiPlayerId);
+    if (xyzs.length > 0) {
+      const bestXyz = [...xyzs].sort(
+        (a, b) =>
+          (getCardDefinition(b.cardId).atk ?? 0) -
+          (getCardDefinition(a.cardId).atk ?? 0),
+      )[0];
+      return {
+        type: 'XYZ_SUMMON',
+        playerId: aiPlayerId,
+        xyzInstanceId: bestXyz.instanceId,
+      };
+    }
+
+    // 0c. Hand Special Summons & Power Bond & Ritual Spells & Swords of Revealing Light!
+    for (const specialId of [70095154, 37630732, 55761792, 41426869, 72302403]) {
       const card = hand.find(
         (c) =>
           c.cardId === specialId &&

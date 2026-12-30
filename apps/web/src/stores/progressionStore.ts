@@ -28,9 +28,38 @@ export interface MatchHistoryRecord {
   timestamp: number;
 }
 
+export interface RankTierInfo {
+  id: 'ROOKIE' | 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'LEGEND' | 'KOG';
+  label: string;
+  minWins: number;
+  nextWins: number | null;
+  color: string;
+  gemsReward: number;
+}
+
+export const RANK_TIERS: RankTierInfo[] = [
+  { id: 'ROOKIE', label: 'Rookie', minWins: 0, nextWins: 2, color: '#94a3b8', gemsReward: 0 },
+  { id: 'BRONZE', label: 'Bronze', minWins: 2, nextWins: 5, color: '#d97706', gemsReward: 50 },
+  { id: 'SILVER', label: 'Silver', minWins: 5, nextWins: 9, color: '#cbd5e1', gemsReward: 75 },
+  { id: 'GOLD', label: 'Gold', minWins: 9, nextWins: 14, color: '#fbbf24', gemsReward: 100 },
+  { id: 'PLATINUM', label: 'Platinum', minWins: 14, nextWins: 20, color: '#38bdf8', gemsReward: 150 },
+  { id: 'LEGEND', label: 'Legend', minWins: 20, nextWins: 28, color: '#c084fc', gemsReward: 200 },
+  { id: 'KOG', label: 'King of Games', minWins: 28, nextWins: null, color: '#f43f5e', gemsReward: 350 },
+];
+
+export function getRankInfo(wins: number): RankTierInfo {
+  let current = RANK_TIERS[0];
+  for (const t of RANK_TIERS) {
+    if (wins >= t.minWins) current = t;
+    else break;
+  }
+  return current;
+}
+
 interface PersistedProgression {
   gold: number;
   gems: number;
+  craftPoints: number;
   unlockedCharacters: CharacterId[];
   characterXp: Record<CharacterId, number>;
   clearedStoryStages: string[];
@@ -45,7 +74,8 @@ interface PersistedProgression {
 const DEFAULT_PROGRESSION: PersistedProgression = {
   gold: 1500,
   gems: 200,
-  unlockedCharacters: ['yugi', 'kaiba', 'jaden', 'zane', 'yusei'],
+  craftPoints: 120,
+  unlockedCharacters: ['yugi', 'kaiba', 'jaden', 'zane', 'yusei', 'yuma'],
   characterXp: {
     yugi: 0,
     kaiba: 0,
@@ -56,6 +86,7 @@ const DEFAULT_PROGRESSION: PersistedProgression = {
     jaden: 0,
     zane: 0,
     yusei: 0,
+    yuma: 0,
   },
   clearedStoryStages: [],
   clearedConquestStages: [],
@@ -98,6 +129,7 @@ function loadProgression(): PersistedProgression {
         'jaden',
         'zane',
         'yusei',
+        'yuma',
       ]),
     ) as CharacterId[];
     return {
@@ -136,6 +168,8 @@ interface ProgressionStore extends PersistedProgression {
   ) => boolean;
   unlockCharacterWithGold: (characterId: CharacterId) => boolean;
   addRewardCurrency: (gold: number, gems: number) => void;
+  dismantleExcessCards: () => { cardsDismantled: number; cpGained: number };
+  craftCard: (cardId: number, costCp?: number) => boolean;
   recordMatch: (entry: Omit<MatchHistoryRecord, 'id' | 'timestamp'>) => void;
   hydrateFromCloud: (partial: Partial<PersistedProgression>) => void;
 }
@@ -146,6 +180,7 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
     saveProgression({
       gold: s.gold,
       gems: s.gems,
+      craftPoints: s.craftPoints,
       unlockedCharacters: s.unlockedCharacters,
       characterXp: s.characterXp,
       clearedStoryStages: s.clearedStoryStages,
@@ -258,6 +293,41 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
       persist();
     },
 
+    dismantleExcessCards: () => {
+      const s = get();
+      const nextOwned = { ...s.ownedCards };
+      let cardsDismantled = 0;
+      for (const [idStr, count] of Object.entries(nextOwned)) {
+        if (count > 3) {
+          const extra = count - 3;
+          cardsDismantled += extra;
+          nextOwned[Number(idStr)] = 3;
+        }
+      }
+      const cpGained = cardsDismantled * 15;
+      if (cardsDismantled > 0) {
+        set({
+          ownedCards: nextOwned,
+          craftPoints: s.craftPoints + cpGained,
+        });
+        persist();
+      }
+      return { cardsDismantled, cpGained };
+    },
+
+    craftCard: (cardId, costCp = 30) => {
+      const s = get();
+      if (s.craftPoints < costCp) return false;
+      const cur = s.ownedCards[cardId] ?? 0;
+      if (cur >= 3) return false;
+      set({
+        craftPoints: s.craftPoints - costCp,
+        ownedCards: { ...s.ownedCards, [cardId]: cur + 1 },
+      });
+      persist();
+      return true;
+    },
+
     recordMatch: (entry) => {
       const s = get();
       const record: MatchHistoryRecord = {
@@ -265,9 +335,17 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
         id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: Date.now(),
       };
+      const nextWins = entry.result === 'WIN' ? s.wins + 1 : s.wins;
+      const prevRank = getRankInfo(s.wins);
+      const nextRank = getRankInfo(nextWins);
+      const rankUpGems =
+        entry.result === 'WIN' && nextRank.id !== prevRank.id
+          ? nextRank.gemsReward
+          : 0;
       set({
-        wins: entry.result === 'WIN' ? s.wins + 1 : s.wins,
+        wins: nextWins,
         losses: entry.result === 'LOSS' ? s.losses + 1 : s.losses,
+        gems: s.gems + rankUpGems,
         matchHistory: [record, ...s.matchHistory].slice(0, 30),
       });
       persist();

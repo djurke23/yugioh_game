@@ -401,3 +401,51 @@ export function getSummonableSynchroMonsters(
     (c) => getSynchroMaterialCombo(state, playerId, c.cardId) !== null,
   );
 }
+
+/**
+ * ZEXAL Xyz Summon Helper:
+ * Finds 2 face-up non-Xyz monsters on player's field whose Level equals the Xyz Monster's Rank!
+ */
+export function getXyzMaterialCombo(
+  state: GameState,
+  playerId: PlayerId,
+  xyzCardId: number,
+): string[] | null {
+  const def = getCardDefinition(xyzCardId);
+  if (def.frameType !== 'xyz' || !def.level) return null;
+  const rank = def.level;
+
+  const matches = getCardsInZone(state, playerId, 'MONSTER').filter((c) => {
+    if (!c.faceUp) return false;
+    const md = getCardDefinition(c.cardId);
+    return md.frameType !== 'xyz' && md.level === rank;
+  });
+
+  if (matches.length < 2) return null;
+  return [matches[0].instanceId, matches[1].instanceId];
+}
+
+export function getSummonableXyzMonsters(
+  state: GameState,
+  playerId: PlayerId,
+): CardInstance[] {
+  if (state.winnerId || state.pendingPrompt) return [];
+  if (state.activePlayerId !== playerId) return [];
+  if (state.phase !== 'MAIN1' && state.phase !== 'MAIN2') return [];
+  return getCardsInZone(state, playerId, 'EXTRA').filter(
+    (c) => getXyzMaterialCombo(state, playerId, c.cardId) !== null,
+  );
+}
+
+/**
+ * Swords of Revealing Light (72302403): blocks opponent from declaring attacks while face-up!
+ */
+export function isSwordsBlockingAttacks(
+  state: GameState,
+  attackerPlayerId: PlayerId,
+): boolean {
+  const opp = getOpponent(attackerPlayerId);
+  return getCardsInZone(state, opp, 'SPELL_TRAP').some(
+    (c) => c.cardId === 72302403 && c.faceUp,
+  );
+}

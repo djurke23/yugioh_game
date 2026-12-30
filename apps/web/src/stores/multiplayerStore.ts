@@ -62,6 +62,14 @@ function getDefaultServerUrl(): string {
   return 'http://localhost:3001';
 }
 
+export interface RoomEmote {
+  id: string;
+  senderName: string;
+  characterId: string;
+  text: string;
+  timestamp: number;
+}
+
 interface MultiplayerStore {
   serverUrl: string;
   connected: boolean;
@@ -72,6 +80,7 @@ interface MultiplayerStore {
   yourPlayerId: PlayerId | null;
   turnTimeLeft: number | null;
   chat: RoomChatMessage[];
+  activeEmote: RoomEmote | null;
   error: string | null;
 
   setServerUrl: (url: string) => void;
@@ -87,6 +96,7 @@ interface MultiplayerStore {
   sendDuelAction: (action: GameAction) => void;
   surrender: () => void;
   sendChat: (message: string) => void;
+  sendEmote: (text: string) => void;
   leaveRoom: () => void;
   clearError: () => void;
 }
@@ -179,6 +189,15 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
       set((st) => ({ chat: [...st.chat, msg].slice(-40) }));
     });
 
+    s.on('room:emote', (emote: RoomEmote) => {
+      set({ activeEmote: emote });
+      setTimeout(() => {
+        if (get().activeEmote?.id === emote.id) {
+          set({ activeEmote: null });
+        }
+      }, 3200);
+    });
+
     s.on(
       'duel:state',
       (payload: {
@@ -235,6 +254,7 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
     yourPlayerId: null,
     turnTimeLeft: null,
     chat: [],
+    activeEmote: null,
     error: null,
 
     setServerUrl: (url) => {
@@ -317,6 +337,10 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
 
     sendChat: (message) => {
       socket?.emit('room:chat', { message });
+    },
+
+    sendEmote: (text) => {
+      socket?.emit('room:emote', { text });
     },
 
     leaveRoom: () => {

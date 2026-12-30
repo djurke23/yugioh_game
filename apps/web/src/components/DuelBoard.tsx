@@ -2,19 +2,27 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import {
   canActivatePlayerSkill,
+  chooseAiAction,
   getCardActions,
   getCardsInZone,
   getEffectiveStats,
   getOpponent,
   getSkillDefinition,
   getSummonableSynchroMonsters,
+  getSummonableXyzMonsters,
   projectStateForPlayer,
   type Phase,
   type PlayerId,
 } from '@yugioh/engine';
-import { getCampaignStage, getCardDefinition, getCharacter } from '@yugioh/shared';
+import {
+  getCampaignStage,
+  getCardDefinition,
+  getCharacter,
+  type CharacterId,
+} from '@yugioh/shared';
 import {
   ArrowRight,
+  Bot,
   Clock,
   Crown,
   Eye,
@@ -23,6 +31,7 @@ import {
   Home,
   Layers,
   Link2,
+  MessageCircle,
   Music,
   RotateCcw,
   ScrollText,
@@ -98,12 +107,23 @@ export function DuelBoard() {
   const leaveOnlineRoom = useMultiplayerStore((s) => s.leaveRoom);
   const surrenderOnline = useMultiplayerStore((s) => s.surrender);
   const onlineRoom = useMultiplayerStore((s) => s.room);
+  const activeEmote = useMultiplayerStore((s) => s.activeEmote);
+  const sendEmote = useMultiplayerStore((s) => s.sendEmote);
   const disconnectedPlayer =
     mode === 'ONLINE_PVP'
       ? onlineRoom?.players.find((p) => !p.connected)
       : undefined;
 
   const [postDialogueDone, setPostDialogueDone] = useState(false);
+  const [autoDuel, setAutoDuel] = useState(false);
+  const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
+
+  const PVP_EMOTES = [
+    'Vreme je za duel!',
+    'Moja zamka se aktivira!',
+    'Srce karata me ne vara!',
+    'Odličan potez!',
+  ];
 
   const dragToPlayEnabled = useSettingsStore((s) => s.dragToPlayEnabled);
   const showHints = useSettingsStore((s) => s.showHints);
@@ -163,6 +183,28 @@ export function DuelBoard() {
     setDuelBgmClimax(isClimax);
   }, [isClimax]);
 
+  // Duel Links AUTO-DUEL Runner (takes over P1 using Pro AI in VS_AI matches!)
+  useEffect(() => {
+    if (!autoDuel || mode !== 'VS_AI' || !gameState || gameState.winnerId) {
+      if (hasWinner && autoDuel) setAutoDuel(false);
+      return;
+    }
+    const p1NeedsAction =
+      (gameState.pendingPrompt && gameState.pendingPrompt.playerId === 'P1') ||
+      (!gameState.pendingPrompt && gameState.activePlayerId === 'P1' && !aiThinking);
+    if (!p1NeedsAction) return;
+
+    const timer = setTimeout(() => {
+      const latest = useDuelStore.getState().gameState;
+      if (!latest || latest.winnerId) return;
+      const action = chooseAiAction(latest, 'P1', 'PRO');
+      if (action) {
+        useDuelStore.getState().performAction(action);
+      }
+    }, 420);
+    return () => clearTimeout(timer);
+  }, [autoDuel, mode, gameState, aiThinking, hasWinner]);
+
   if (!gameState) return null;
 
   const activeTheme =
@@ -188,6 +230,9 @@ export function DuelBoard() {
   const oppBanished = getCardsInZone(gameState, oppId, 'BANISHED');
   const summonableSynchros = isViewerTurn
     ? getSummonableSynchroMonsters(gameState, viewerId)
+    : [];
+  const summonableXyz = isViewerTurn
+    ? getSummonableXyzMonsters(gameState, viewerId)
     : [];
   const equippedTargets = new Set(
     Object.values(gameState.cards)
@@ -317,6 +362,18 @@ export function DuelBoard() {
     }
 
     if (ownerSide === 'VIEWER') {
+      // 1-Tap Battle Flow: tapping a ready ATK monster during Battle Phase immediately selects it to attack!
+      if (isViewerTurn && gameState.phase === 'BATTLE') {
+        const acts = getCardActions(gameState, viewerId, instanceId);
+        if (acts.canAttack) {
+          playSfx('click');
+          startAttackSelection(
+            attackingCardId === instanceId ? null : instanceId,
+          );
+          selectCard(instanceId);
+          return;
+        }
+      }
       selectCard(selectedCardId === instanceId ? null : instanceId);
     }
   };
@@ -495,6 +552,69 @@ export function DuelBoard() {
             >
               CH:{chainPromptMode === 'ALWAYS' ? 'ON' : chainPromptMode}
             </button>
+            {mode === 'VS_AI' && (
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setAutoDuel((v) => !v);
+                }}
+                className={`rounded-lg border px-2 py-1 text-[10px] font-black flex items-center gap-1 cursor-pointer transition ${
+                  autoDuel
+                    ? 'border-emerald-300 bg-emerald-400 text-slate-950 shadow-[0_0_14px_rgba(52,211,153,0.75)] animate-pulse'
+                    : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                }`}
+                title="Duel Links AUTO-DUEL (Pro AI igra za tebe)"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                AUTO
+              </button>
+            )}
+            {mode === 'ONLINE_PVP' && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    setEmoteMenuOpen((v) => !v);
+                  }}
+                  className={`rounded-lg border px-2 py-1 text-[10px] font-black flex items-center gap-1 cursor-pointer transition ${
+                    emoteMenuOpen
+                      ? 'border-amber-400 bg-amber-400/25 text-amber-200'
+                      : 'border-white/10 bg-white/5 text-slate-200'
+                  }`}
+                  title="Pošalji anime Emote u PvP"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-amber-300" />
+                  Emote
+                </button>
+                <AnimatePresence>
+                  {emoteMenuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      className="absolute left-0 top-9 z-40 w-52 rounded-2xl border border-amber-400/50 bg-slate-950/95 p-1.5 shadow-2xl space-y-1"
+                    >
+                      {PVP_EMOTES.map((line) => (
+                        <button
+                          key={line}
+                          type="button"
+                          onClick={() => {
+                            playSfx('click');
+                            sendEmote(line);
+                            setEmoteMenuOpen(false);
+                          }}
+                          className="w-full text-left rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-100 hover:bg-amber-400/20 hover:text-amber-200 cursor-pointer"
+                        >
+                          &ldquo;{line}&rdquo;
+                        </button>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setMobileLogOpen(true)}
@@ -729,6 +849,13 @@ export function DuelBoard() {
                                 : undefined
                             }
                             size="sm"
+                            badge={
+                              card.faceUp &&
+                              (gameState.cards[card.instanceId]
+                                ?.attachedMaterialIds?.length ?? 0) > 0
+                                ? `OU:${gameState.cards[card.instanceId].attachedMaterialIds!.length}`
+                                : undefined
+                            }
                             highlighted={attackingCardId ? 'attack-target' : 'none'}
                             onHover={() => card.cardId && inspectCard(card.cardId)}
                             onClick={() => handleMonsterClick(card.instanceId, 'OPP')}
@@ -836,6 +963,30 @@ export function DuelBoard() {
                   >
                     <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
                     <span>Synchro: {sDef.name.split(' ')[0]}</span>
+                  </button>
+                );
+              })}
+
+              {/* ZEXAL Xyz Summon Button(s) when 2 monsters share the same Level as Rank! */}
+              {summonableXyz.map((xyz) => {
+                const xDef = getCardDefinition(xyz.cardId);
+                return (
+                  <button
+                    key={xyz.instanceId}
+                    type="button"
+                    onClick={() => {
+                      playSfx('ace_summon');
+                      performAction({
+                        type: 'XYZ_SUMMON',
+                        playerId: viewerId,
+                        xyzInstanceId: xyz.instanceId,
+                      });
+                    }}
+                    className="rounded-lg bg-gradient-to-r from-slate-950 via-violet-950 to-slate-950 border border-amber-400 px-2.5 py-1.5 text-[11px] font-black text-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.75)] animate-pulse flex items-center gap-1 cursor-pointer"
+                    title={`Xyz Summon: ${xDef.name}`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <span>XYZ: {xDef.name.replace('Number 39: ', '')}</span>
                   </button>
                 );
               })}
@@ -1031,11 +1182,14 @@ export function DuelBoard() {
                             badge={
                               !card.faceUp
                                 ? 'SET'
-                                : equippedTargets.has(card.instanceId)
-                                  ? 'EQ'
-                                  : card.hasAttacked
-                                    ? 'ATK✓'
-                                    : undefined
+                                : (gameState.cards[card.instanceId]
+                                      ?.attachedMaterialIds?.length ?? 0) > 0
+                                  ? `OU:${gameState.cards[card.instanceId].attachedMaterialIds!.length}`
+                                  : equippedTargets.has(card.instanceId)
+                                    ? 'EQ'
+                                    : card.hasAttacked
+                                      ? 'ATK✓'
+                                      : undefined
                             }
                             highlighted={
                               selectedCardId === card.instanceId ||
@@ -1620,6 +1774,36 @@ export function DuelBoard() {
               </motion.div>
             </div>
           )}
+        {/* Floating PvP Anime Emote Speech Bubble */}
+        <AnimatePresence>
+          {activeEmote && (
+            <motion.div
+              key={activeEmote.id}
+              initial={{ opacity: 0, y: -16, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.9 }}
+              className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-[65] max-w-xs w-[90%] rounded-2xl border-2 border-amber-300/85 bg-slate-950/95 px-3.5 py-2.5 shadow-[0_0_28px_rgba(251,191,36,0.55)] flex items-center gap-2.5"
+            >
+              <img
+                src={
+                  getCharacter(
+                    (activeEmote.characterId as CharacterId) || 'yugi',
+                  ).portraitUrl
+                }
+                alt={activeEmote.senderName}
+                className="w-10 h-10 rounded-xl object-cover border-2 border-amber-300 shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="text-[10px] font-black uppercase tracking-wider text-amber-300 truncate">
+                  {activeEmote.senderName}
+                </div>
+                <div className="text-xs font-bold text-white leading-snug">
+                  &ldquo;{activeEmote.text}&rdquo;
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
 
       {/* Right Desktop Inspector & Log */}

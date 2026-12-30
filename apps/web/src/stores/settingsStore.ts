@@ -5,6 +5,7 @@ import type { CardSleeveId, DuelMatThemeId } from '../components/YgoIcons';
 export type AnimationSpeed = 'normal' | 'fast';
 export type PreferredCharacter = CharacterId;
 export type ChainPromptMode = 'AUTO' | 'ALWAYS' | 'OFF';
+export type GraphicsQuality = 'high' | 'eco';
 
 function normalizeCharacter(val: unknown): CharacterId {
   if (typeof val !== 'string') return 'yugi';
@@ -19,6 +20,7 @@ function normalizeCharacter(val: unknown): CharacterId {
     'jaden',
     'zane',
     'yusei',
+    'yuma',
   ];
   return (valid.includes(lower as CharacterId) ? lower : 'yugi') as CharacterId;
 }
@@ -41,6 +43,7 @@ interface SettingsState {
   chainPromptMode: ChainPromptMode;
   confirmEndPhase: boolean;
   board3dEnabled: boolean;
+  graphicsQuality: GraphicsQuality;
 
   completeOnboarding: (character?: PreferredCharacter | 'YUGI' | 'KAIBA') => void;
   resetOnboarding: () => void;
@@ -60,6 +63,7 @@ interface SettingsState {
   setChainPromptMode: (mode: ChainPromptMode) => void;
   setConfirmEndPhase: (confirm: boolean) => void;
   setBoard3dEnabled: (enabled: boolean) => void;
+  setGraphicsQuality: (quality: GraphicsQuality) => void;
 }
 
 const STORAGE_KEY = 'yugioh_dm_settings_v1';
@@ -83,6 +87,7 @@ type PersistedFields = Pick<
   | 'chainPromptMode'
   | 'confirmEndPhase'
   | 'board3dEnabled'
+  | 'graphicsQuality'
 >;
 
 const DEFAULTS: PersistedFields = {
@@ -103,6 +108,7 @@ const DEFAULTS: PersistedFields = {
   chainPromptMode: 'AUTO',
   confirmEndPhase: true,
   board3dEnabled: true,
+  graphicsQuality: 'high',
 };
 
 function loadInitial(): PersistedFields {
@@ -149,6 +155,7 @@ function persistFrom(s: SettingsState): void {
     chainPromptMode: s.chainPromptMode,
     confirmEndPhase: s.confirmEndPhase,
     board3dEnabled: s.board3dEnabled,
+    graphicsQuality: s.graphicsQuality,
   });
 }
 
@@ -230,6 +237,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setBoard3dEnabled: (board3dEnabled) => {
     set({ board3dEnabled });
+    persistFrom(get());
+  },
+  setGraphicsQuality: (graphicsQuality) => {
+    set({ graphicsQuality });
     persistFrom(get());
   },
 }));

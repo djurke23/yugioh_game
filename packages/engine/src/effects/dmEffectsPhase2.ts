@@ -1489,4 +1489,187 @@ export function registerDmPhase2Effects(): void {
       },
     ],
   });
+
+  // =========================================================================
+  // PHASE 6: SWORDS OF REVEALING LIGHT, KURIBOH & ZEXAL XYZ (UTOPIA, COWBOY)
+  // =========================================================================
+
+  // 72302403: Swords of Revealing Light — Flips all opp monsters face-up & blocks attacks for 3 opp turns!
+  registerCardScript(72302403, {
+    effects: [
+      {
+        id: 'swords_of_revealing_light',
+        label: 'Swords of Revealing Light (Blokira napade 3 poteza)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        staysOnField: true,
+        canActivate: () => true,
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const card = state.cards[sourceId];
+          if (card) card.counters.swordsTurns = 3;
+          const opp = getOpponent(playerId);
+          for (const m of getCardsInZone(state, opp, 'MONSTER')) {
+            if (!m.faceUp) {
+              m.faceUp = true;
+              events.push({
+                type: 'MONSTER_FLIPPED',
+                playerId: opp,
+                cardInstanceId: m.instanceId,
+                cardId: m.cardId,
+              });
+            }
+          }
+          events.push({
+            type: 'LOG',
+            message: 'Swords of Revealing Light! Protivnik ne može da napada naredna 3 poteza!',
+          });
+        },
+      },
+    ],
+  });
+
+  // 40640057: Kuriboh — Discard from HAND on opponent attack to negate battle damage!
+  registerCardScript(40640057, {
+    effects: [
+      {
+        id: 'kuriboh_guard',
+        label: 'Kuriboh (Odbaci iz ruke — blokira napad i štetu!)',
+        kind: 'TRIGGER',
+        spellSpeed: 2,
+        triggers: ['ATTACK_DECLARED'],
+        canActivate: ({ state, playerId, sourceId, triggerEvent }) => {
+          const card = state.cards[sourceId];
+          return (
+            !!card &&
+            card.zone === 'HAND' &&
+            !!triggerEvent &&
+            triggerEvent.type === 'ATTACK_DECLARED' &&
+            triggerEvent.attackerPlayerId !== playerId
+          );
+        },
+        resolve: ({ state, sourceId, events }) => {
+          sendToGY(state, sourceId, events);
+          if (state.pendingBattle) {
+            const atkCard = state.cards[state.pendingBattle.attackerId];
+            if (atkCard) atkCard.hasAttacked = true;
+            state.pendingBattle = null;
+          }
+          events.push({
+            type: 'LOG',
+            message: 'Kuriboh je odbačen iz ruke — napad i šteta su potpuno blokirani!',
+          });
+        },
+      },
+    ],
+  });
+
+  // 26082117: Gagaga Magician (ZEXAL Lv4) — Ignition once per turn: +400 ATK boost!
+  registerCardScript(26082117, {
+    effects: [
+      {
+        id: 'gagaga_boost',
+        label: 'Gagaga Magician: Arcane Boost (+400 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const card = state.cards[sourceId];
+          return (
+            !!card &&
+            card.zone === 'MONSTER' &&
+            card.faceUp &&
+            (card.counters.usedTurn ?? 0) !== state.turnNumber
+          );
+        },
+        resolve: ({ state, sourceId, events }) => {
+          const card = state.cards[sourceId];
+          if (!card) return;
+          card.counters.usedTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'mod'),
+            targetInstanceId: card.instanceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({
+            type: 'LOG',
+            message: 'Gagaga Magician dobija +400 ATK do kraja poteza!',
+          });
+        },
+      },
+    ],
+  });
+
+  // 84013237: Number 39: Utopia (ZEXAL Rank 4 Xyz) — Detach 1 Overlay Unit to NEGATE any attack!
+  registerCardScript(84013237, {
+    effects: [
+      {
+        id: 'utopia_negate_attack',
+        label: 'Number 39: Utopia (Odvoji 1 Xyz materijal — Poništi napad!)',
+        kind: 'TRIGGER',
+        spellSpeed: 2,
+        triggers: ['ATTACK_DECLARED'],
+        canActivate: ({ state, playerId, sourceId, triggerEvent }) => {
+          const utopia = state.cards[sourceId];
+          return (
+            !!utopia &&
+            utopia.zone === 'MONSTER' &&
+            utopia.faceUp &&
+            utopia.attachedMaterialIds.length > 0 &&
+            !!triggerEvent &&
+            triggerEvent.type === 'ATTACK_DECLARED' &&
+            triggerEvent.attackerPlayerId !== playerId
+          );
+        },
+        resolve: ({ state, sourceId, events }) => {
+          const utopia = state.cards[sourceId];
+          if (!utopia || utopia.attachedMaterialIds.length === 0) return;
+          const detached = utopia.attachedMaterialIds.pop()!;
+          sendToGY(state, detached, events);
+          if (state.pendingBattle) {
+            const atkCard = state.cards[state.pendingBattle.attackerId];
+            if (atkCard) atkCard.hasAttacked = true;
+            state.pendingBattle = null;
+          }
+          events.push({
+            type: 'LOG',
+            message: `Number 39: Utopia odvaja 1 Overlay Unit (${utopia.attachedMaterialIds.length} preostalo) i poništava napad!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 12014404: Gagaga Cowboy (ZEXAL Rank 4 Xyz) — Ignition once per turn: Detach 1 Overlay Unit for 800 Burn!
+  registerCardScript(12014404, {
+    effects: [
+      {
+        id: 'gagaga_cowboy_burn',
+        label: 'Gagaga Cowboy: Odvoji 1 Xyz materijal (800 štete protivniku!)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const card = state.cards[sourceId];
+          return (
+            !!card &&
+            card.zone === 'MONSTER' &&
+            card.faceUp &&
+            card.attachedMaterialIds.length > 0 &&
+            (card.counters.usedTurn ?? 0) !== state.turnNumber
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const card = state.cards[sourceId];
+          if (!card || card.attachedMaterialIds.length === 0) return;
+          card.counters.usedTurn = state.turnNumber;
+          const detached = card.attachedMaterialIds.pop()!;
+          sendToGY(state, detached, events);
+          changeLP(state, getOpponent(playerId), -800, 'EFFECT', events);
+          events.push({
+            type: 'LOG',
+            message: `Gagaga Cowboy odvaja 1 Overlay Unit i nanosi 800 štete protivniku!`,
+          });
+        },
+      },
+    ],
+  });
 }

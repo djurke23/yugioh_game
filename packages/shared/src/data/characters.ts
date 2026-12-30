@@ -15,7 +15,8 @@ export type CharacterId =
   | 'marik'
   | 'jaden'
   | 'zane'
-  | 'yusei';
+  | 'yusei'
+  | 'yuma';
 
 export type SkillId =
   | 'destiny_draw'
@@ -35,7 +36,9 @@ export type SkillId =
   | 'cyber_style'
   | 'fusion_reserve_cyber'
   | 'mark_of_the_dragon'
-  | 'tuning_accel';
+  | 'tuning_accel'
+  | 'zexal_weapon'
+  | 'overlay_network';
 
 export interface CharacterSkillMeta {
   id: SkillId;
@@ -50,7 +53,7 @@ export interface CharacterProfile {
   id: CharacterId;
   name: string;
   title: string;
-  era: 'DM' | 'GX' | '5DS';
+  era: 'DM' | 'GX' | '5DS' | 'ZEXAL';
   portraitUrl: string;
   accentColor: string;
   aceCardId: number;
@@ -687,6 +690,81 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
           62279055, 29401950,
         ],
         extraDeck: [44508094, 44508094, 60800381, 60800381],
+      },
+    },
+  },
+
+  yuma: {
+    id: 'yuma',
+    name: 'Yuma Tsukumo',
+    title: 'Key Holder · Xyz Champion (ZEXAL)',
+    era: 'ZEXAL',
+    portraitUrl: '/portraits/yuma.svg',
+    accentColor: '#f59e0b',
+    aceCardId: 84013237, // Number 39: Utopia
+    aceDialogue: 'Gradim Overlay Mrežu! Xyz Summon — pojavi se, Number 39: Utopia!',
+    skillDialogue: 'Feeling the flow! Aktiviram ZEXAL veštinu!',
+    victoryDialogue: 'High-five the sky! Pobeda je naša!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'ZEXAL Xyz Era lik (otključan!)',
+    skills: [
+      {
+        id: 'overlay_network',
+        name: 'Overlay Network!',
+        description:
+          'Jednom po duelu u Main Phase: Dodaje "Gagaga Magician" (Lv4) direktno u ruku za brzi Rank 4 Xyz Summon!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'zexal_weapon',
+        name: 'ZEXAL Weapon (+1000)',
+        description:
+          'Jednom po duelu u Main Phase: Tvoje najjače Xyz čudovište dobija +1000 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          26082117, 26082117, 26082117, // 3x Gagaga Magician (Lv4)
+          91152256, 91152256, 91152256, // 3x Celtic Guardian (Lv4)
+          14898066, 14898066, 14898066, // 3x Vorse Raider (Lv4)
+          50930991, 50930991, // 2x Neo the Magic Swordsman (Lv4)
+          40640057, // Kuriboh
+          72302403, // Swords of Revealing Light
+          55144522, // Pot of Greed
+          83764718, // Monster Reborn
+          70046172, // Rush Recklessly
+          5318639,  // MST
+          44095762, // Mirror Force
+          56120475, // Sakuretsu Armor
+          97077563, // Call of the Haunted
+        ],
+        extraDeck: [84013237, 84013237, 12014404, 12014404],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          26082117, 26082117, 26082117,
+          91152256, 91152256, 91152256,
+          14898066, 14898066, 14898066,
+          50930991, 50930991, 50930991,
+          97590747, 97590747, 97590747,
+          15025844, 15025844,
+          40640057, 40640057,
+          26202165, 26202165,
+          72302403, 72302403,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563,
+          62279055, 29401950,
+        ],
+        extraDeck: [84013237, 84013237, 12014404, 12014404],
       },
     },
   },

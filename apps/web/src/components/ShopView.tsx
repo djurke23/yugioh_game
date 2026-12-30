@@ -24,7 +24,7 @@ import {
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { ThreeBoosterPack } from './ThreeBoosterPack';
-import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
+import { CraftPointIcon, DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 type ShopTab = 'PACKS' | 'CHARACTERS';
@@ -62,15 +62,25 @@ const RARITY_STYLES: Record<
 export function ShopView() {
   const gold = useProgressionStore((s) => s.gold);
   const gems = useProgressionStore((s) => s.gems);
+  const craftPoints = useProgressionStore((s) => s.craftPoints);
+  const ownedCards = useProgressionStore((s) => s.ownedCards);
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
   const packsOpened = useProgressionStore((s) => s.packsOpened);
   const buyPackAndRecord = useProgressionStore((s) => s.buyPackAndRecord);
+  const dismantleExcessCards = useProgressionStore(
+    (s) => s.dismantleExcessCards,
+  );
   const unlockCharacterWithGold = useProgressionStore(
     (s) => s.unlockCharacterWithGold,
   );
 
   const [tab, setTab] = useState<ShopTab>('PACKS');
+  const [craftToast, setCraftToast] = useState<string | null>(null);
+  const excessCount = Object.values(ownedCards).reduce(
+    (acc, n) => acc + Math.max(0, n - 3),
+    0,
+  );
   const [openingPack, setOpeningPack] = useState<{
     pack: BoosterPackDefinition;
     pulled: BoosterPackPoolItem[];
@@ -169,7 +179,45 @@ export function ShopView() {
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            Likovi ({unlockedCharacters.length}/6)
+            Likovi ({unlockedCharacters.length}/{CHARACTER_LIST.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Master Duel Card Crafting (CP) Bar */}
+      <div className="rounded-2xl border border-fuchsia-400/30 bg-gradient-to-r from-slate-900/90 via-fuchsia-950/30 to-slate-900/90 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-400/50 bg-fuchsia-500/15 px-3 py-1 text-xs font-mono font-black text-fuchsia-200">
+            <CraftPointIcon className="w-4 h-4 shrink-0" />
+            <span>{craftPoints} CP</span>
+          </div>
+          <div className="text-[11px] text-slate-300 leading-snug">
+            Razbij duplikate (&gt;3 kopije) za <strong className="text-fuchsia-300">+15 CP</strong> i kraftuj željene karte u Deck Builder-u (30 CP).
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {craftToast && (
+            <span className="text-[11px] font-bold text-emerald-300">
+              {craftToast}
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={excessCount === 0}
+            onClick={() => {
+              const res = dismantleExcessCards();
+              if (res.cardsDismantled > 0) {
+                playSfx('ace_summon');
+                triggerHaptic('success');
+                setCraftToast(
+                  `+${res.cpGained} CP (${res.cardsDismantled} duplikata)`,
+                );
+                setTimeout(() => setCraftToast(null), 3000);
+              }
+            }}
+            className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/20 hover:bg-fuchsia-500/30 disabled:opacity-40 px-3 py-1.5 text-xs font-black text-fuchsia-100 cursor-pointer shrink-0"
+          >
+            Razbij višak ({excessCount})
           </button>
         </div>
       </div>

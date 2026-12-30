@@ -104,6 +104,51 @@ export const CARD_SLEEVES: Record<
   },
 };
 
+export function RankBadgeIcon({
+  color = '#fbbf24',
+  className = 'w-4 h-4',
+}: {
+  color?: string;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <path
+        d="M24 3 L41 11 V25 C41 35 33 42 24 46 C15 42 7 35 7 25 V11 Z"
+        fill={color}
+        fillOpacity="0.28"
+        stroke={color}
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="24,11 27.5,19 36,20 29.5,25.5 31.2,34 24,29.5 16.8,34 18.5,25.5 12,20 20.5,19"
+        fill={color}
+      />
+    </svg>
+  );
+}
+
+export function CraftPointIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <polygon
+        points="24,4 42,14 42,34 24,44 6,34 6,14"
+        fill="#a855f7"
+        fillOpacity="0.32"
+        stroke="#e879f9"
+        strokeWidth="3"
+      />
+      <polygon
+        points="24,12 34,18 34,30 24,36 14,30 14,18"
+        fill="#f0abfc"
+        fillOpacity="0.55"
+      />
+      <circle cx="24" cy="24" r="4.5" fill="#ffffff" />
+    </svg>
+  );
+}
+
 export function DuelGoldIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">

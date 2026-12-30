@@ -8,7 +8,12 @@ export interface DialogueLine {
 
 export interface CampaignStage {
   id: string;
-  chapterId: 'duelist_kingdom' | 'battle_city' | 'gx_academy' | 'five_ds_neo_domino';
+  chapterId:
+    | 'duelist_kingdom'
+    | 'battle_city'
+    | 'gx_academy'
+    | 'five_ds_neo_domino'
+    | 'zexal_heartland';
   order: number;
   episodeLabel: string;
   title: string;
@@ -30,9 +35,14 @@ export interface CampaignStage {
 }
 
 export interface CampaignChapter {
-  id: 'duelist_kingdom' | 'battle_city' | 'gx_academy' | 'five_ds_neo_domino';
+  id:
+    | 'duelist_kingdom'
+    | 'battle_city'
+    | 'gx_academy'
+    | 'five_ds_neo_domino'
+    | 'zexal_heartland';
   title: string;
-  era: 'DM' | 'GX' | '5DS';
+  era: 'DM' | 'GX' | '5DS' | 'ZEXAL';
   description: string;
   accentColor: string;
   stages: CampaignStage[];
@@ -628,6 +638,95 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           gold: 1500,
           gems: 200,
           xp: 500,
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'zexal_heartland',
+    title: 'Poglavlje 5: Yu-Gi-Oh! ZEXAL — Heartland City',
+    era: 'ZEXAL',
+    description:
+      'Era Xyz Overlay prizivanja! Preklopi 2 čudovišta istog Levela sa Yumom Tsukumom i prizovi Number 39: Utopia!',
+    accentColor: '#f59e0b',
+    stages: [
+      {
+        id: 'zexal_1_yuma_yusei',
+        chapterId: 'zexal_heartland',
+        order: 15,
+        episodeLabel: 'ZEXAL 01 · Xyz vs Synchro',
+        title: 'Overlay protiv Synchro-a',
+        subtitle: 'Yuma Tsukumo vs Yusei Fudo',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yuma',
+        canonPlayerSkillId: 'overlay_network',
+        opponentCharacterId: 'yusei',
+        opponentSkillId: 'mark_of_the_dragon',
+        preDuelDialogue: [
+          {
+            speakerId: 'yuma',
+            text: 'Hej Yusei! Tvoj Synchro je kul, ali čekaj da vidiš moju Overlay Mrežu i Number 39: Utopia!',
+          },
+          {
+            speakerId: 'yusei',
+            text: 'Zanimljiva nova tehnika, Yuma! Hajde da vidimo čije karte sijaju jače — Stardust ili Utopia!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'yusei',
+            text: 'Sjajan Xyz kombo, Yuma! Neverovatna odbrana sa Utopijom!',
+          },
+          {
+            speakerId: 'yuma',
+            text: 'High-five the sky! Hvala na brutalnom duelu, Yusei!',
+          },
+        ],
+        rewards: {
+          gold: 1100,
+          gems: 140,
+          xp: 380,
+        },
+      },
+      {
+        id: 'zexal_2_yuma_yugi',
+        chapterId: 'zexal_heartland',
+        order: 16,
+        episodeLabel: 'ZEXAL 02 · Sudar Generacija',
+        title: 'Utopia protiv Kralja Igara',
+        subtitle: 'Yuma Tsukumo vs Yugi Muto',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yuma',
+        canonPlayerSkillId: 'overlay_network',
+        opponentCharacterId: 'yugi',
+        opponentSkillId: 'destiny_draw',
+        preDuelDialogue: [
+          {
+            speakerId: 'yuma',
+            text: 'Ne mogu da verujem — pravi Yugi Muto! Pokazaću ti šta je ZEXAL energija!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Sviđa mi se tvoja energija, Yuma! Neka najbolji duelist pobedi!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'yugi',
+            text: 'Tvoja vera u karte i Number 39: Utopia su zaista izuzetni, Yuma!',
+          },
+          {
+            speakerId: 'yuma',
+            text: 'USPEO SAM! Pobedio sam legendarnog Kralja Igara!',
+          },
+        ],
+        rewards: {
+          gold: 1600,
+          gems: 220,
+          xp: 550,
         },
       },
     ],

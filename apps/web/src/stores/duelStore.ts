@@ -156,6 +156,7 @@ const ACE_CARD_IDS = new Set([
   46986414, 89631139, 70781052, 66889139, 23995346, 74677422, 77585513,
   78193831, 10000000, 10000010, 10000020, 35809262, 61204971,
   5405694, 64631466, 1546123, 74157028, 44508094, 60800381,
+  84013237, 12014404,
 ]);
 
 function mapEventToFxAndLog(
@@ -204,21 +205,24 @@ function mapEventToFxAndLog(
         ACE_CARD_IDS.has(ev.cardId) ||
         ev.summonType === 'FUSION' ||
         ev.summonType === 'SYNCHRO' ||
+        ev.summonType === 'XYZ' ||
         ev.summonType === 'RITUAL';
       const label =
-        ev.summonType === 'SYNCHRO'
-          ? 'SYNCHRO SUMMON!'
-          : ev.summonType === 'RITUAL'
-            ? 'RITUAL SUMMON!'
-            : ev.summonType === 'FUSION'
-              ? 'FUSION SUMMON!'
-              : ev.summonType === 'TRIBUTE'
-                ? 'TRIBUTE SUMMON!'
-                : ev.summonType === 'SPECIAL'
-                  ? 'SPECIAL SUMMON!'
-                  : ev.summonType === 'FLIP'
-                    ? 'FLIP SUMMON!'
-                    : 'NORMAL SUMMON';
+        ev.summonType === 'XYZ'
+          ? 'XYZ SUMMON!'
+          : ev.summonType === 'SYNCHRO'
+            ? 'SYNCHRO SUMMON!'
+            : ev.summonType === 'RITUAL'
+              ? 'RITUAL SUMMON!'
+              : ev.summonType === 'FUSION'
+                ? 'FUSION SUMMON!'
+                : ev.summonType === 'TRIBUTE'
+                  ? 'TRIBUTE SUMMON!'
+                  : ev.summonType === 'SPECIAL'
+                    ? 'SPECIAL SUMMON!'
+                    : ev.summonType === 'FLIP'
+                      ? 'FLIP SUMMON!'
+                      : 'NORMAL SUMMON';
       return {
         fx: {
           id: fxSeq++,

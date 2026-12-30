@@ -471,5 +471,37 @@ export function runEndPhaseCleanup(
     card.hasChangedPosition = false;
   }
 
+  // Swords of Revealing Light (72302403): counts down at the end of OPPONENT's turns (3 turns!)
+  const endingPlayer = state.activePlayerId;
+  for (const card of Object.values(state.cards)) {
+    if (
+      card.cardId === 72302403 &&
+      card.zone === 'SPELL_TRAP' &&
+      card.faceUp &&
+      card.controllerId !== endingPlayer
+    ) {
+      const rem = (card.counters.swordsTurns ?? 3) - 1;
+      card.counters.swordsTurns = rem;
+      if (rem <= 0) {
+        events.push({
+          type: 'LOG',
+          message: 'Swords of Revealing Light je isteklo nakon 3 poteza i odlazi u GY!',
+        });
+        sendToGY(state, card.instanceId, events, 'STATE_BASED');
+      }
+    }
+  }
+
+  // If any Xyz monster is no longer on field, send its remaining Overlay Units to GY
+  for (const card of Object.values(state.cards)) {
+    if (card.attachedMaterialIds.length > 0 && card.zone !== 'MONSTER') {
+      const mats = [...card.attachedMaterialIds];
+      card.attachedMaterialIds = [];
+      for (const mId of mats) {
+        sendToGY(state, mId, events, 'STATE_BASED');
+      }
+    }
+  }
+
   runStateBasedChecks(state, events);
 }

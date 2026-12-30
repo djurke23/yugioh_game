@@ -9,7 +9,7 @@ export interface BoosterPackDefinition {
   id: string;
   name: string;
   code: string;
-  era: 'DM' | 'GX' | '5DS';
+  era: 'DM' | 'GX' | '5DS' | 'ZEXAL';
   description: string;
   priceGold: number;
   priceGems: number;
@@ -215,6 +215,33 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
       { cardId: 62125438, rarity: 'COMMON' },     // Synchron Explorer
       { cardId: 24094653, rarity: 'COMMON' },     // Polymerization
       { cardId: 70046172, rarity: 'COMMON' },     // Rush Recklessly
+    ],
+  },
+  {
+    id: 'zexal_utopia',
+    name: 'ZEXAL: Number 39 — Utopia Overlay',
+    code: 'ZEX1',
+    era: 'ZEXAL',
+    description:
+      'Xyz Era + kultna odbrana! Number 39: Utopia, Gagaga Cowboy, Gagaga Magician, Swords of Revealing Light i Kuriboh!',
+    priceGold: 450,
+    priceGems: 65,
+    cardsPerPack: 5,
+    gradient: 'from-amber-500 via-rose-800 to-slate-950',
+    spotlightCardId: 84013237,
+    pool: [
+      { cardId: 84013237, rarity: 'ULTRA_RARE' }, // Number 39: Utopia
+      { cardId: 12014404, rarity: 'ULTRA_RARE' }, // Gagaga Cowboy
+      { cardId: 72302403, rarity: 'SUPER_RARE' }, // Swords of Revealing Light
+      { cardId: 40640057, rarity: 'SUPER_RARE' }, // Kuriboh
+      { cardId: 26082117, rarity: 'RARE' },       // Gagaga Magician
+      { cardId: 44095762, rarity: 'RARE' },       // Mirror Force
+      { cardId: 91152256, rarity: 'COMMON' },     // Celtic Guardian
+      { cardId: 14898066, rarity: 'COMMON' },     // Vorse Raider
+      { cardId: 50930991, rarity: 'COMMON' },     // Neo
+      { cardId: 97590747, rarity: 'COMMON' },     // La Jinn
+      { cardId: 70046172, rarity: 'COMMON' },     // Rush Recklessly
+      { cardId: 56120475, rarity: 'COMMON' },     // Sakuretsu Armor
     ],
   },
 ];

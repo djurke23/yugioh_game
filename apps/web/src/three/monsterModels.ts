@@ -23,6 +23,7 @@ export function hasDedicated3DHologram(cardId?: number): boolean {
     10000000, 10000010, 10000020, // Obelisk, Ra, Slifer
     5405694, 64631466, // Black Luster Soldier, Relinquished
     70781052, 77585513, // Summoned Skull, Jinzo
+    84013237, 12014404, // Number 39: Utopia, Gagaga Cowboy (ZEXAL Xyz!)
   ]).has(cardId);
 }
 
@@ -536,7 +537,7 @@ export function buildMonsterHologramForCard(cardId: number): AnimatedMonsterRig 
   if (cardId === 35809262 || cardId === 61204971 || cardId === 5405694) {
     return buildHeroOrGodHologram('hero');
   }
-  if (cardId === 10000000 || cardId === 10000010 || cardId === 10000020) {
+  if (cardId === 10000000 || cardId === 10000010 || cardId === 10000020 || cardId === 84013237 || cardId === 12014404) {
     return buildHeroOrGodHologram('god');
   }
   return buildHeroOrGodHologram('millennium');

@@ -11,7 +11,9 @@ import {
   getSummonableFusionMonsters,
   getSynchroMaterialCombo,
   getTributeRequirement,
+  getXyzMaterialCombo,
   isJinzoActive,
+  isSwordsBlockingAttacks,
 } from './queries.js';
 import { shuffleWithState } from './rng.js';
 import {
@@ -256,6 +258,9 @@ export function dispatchAction(
     case 'SYNCHRO_SUMMON':
       error = handleSynchroSummon(state, action, events);
       break;
+    case 'XYZ_SUMMON':
+      error = handleXyzSummon(state, action, events);
+      break;
     case 'SUBMIT_CHOICE':
       error = 'Trenutno nema aktivnog izbora.';
       break;
@@ -370,6 +375,76 @@ function handleSynchroSummon(
   events.push({
     type: 'LOG',
     message: `SYNCHRO SUMMON! ${state.players[action.playerId].name} priziva ${getCardDefinition(synchro.cardId).name}!`,
+  });
+
+  openChainWindow(
+    state,
+    getOpponent(action.playerId),
+    {
+      windowType: 'POST_SUMMON',
+      triggerEvent: summonEvent,
+      passedPlayers: [],
+    },
+    events,
+  );
+  return undefined;
+}
+
+function handleXyzSummon(
+  state: GameState,
+  action: Extract<GameAction, { type: 'XYZ_SUMMON' }>,
+  events: GameEvent[],
+): string | undefined {
+  if (!isMainPhase(state.phase)) {
+    return 'Xyz Summon je moguć samo u Main Phase.';
+  }
+  const xyz = state.cards[action.xyzInstanceId];
+  if (!xyz || xyz.controllerId !== action.playerId || xyz.zone !== 'EXTRA') {
+    return 'Xyz čudovište mora biti u tvom Extra Deck-u.';
+  }
+  const materials = getXyzMaterialCombo(state, action.playerId, xyz.cardId);
+  if (!materials) {
+    return 'Potrebna su 2 čudovišta istog Levela na tabli za Xyz Overlay!';
+  }
+
+  // Stack materials under the Xyz Monster as Overlay Units!
+  for (const mId of materials) {
+    const m = state.cards[mId];
+    if (m) {
+      m.zone = 'XYZ_MATERIAL';
+      m.slotIndex = undefined;
+      m.position = undefined;
+      m.faceUp = false;
+    }
+  }
+
+  const slot = getFreeSlot(state, action.playerId, 'MONSTER');
+  if (slot === null) {
+    return 'Nema slobodne Monster zone.';
+  }
+
+  xyz.zone = 'MONSTER';
+  xyz.slotIndex = slot;
+  xyz.position = 'ATK';
+  xyz.faceUp = true;
+  xyz.turnSummoned = state.turnNumber;
+  xyz.turnPlaced = state.turnNumber;
+  xyz.hasAttacked = false;
+  xyz.hasChangedPosition = false;
+  xyz.attachedMaterialIds = [...materials];
+
+  const summonEvent: GameEvent = {
+    type: 'MONSTER_SUMMONED',
+    playerId: action.playerId,
+    cardInstanceId: xyz.instanceId,
+    cardId: xyz.cardId,
+    summonType: 'XYZ',
+    position: 'ATK',
+  };
+  events.push(summonEvent);
+  events.push({
+    type: 'LOG',
+    message: `XYZ SUMMON! ${state.players[action.playerId].name} preklapa 2 čudovišta i priziva ${getCardDefinition(xyz.cardId).name} (2 Overlay Units)!`,
   });
 
   openChainWindow(
@@ -823,6 +898,9 @@ function handleDeclareAttack(
   if (state.turnNumber === 1 && !state.format.firstTurnCanAttack) {
     return 'Prvi igrač ne može da napada u 1. potezu.';
   }
+  if (isSwordsBlockingAttacks(state, action.playerId)) {
+    return 'Swords of Revealing Light blokira tvoje napade!';
+  }
 
   const attacker = state.cards[action.attackerId];
   if (
@@ -1209,7 +1287,24 @@ function getLegalChainResponses(
         })
       : [];
 
-  const candidates = [...setCards, ...handQuickPlays];
+  // 3. Hand Trap Monsters (Kuriboh) & Field Quick-Trigger Monsters (Number 39: Utopia)
+  const handTriggers = getCardsInZone(state, playerId, 'HAND').filter(
+    (c) => c.cardId === 40640057 && !alreadyOnChain.has(c.instanceId),
+  );
+  const fieldTriggers = getCardsInZone(state, playerId, 'MONSTER').filter(
+    (c) =>
+      c.faceUp &&
+      c.cardId === 84013237 &&
+      c.attachedMaterialIds.length > 0 &&
+      !alreadyOnChain.has(c.instanceId),
+  );
+
+  const candidates = [
+    ...setCards,
+    ...handQuickPlays,
+    ...handTriggers,
+    ...fieldTriggers,
+  ];
   const jinzoOnField = isJinzoActive(state);
 
   for (const card of candidates) {
@@ -1979,6 +2074,7 @@ export function getCardActions(
       const canAtk =
         state.phase === 'BATTLE' &&
         !(state.turnNumber === 1 && !state.format.firstTurnCanAttack) &&
+        !isSwordsBlockingAttacks(state, playerId) &&
         card.faceUp &&
         card.position === 'ATK' &&
         !card.hasAttacked;

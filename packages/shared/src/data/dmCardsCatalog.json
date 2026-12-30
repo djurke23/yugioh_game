@@ -250,6 +250,25 @@
     ]
   },
   {
+    "id": 84013237,
+    "name": "Number 39: Utopia",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "race": "Warrior",
+    "description": "2 Level 4 monsters\r\nWhen a monster declares an attack: You can detach 1 material from this card; negate the attack. If this card is targeted for an attack, while it has no material: Destroy this card.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/84013237.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/84013237.jpg",
+    "accentColor": "#0ea5e9",
+    "attribute": "LIGHT",
+    "level": 4,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Xyz"
+    ]
+  },
+  {
     "id": 44508094,
     "name": "Stardust Dragon",
     "era": "5DS",
@@ -901,6 +920,44 @@
     "def": 1000,
     "subtypes": [
       "Normal"
+    ]
+  },
+  {
+    "id": 12014404,
+    "name": "Gagaga Cowboy",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "race": "Warrior",
+    "description": "2 Level 4 monsters\nOnce per turn: You can detach 1 Xyz Material from this card; apply this effect, depending on this card's current battle position.\n● Attack Position: If this card attacks an opponent's monster this turn, it gains 1000 ATK, also the opponent's monster loses 500 ATK, during the Damage Step only.\n● Defense Position: Inflict 800 damage to your opponent.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/12014404.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/12014404.jpg",
+    "accentColor": "#b45309",
+    "attribute": "EARTH",
+    "level": 4,
+    "atk": 1500,
+    "def": 2400,
+    "subtypes": [
+      "Xyz"
+    ]
+  },
+  {
+    "id": 26082117,
+    "name": "Gagaga Magician",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Spellcaster",
+    "description": "Once per turn: You can declare a Level from 1 to 8; this card becomes that Level until the End Phase. You can only control 1 \"Gagaga Magician\". This card cannot be used as a Synchro Material Monster.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/26082117.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/26082117.jpg",
+    "accentColor": "#6d28d9",
+    "attribute": "DARK",
+    "level": 4,
+    "atk": 1500,
+    "def": 1000,
+    "subtypes": [
+      "Effect"
     ]
   },
   {
@@ -2447,6 +2504,25 @@
     ]
   },
   {
+    "id": 40640057,
+    "name": "Kuriboh",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Fiend",
+    "description": "During damage calculation, if your opponent's monster attacks (Quick Effect): You can discard this card; you take no battle damage from that battle.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/40640057.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/40640057.jpg",
+    "accentColor": "#6d28d9",
+    "attribute": "DARK",
+    "level": 1,
+    "atk": 300,
+    "def": 200,
+    "subtypes": [
+      "Effect"
+    ]
+  },
+  {
     "id": 31560081,
     "name": "Magician of Faith",
     "era": "DM",
@@ -3168,6 +3244,19 @@
     "description": "Select 1 Defense Position monster on your opponent's side of the field and change it to Attack Position.",
     "imageUrl": "https://images.ygoprodeck.com/images/cards_small/63102017.jpg",
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/63102017.jpg",
+    "accentColor": "#0d9488",
+    "spellType": "Normal"
+  },
+  {
+    "id": 72302403,
+    "name": "Swords of Revealing Light",
+    "era": "DM",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "description": "After this card's activation, it remains on the field, but you must destroy it during the End Phase of your opponent's 3rd turn. When this card is activated: If your opponent controls a face-down monster, flip all monsters they control face-up. While this card is face-up on the field, your opponent's monsters cannot declare an attack.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/72302403.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/72302403.jpg",
     "accentColor": "#0d9488",
     "spellType": "Normal"
   },
