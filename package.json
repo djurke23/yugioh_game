@@ -7,7 +7,8 @@
     "build": "pnpm --filter @yugioh/web build",
     "test": "pnpm --filter @yugioh/engine test",
     "test:watch": "pnpm --filter @yugioh/engine test:watch",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "ios:sync": "pnpm build && pnpm --filter @yugioh/web exec cap sync ios"
   },
   "devDependencies": {
     "typescript": "^5.8.2"

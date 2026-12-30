@@ -4,3 +4,7 @@ dist
 *.local
 .env
 coverage
+apps/web/ios/build
+apps/web/ios/App/Pods
+apps/web/ios/App/App/public
+
