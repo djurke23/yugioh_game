@@ -56,7 +56,10 @@ export function getFreeSlot(
   return null;
 }
 
+const EGYPTIAN_GOD_IDS = new Set([10000000, 10000010, 10000020]);
+
 export function getTributeRequirement(cardId: number): number {
+  if (EGYPTIAN_GOD_IDS.has(cardId)) return 3;
   const def = getCardDefinition(cardId);
   if (def.cardType !== 'MONSTER') return 0;
   const level = def.level ?? 1;
@@ -122,6 +125,19 @@ export function getEffectiveStats(
         return false;
       }).length;
       atk += oppDragons * 500;
+    }
+
+    // Slifer the Sky Dragon (10000020): 1000 ATK/DEF for each card in controller's hand!
+    if (card.cardId === 10000020) {
+      const handCount = getCardsInZone(state, card.controllerId, 'HAND').length;
+      atk = handCount * 1000;
+      defense = handCount * 1000;
+    }
+
+    // The Winged Dragon of Ra (10000010): stores absorbed LP in counters.raPower
+    if (card.cardId === 10000010 && card.counters.raPower) {
+      atk += card.counters.raPower;
+      defense += card.counters.raPower;
     }
 
     // Dark Magician Girl (38033121): +300 ATK for each Dark Magician in either GY
@@ -198,6 +214,15 @@ export function getEffectiveStats(
         atk += 200;
         defense += 200;
       }
+    } else if (fs.cardId === 63035430) {
+      // Skyscraper (GX): Elemental HERO monsters gain +1000 ATK during controller's Battle Phase!
+      if (
+        def.name.startsWith('Elemental HERO') &&
+        state.activePlayerId === card.controllerId &&
+        state.phase === 'BATTLE'
+      ) {
+        atk += 1000;
+      }
     }
   }
 
@@ -229,6 +254,14 @@ export function getEffectiveStats(
       } else if (cs.cardId === 99597615) {
         // Malevolent Nuzzler: +700 ATK
         atk += 700;
+      } else if (
+        cs.cardId === 1435851 ||
+        cs.cardId === 4614116 ||
+        cs.cardId === 46009906
+      ) {
+        // Dragon Treasure / Dark Energy / Beast Fangs: +300 ATK/DEF
+        atk += 300;
+        defense += 300;
       }
     }
   }

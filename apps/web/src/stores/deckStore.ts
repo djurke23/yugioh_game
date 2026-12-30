@@ -17,6 +17,7 @@ interface DeckStore {
   }) => CustomDeck;
   updateDeck: (deck: CustomDeck) => void;
   deleteDeck: (deckId: string) => void;
+  replaceAllDecks: (decks: CustomDeck[]) => void;
 }
 
 function loadDecks(): CustomDeck[] {
@@ -78,5 +79,10 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
     const next = get().decks.filter((d) => d.id !== deckId);
     saveDecks(next);
     set({ decks: next });
+  },
+
+  replaceAllDecks: (decks) => {
+    saveDecks(decks);
+    set({ decks });
   },
 }));

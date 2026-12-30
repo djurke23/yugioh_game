@@ -1,12 +1,20 @@
+import { useState } from 'react';
 import {
+  Cloud,
+  CloudDownload,
+  CloudUpload,
   Hand,
   HelpCircle,
+  LogOut,
   RotateCcw,
   Settings,
+  Trophy,
   Volume2,
   VolumeX,
   Zap,
 } from 'lucide-react';
+import { useCloudSyncStore } from '../stores/cloudSyncStore';
+import { useProgressionStore } from '../stores/progressionStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
 
@@ -29,6 +37,28 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const setDragToPlayEnabled = useSettingsStore((s) => s.setDragToPlayEnabled);
   const setShowHints = useSettingsStore((s) => s.setShowHints);
   const resetOnboarding = useSettingsStore((s) => s.resetOnboarding);
+
+  const wins = useProgressionStore((s) => s.wins);
+  const losses = useProgressionStore((s) => s.losses);
+  const matchHistory = useProgressionStore((s) => s.matchHistory);
+
+  const supabaseUrl = useCloudSyncStore((s) => s.supabaseUrl);
+  const supabaseAnonKey = useCloudSyncStore((s) => s.supabaseAnonKey);
+  const cloudUser = useCloudSyncStore((s) => s.user);
+  const syncing = useCloudSyncStore((s) => s.syncing);
+  const statusMessage = useCloudSyncStore((s) => s.statusMessage);
+  const configureSupabase = useCloudSyncStore((s) => s.configure);
+  const signIn = useCloudSyncStore((s) => s.signIn);
+  const signUp = useCloudSyncStore((s) => s.signUp);
+  const signOut = useCloudSyncStore((s) => s.signOut);
+  const pushToCloud = useCloudSyncStore((s) => s.pushToCloud);
+  const pullFromCloud = useCloudSyncStore((s) => s.pullFromCloud);
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [sbUrlInput, setSbUrlInput] = useState(supabaseUrl);
+  const [sbKeyInput, setSbKeyInput] = useState(supabaseAnonKey);
+  const [showSbConfig, setShowSbConfig] = useState(false);
 
   return (
     <div className="space-y-4 pb-6 max-w-2xl">
@@ -177,6 +207,177 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
               Seto Kaiba
             </button>
           </div>
+        </div>
+
+        {/* Cloud Save (Supabase Auth & Sync) */}
+        <div className="rounded-2xl border border-sky-400/30 bg-slate-900/85 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-sm text-sky-200">
+              <Cloud className="w-4 h-4 text-sky-400" />
+              Cloud Nalog &amp; Sinhronizacija (Supabase)
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSbConfig((v) => !v)}
+              className="text-[11px] font-bold text-amber-300 hover:underline cursor-pointer"
+            >
+              {showSbConfig ? 'Sakrij ključeve' : 'Podesi Supabase'}
+            </button>
+          </div>
+
+          {showSbConfig && (
+            <div className="space-y-2 rounded-xl bg-slate-950/80 border border-white/10 p-3">
+              <input
+                type="text"
+                value={sbUrlInput}
+                onChange={(e) => setSbUrlInput(e.target.value)}
+                placeholder="https://xxxx.supabase.co"
+                className="w-full rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs font-mono text-white"
+              />
+              <input
+                type="password"
+                value={sbKeyInput}
+                onChange={(e) => setSbKeyInput(e.target.value)}
+                placeholder="Supabase Anon Key"
+                className="w-full rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs font-mono text-white"
+              />
+              <button
+                type="button"
+                onClick={() => configureSupabase(sbUrlInput, sbKeyInput)}
+                className="rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-black text-slate-950 cursor-pointer"
+              >
+                Sačuvaj Supabase ključeve
+              </button>
+            </div>
+          )}
+
+          {cloudUser ? (
+            <div className="space-y-2.5">
+              <div className="text-xs text-emerald-300 font-bold">
+                ✓ Prijavljen kao: {cloudUser.email}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={syncing}
+                  onClick={() => void pushToCloud()}
+                  className="rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-slate-950 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <CloudUpload className="w-3.5 h-3.5" />
+                  Sačuvaj u Cloud
+                </button>
+                <button
+                  type="button"
+                  disabled={syncing}
+                  onClick={() => void pullFromCloud()}
+                  className="rounded-xl border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-200 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <CloudDownload className="w-3.5 h-3.5" />
+                  Učitaj iz Clouda
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-slate-300 flex items-center gap-1 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Odjavi se
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-[11px] text-slate-400">
+                Poveži Supabase nalog da deliš Gold, Gems, špilove i progres između iPhone-a i računara (inače se čuva lokalno na uređaju).
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email adresa"
+                  className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white"
+                />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Lozinka (min 6)"
+                  className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={syncing || !email || password.length < 6}
+                  onClick={() => void signIn(email, password)}
+                  className="rounded-xl bg-sky-400 disabled:opacity-40 px-4 py-2 text-xs font-black text-slate-950 cursor-pointer"
+                >
+                  Prijavi se
+                </button>
+                <button
+                  type="button"
+                  disabled={syncing || !email || password.length < 6}
+                  onClick={() => void signUp(email, password)}
+                  className="rounded-xl border border-white/15 bg-slate-800 disabled:opacity-40 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                >
+                  Registruj nalog
+                </button>
+              </div>
+            </div>
+          )}
+
+          {statusMessage && (
+            <div className="text-[11px] font-semibold text-amber-300">
+              {statusMessage}
+            </div>
+          )}
+        </div>
+
+        {/* Statistika & Match History */}
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="font-bold text-sm text-white flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-400" />
+              Statistika &amp; Istorija mečeva
+            </div>
+            <div className="flex items-center gap-2 text-xs font-mono font-black">
+              <span className="text-emerald-300">{wins}W</span>
+              <span className="text-slate-600">/</span>
+              <span className="text-rose-400">{losses}L</span>
+            </div>
+          </div>
+
+          {matchHistory.length === 0 ? (
+            <p className="text-xs text-slate-400">
+              Još nema odigranih mečeva. Odigraj duel u Areni, Kampanji ili PvP-u!
+            </p>
+          ) : (
+            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+              {matchHistory.slice(0, 10).map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-xl bg-slate-950/75 border border-white/5 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span
+                      className={`font-black mr-2 ${
+                        m.result === 'WIN' ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {m.result === 'WIN' ? 'POBEDA' : 'PORAZ'}
+                    </span>
+                    <span className="text-slate-200 truncate">
+                      vs {m.opponentName}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                    {m.mode} · T{m.turns}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Replay Onboarding */}

@@ -18,6 +18,7 @@ import {
   type FormatId,
   type SkillId,
 } from '@yugioh/shared';
+import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import {
   useProgressionStore,
@@ -139,7 +140,8 @@ let aiTimer: ReturnType<typeof setTimeout> | null = null;
 let fxTimer: ReturnType<typeof setTimeout> | null = null;
 
 const ACE_CARD_IDS = new Set([
-  46986414, 89631139, 70781052, 66889139, 23995346, 74677422, 77585513, 78193831,
+  46986414, 89631139, 70781052, 66889139, 23995346, 74677422, 77585513,
+  78193831, 10000000, 10000010, 10000020, 35809262, 61204971,
 ]);
 
 function mapEventToFxAndLog(
@@ -368,39 +370,51 @@ function playFxSound(fx: DuelFxItem): void {
     case 'ACE_SUMMON':
     case 'SKILL_ACTIVATE':
       playSfx('ace_summon');
+      triggerHaptic('heavy');
       break;
     case 'SUMMON':
       playSfx('summon');
+      triggerHaptic('medium');
       break;
     case 'SET_CARD':
       playSfx('set');
+      triggerHaptic('light');
       break;
     case 'SPELL_ACTIVATE':
       playSfx('spell');
+      triggerHaptic('medium');
       break;
     case 'TRAP_ACTIVATE':
       playSfx('trap');
+      triggerHaptic('medium');
       break;
     case 'CHAIN_LINK':
       playSfx('chain');
+      triggerHaptic('medium');
       break;
     case 'ATTACK_SLASH':
       playSfx('attack');
+      triggerHaptic('medium');
       break;
     case 'DAMAGE_HIT':
       playSfx('damage');
+      triggerHaptic('heavy');
       break;
     case 'LP_HEAL':
       playSfx('heal');
+      triggerHaptic('light');
       break;
     case 'FLIP':
       playSfx('flip');
+      triggerHaptic('light');
       break;
     case 'DESTROY':
       playSfx('destroy');
+      triggerHaptic('medium');
       break;
     case 'VICTORY':
       playSfx('victory');
+      triggerHaptic('success');
       break;
   }
 }
@@ -455,7 +469,27 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       if (mapped.shake) shouldShake = true;
     }
 
-    // Claim campaign rewards automatically on P1 victory
+    // Record match history & claim campaign rewards once when duel ends
+    const prevWinner = get().gameState?.winnerId ?? null;
+    if (nextState.winnerId && !prevWinner) {
+      const myPid = get().mode === 'ONLINE_PVP' ? get().perspective : 'P1';
+      const oppPid: PlayerId = myPid === 'P1' ? 'P2' : 'P1';
+      useProgressionStore.getState().recordMatch({
+        mode: get().campaignContext?.mode ?? get().mode,
+        formatId: nextState.format.id,
+        playerCharacter: nextState.players[myPid].name,
+        opponentName: nextState.players[oppPid].name,
+        result: nextState.winnerId === myPid ? 'WIN' : 'LOSS',
+        turns: nextState.turnNumber,
+        reason: nextState.winReason,
+      });
+      void import('./cloudSyncStore').then(({ useCloudSyncStore }) => {
+        if (useCloudSyncStore.getState().user) {
+          void useCloudSyncStore.getState().pushToCloud();
+        }
+      });
+    }
+
     let claimedRewards = get().victoryRewards;
     if (nextState.winnerId === 'P1' && !claimedRewards) {
       const ctx = get().campaignContext;

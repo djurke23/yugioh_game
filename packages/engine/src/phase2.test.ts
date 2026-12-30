@@ -36,9 +36,9 @@ function makeTestGame(p1Deck: number[], p2Deck: number[]) {
 }
 
 describe('Phase 2: YGOPRODeck Catalog, Deck Validation & Expanded Effects', () => {
-  it('loads 200+ YGOPRODeck DM cards and registers 45+ modular effects', () => {
-    expect(DM_CARDS_LIST.length).toBeGreaterThanOrEqual(200);
-    expect(getRegisteredCardIds().length).toBeGreaterThanOrEqual(45);
+  it('loads 175+ verified DM+GX cards and registers 50+ modular effects', () => {
+    expect(DM_CARDS_LIST.length).toBeGreaterThanOrEqual(175);
+    expect(getRegisteredCardIds().length).toBeGreaterThanOrEqual(50);
   });
 
   it('validates Classic (40-60) and Speed Duel (20-30) decks & enforces max 3 copies', () => {

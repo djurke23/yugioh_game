@@ -6,7 +6,14 @@ import {
   YUGI_STARTER_SPEED,
 } from './starterDecks.js';
 
-export type CharacterId = 'yugi' | 'kaiba' | 'joey' | 'mai' | 'pegasus' | 'marik';
+export type CharacterId =
+  | 'yugi'
+  | 'kaiba'
+  | 'joey'
+  | 'mai'
+  | 'pegasus'
+  | 'marik'
+  | 'jaden';
 
 export type SkillId =
   | 'destiny_draw'
@@ -20,7 +27,9 @@ export type SkillId =
   | 'creator'
   | 'draw_sense_spell'
   | 'shadow_game'
-  | 'power_of_tributed';
+  | 'power_of_tributed'
+  | 'hero_skyscraper'
+  | 'miracle_draw';
 
 export interface CharacterSkillMeta {
   id: SkillId;
@@ -35,7 +44,7 @@ export interface CharacterProfile {
   id: CharacterId;
   name: string;
   title: string;
-  era: 'DM';
+  era: 'DM' | 'GX';
   portraitUrl: string;
   accentColor: string;
   aceCardId: number;
@@ -447,6 +456,80 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
           53582587, 29401950, 29401950, 41420027,
         ],
         extraDeck: [],
+      },
+    },
+  },
+
+  jaden: {
+    id: 'jaden',
+    name: 'Jaden Yuki',
+    title: 'Slifer Red Prodigy (GX)',
+    era: 'GX',
+    portraitUrl: '/portraits/jaden.svg',
+    accentColor: '#ef4444',
+    aceCardId: 35809262, // Elemental HERO Flame Wingman
+    aceDialogue: 'Get your game on! Fusion Summon — Elemental HERO Flame Wingman!',
+    skillDialogue: 'Sada postaje zabavno! Aktiviram HERO veštinu!',
+    victoryDialogue: 'To je bio sjajan duel! Vidimo se na Duel Akademiji!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'GX Era Preview lik (otključan!)',
+    skills: [
+      {
+        id: 'hero_skyscraper',
+        name: 'Skyscraper!',
+        description:
+          'Početak duela: Automatski postavlja GX Field Spell "Skyscraper" (+1000 ATK za Elemental HERO u Battle Phase!).',
+        kind: 'PASSIVE_START_OF_DUEL',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'miracle_draw',
+        name: 'Fusion Time!',
+        description:
+          'Jednom po duelu u Main Phase: Dodaje "Polymerization" direktno u tvoju ruku!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          21844576, 21844576, 21844576, // 3x Avian
+          58932615, 58932615, 58932615, // 3x Burstinatrix
+          20721928, 20721928, // 2x Sparkman
+          84327329, 84327329, // 2x Clayman
+          24094653, 24094653, 24094653, // 3x Polymerization
+          63035430, // Skyscraper
+          55144522, // Pot of Greed
+          83764718, // Monster Reborn
+          70046172, // Rush Recklessly
+          44095762, // Mirror Force
+          56120475, // Sakuretsu Armor
+          4206964,  // Trap Hole
+        ],
+        extraDeck: [35809262, 35809262, 61204971],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          21844576, 21844576, 21844576,
+          58932615, 58932615, 58932615,
+          20721928, 20721928, 20721928,
+          84327329, 84327329, 84327329,
+          14898066, 14898066,
+          50930991, 50930991,
+          26202165, 26202165,
+          54652250, 54652250,
+          24094653, 24094653, 24094653,
+          63035430, 63035430,
+          55144522, 79571449, 83764718, 12580477,
+          5318639, 14087893, 70046172, 70046172,
+          44095762, 56120475, 56120475, 4206964,
+          62279055, 3819470, 97077563,
+        ],
+        extraDeck: [35809262, 35809262, 61204971, 61204971],
       },
     },
   },

@@ -3,6 +3,7 @@ import {
   ALL_CAMPAIGN_STAGES,
   BOOSTER_PACKS,
   CHARACTER_LIST,
+  DM_CARDS_LIST,
   rollBoosterPack,
   validateDeck,
 } from '@yugioh/shared';
@@ -12,14 +13,35 @@ import {
   dispatchAction,
   getCardsInZone,
   getEffectiveStats,
+  getRegisteredCardIds,
+  getTributeRequirement,
 } from './index.js';
 
 const FILLER = [91152256, 91152256, 91152256, 91152256, 91152256, 91152256, 91152256];
 
 describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () => {
-  it('validates all 6 DM character decks (Classic & Speed Duel) and 6 campaign stages', () => {
-    expect(CHARACTER_LIST).toHaveLength(6);
-    expect(ALL_CAMPAIGN_STAGES).toHaveLength(6);
+  it('validates all 7 DM+GX character decks, 7 campaign stages, and ZERO unscripted cards in catalog', () => {
+    expect(CHARACTER_LIST).toHaveLength(7);
+    expect(ALL_CAMPAIGN_STAGES).toHaveLength(7);
+
+    // Bug Bash Guarantee: every single card in catalog is either Normal, Fusion with recipe, or scripted/passive!
+    const scriptedSet = new Set([
+      ...getRegisteredCardIds(),
+      26202165, 78010363, 77585513, 78193831, 38033121,
+      33396948, 7902349, 44519536, 70903634, 8124921,
+      10000020, // Slifer continuous hand ATK
+    ]);
+    const broken = DM_CARDS_LIST.filter((c) => {
+      if (c.frameType === 'normal') return false;
+      if (c.frameType === 'fusion' && (c.fusionMaterials?.length ?? 0) > 0) return false;
+      return !scriptedSet.has(c.id);
+    });
+    expect(broken).toHaveLength(0);
+
+    // Egyptian Gods require 3 Tributes
+    expect(getTributeRequirement(10000020)).toBe(3);
+    expect(getTributeRequirement(10000000)).toBe(3);
+    expect(getTributeRequirement(10000010)).toBe(3);
 
     for (const ch of CHARACTER_LIST) {
       expect(

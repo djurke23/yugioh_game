@@ -16,6 +16,18 @@ export interface StageClaimResult {
   leveledUpTo?: number;
 }
 
+export interface MatchHistoryRecord {
+  id: string;
+  mode: string;
+  formatId: string;
+  playerCharacter: string;
+  opponentName: string;
+  result: 'WIN' | 'LOSS';
+  turns: number;
+  reason?: string;
+  timestamp: number;
+}
+
 interface PersistedProgression {
   gold: number;
   gems: number;
@@ -25,12 +37,15 @@ interface PersistedProgression {
   clearedConquestStages: string[];
   ownedCards: Record<number, number>;
   packsOpened: number;
+  wins: number;
+  losses: number;
+  matchHistory: MatchHistoryRecord[];
 }
 
 const DEFAULT_PROGRESSION: PersistedProgression = {
   gold: 1500,
   gems: 200,
-  unlockedCharacters: ['yugi', 'kaiba'],
+  unlockedCharacters: ['yugi', 'kaiba', 'jaden'],
   characterXp: {
     yugi: 0,
     kaiba: 0,
@@ -38,11 +53,15 @@ const DEFAULT_PROGRESSION: PersistedProgression = {
     mai: 0,
     pegasus: 0,
     marik: 0,
+    jaden: 0,
   },
   clearedStoryStages: [],
   clearedConquestStages: [],
   ownedCards: {},
   packsOpened: 0,
+  wins: 0,
+  losses: 0,
+  matchHistory: [],
 };
 
 export function getCharacterLevel(xp: number): {
@@ -71,13 +90,18 @@ function loadProgression(): PersistedProgression {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESSION;
     const parsed = JSON.parse(raw) as Partial<PersistedProgression>;
+    const unlocked = Array.from(
+      new Set([...(parsed.unlockedCharacters ?? ['yugi', 'kaiba']), 'jaden']),
+    ) as CharacterId[];
     return {
       ...DEFAULT_PROGRESSION,
       ...parsed,
+      unlockedCharacters: unlocked,
       characterXp: {
         ...DEFAULT_PROGRESSION.characterXp,
         ...(parsed.characterXp ?? {}),
       },
+      matchHistory: parsed.matchHistory ?? [],
     };
   } catch {
     return DEFAULT_PROGRESSION;
@@ -104,6 +128,8 @@ interface ProgressionStore extends PersistedProgression {
     pulled: BoosterPackPoolItem[],
   ) => boolean;
   unlockCharacterWithGold: (characterId: CharacterId) => boolean;
+  recordMatch: (entry: Omit<MatchHistoryRecord, 'id' | 'timestamp'>) => void;
+  hydrateFromCloud: (partial: Partial<PersistedProgression>) => void;
 }
 
 export const useProgressionStore = create<ProgressionStore>((set, get) => {
@@ -118,6 +144,9 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
       clearedConquestStages: s.clearedConquestStages,
       ownedCards: s.ownedCards,
       packsOpened: s.packsOpened,
+      wins: s.wins,
+      losses: s.losses,
+      matchHistory: s.matchHistory,
     });
   };
 
@@ -213,6 +242,33 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
       });
       persist();
       return true;
+    },
+
+    recordMatch: (entry) => {
+      const s = get();
+      const record: MatchHistoryRecord = {
+        ...entry,
+        id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: Date.now(),
+      };
+      set({
+        wins: entry.result === 'WIN' ? s.wins + 1 : s.wins,
+        losses: entry.result === 'LOSS' ? s.losses + 1 : s.losses,
+        matchHistory: [record, ...s.matchHistory].slice(0, 30),
+      });
+      persist();
+    },
+
+    hydrateFromCloud: (partial) => {
+      set((s) => ({
+        ...s,
+        ...partial,
+        characterXp: {
+          ...s.characterXp,
+          ...(partial.characterXp ?? {}),
+        },
+      }));
+      persist();
     },
   };
 });

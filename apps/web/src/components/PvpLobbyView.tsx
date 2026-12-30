@@ -32,6 +32,7 @@ export function PvpLobbyView() {
   const serverUrl = useMultiplayerStore((s) => s.serverUrl);
   const connected = useMultiplayerStore((s) => s.connected);
   const connecting = useMultiplayerStore((s) => s.connecting);
+  const searchingQueue = useMultiplayerStore((s) => s.searchingQueue);
   const socketId = useMultiplayerStore((s) => s.socketId);
   const room = useMultiplayerStore((s) => s.room);
   const chat = useMultiplayerStore((s) => s.chat);
@@ -41,6 +42,8 @@ export function PvpLobbyView() {
   const connect = useMultiplayerStore((s) => s.connect);
   const createRoom = useMultiplayerStore((s) => s.createRoom);
   const joinRoom = useMultiplayerStore((s) => s.joinRoom);
+  const joinQuickMatch = useMultiplayerStore((s) => s.joinQuickMatch);
+  const leaveQuickMatch = useMultiplayerStore((s) => s.leaveQuickMatch);
   const updateLoadout = useMultiplayerStore((s) => s.updateLoadout);
   const setReady = useMultiplayerStore((s) => s.setReady);
   const startMatch = useMultiplayerStore((s) => s.startMatch);
@@ -252,8 +255,51 @@ export function PvpLobbyView() {
             </div>
           </div>
 
-          {/* Create Room / Join via Code */}
+          {/* Create Room / Quick Match / Join via Code */}
           <div className="space-y-4">
+            {/* Quick Matchmaking Card */}
+            <div className="rounded-2xl border border-emerald-400/35 bg-gradient-to-r from-emerald-950/50 via-slate-900 to-slate-900 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs uppercase tracking-widest text-emerald-300 font-bold">
+                  Quick Match (Automatski rival)
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  90s Reconnect zaštita ✓
+                </span>
+              </div>
+              {searchingQueue ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-emerald-200 animate-pulse">
+                    Tražim protivnika ({FORMAT_CONFIGS[formatId].name})...
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => leaveQuickMatch()}
+                    className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-200 cursor-pointer"
+                  >
+                    Otkaži
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    const loadout = buildLoadout();
+                    joinQuickMatch({
+                      playerName: playerName.trim() || 'Duelista',
+                      formatId,
+                      ...loadout,
+                      turnTimerSeconds: 90,
+                    });
+                  }}
+                  className="w-full rounded-xl bg-emerald-400 hover:bg-emerald-300 py-2.5 text-xs font-black text-slate-950 cursor-pointer shadow"
+                >
+                  ⚡ Pronađi Quick Match ({formatId === 'SPEED_DUEL' ? 'Speed Duel' : 'Classic'})
+                </button>
+              )}
+            </div>
+
             <div className="rounded-2xl border border-amber-400/30 bg-slate-900/85 p-4 space-y-3">
               <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
                 Kreiraj privatnu sobu

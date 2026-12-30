@@ -9,7 +9,7 @@ export interface BoosterPackDefinition {
   id: string;
   name: string;
   code: string;
-  era: 'DM';
+  era: 'DM' | 'GX';
   description: string;
   priceGold: number;
   priceGems: number;
@@ -127,6 +127,9 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
     spotlightCardId: 23995346,
     pool: [
       // Ultra Rare
+      { cardId: 10000020, rarity: 'ULTRA_RARE' }, // Slifer the Sky Dragon
+      { cardId: 10000000, rarity: 'ULTRA_RARE' }, // Obelisk the Tormentor
+      { cardId: 10000010, rarity: 'ULTRA_RARE' }, // The Winged Dragon of Ra
       { cardId: 23995346, rarity: 'ULTRA_RARE' }, // Blue-Eyes Ultimate Dragon
       { cardId: 77585513, rarity: 'ULTRA_RARE' }, // Jinzo
       { cardId: 78193831, rarity: 'ULTRA_RARE' }, // Buster Blader
@@ -154,6 +157,33 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
       { cardId: 10012614, rarity: 'COMMON' }, // Banner of Courage
       { cardId: 63102017, rarity: 'COMMON' }, // Stop Defense
       { cardId: 25880422, rarity: 'COMMON' }, // Block Attack
+    ],
+  },
+  {
+    id: 'gx_hero',
+    name: 'GX: Elemental HERO Rising',
+    code: 'GX1',
+    era: 'GX',
+    description:
+      'Prvi GX Booster Pack! Elemental HERO Flame Wingman, Thunder Giant, Skyscraper, Avian, Burstinatrix, Sparkman i Polymerization!',
+    priceGold: 400,
+    priceGems: 60,
+    cardsPerPack: 5,
+    gradient: 'from-red-600 via-rose-800 to-slate-950',
+    spotlightCardId: 35809262,
+    pool: [
+      { cardId: 35809262, rarity: 'ULTRA_RARE' }, // Flame Wingman
+      { cardId: 61204971, rarity: 'ULTRA_RARE' }, // Thunder Giant
+      { cardId: 63035430, rarity: 'SUPER_RARE' }, // Skyscraper
+      { cardId: 24094653, rarity: 'SUPER_RARE' }, // Polymerization
+      { cardId: 70046172, rarity: 'RARE' },       // Rush Recklessly
+      { cardId: 44095762, rarity: 'RARE' },       // Mirror Force
+      { cardId: 21844576, rarity: 'COMMON' },     // Avian
+      { cardId: 58932615, rarity: 'COMMON' },     // Burstinatrix
+      { cardId: 20721928, rarity: 'COMMON' },     // Sparkman
+      { cardId: 84327329, rarity: 'COMMON' },     // Clayman
+      { cardId: 56120475, rarity: 'COMMON' },     // Sakuretsu Armor
+      { cardId: 73134081, rarity: 'COMMON' },     // Final Flame
     ],
   },
 ];

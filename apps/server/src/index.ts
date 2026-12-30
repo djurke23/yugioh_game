@@ -4,6 +4,8 @@ import type { GameAction } from '@yugioh/engine';
 import {
   CreateRoomSchema,
   JoinRoomSchema,
+  QuickMatchSchema,
+  ReconnectRoomSchema,
   UpdateLoadoutSchema,
 } from '@yugioh/shared';
 import { RoomManager } from './roomManager.js';
@@ -19,6 +21,7 @@ const httpServer = createServer((req, res) => {
       JSON.stringify({
         ok: true,
         service: 'yugioh-duel-arena-pvp',
+        reconnectGraceSeconds: 90,
         timestamp: Date.now(),
       }),
     );
@@ -33,6 +36,8 @@ const io = new Server(httpServer, {
     origin: '*',
     methods: ['GET', 'POST'],
   },
+  pingInterval: 10000,
+  pingTimeout: 20000,
 });
 
 const manager = new RoomManager();
@@ -60,12 +65,18 @@ io.on('connection', (socket) => {
       });
       return;
     }
-    const { room, error } = manager.createRoom(socket.id, parsed.data);
+    const { room, sessionToken, error } = manager.createRoom(
+      socket.id,
+      parsed.data,
+    );
     if (error || !room) {
-      socket.emit('room:error', { message: error ?? 'Greška pri kreiranju sobe.' });
+      socket.emit('room:error', {
+        message: error ?? 'Greška pri kreiranju sobe.',
+      });
       return;
     }
     void socket.join(room.code);
+    socket.emit('room:session', { code: room.code, sessionToken });
     io.to(room.code).emit('room:state', manager.toDTO(room));
   });
 
@@ -75,13 +86,77 @@ io.on('connection', (socket) => {
       socket.emit('room:error', { message: 'Neispravan kod sobe ili podaci.' });
       return;
     }
-    const { room, error } = manager.joinRoom(socket.id, parsed.data);
+    const { room, sessionToken, error } = manager.joinRoom(
+      socket.id,
+      parsed.data,
+    );
     if (error || !room) {
-      socket.emit('room:error', { message: error ?? 'Ulazak u sobu nije uspeo.' });
+      socket.emit('room:error', {
+        message: error ?? 'Ulazak u sobu nije uspeo.',
+      });
+      return;
+    }
+    void socket.join(room.code);
+    socket.emit('room:session', { code: room.code, sessionToken });
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+  });
+
+  socket.on('room:reconnect', (rawPayload) => {
+    const parsed = ReconnectRoomSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      socket.emit('room:reconnect_failed', { message: 'Nevažeća sesija.' });
+      return;
+    }
+    const { room, broadcasts, error } = manager.reconnectPlayer(
+      socket.id,
+      parsed.data,
+    );
+    if (error || !room) {
+      socket.emit('room:reconnect_failed', {
+        message: error ?? 'Povratak u sobu nije uspeo.',
+      });
       return;
     }
     void socket.join(room.code);
     io.to(room.code).emit('room:state', manager.toDTO(room));
+    emitBroadcasts(broadcasts);
+  });
+
+  socket.on('queue:join', (rawPayload) => {
+    const parsed = QuickMatchSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      socket.emit('room:error', { message: 'Neispravni podaci za Quick Match.' });
+      return;
+    }
+    const res = manager.joinQuickMatch(socket.id, parsed.data);
+    if (res.error) {
+      socket.emit('room:error', { message: res.error });
+      return;
+    }
+    if (res.queued) {
+      socket.emit('queue:status', { searching: true, formatId: parsed.data.formatId });
+      return;
+    }
+    if (res.room && res.tokens) {
+      for (const t of res.tokens) {
+        const s = io.sockets.sockets.get(t.socketId);
+        if (s) {
+          void s.join(res.room.code);
+          s.emit('queue:status', { searching: false });
+          s.emit('room:session', {
+            code: res.room.code,
+            sessionToken: t.sessionToken,
+          });
+        }
+      }
+      io.to(res.room.code).emit('room:state', manager.toDTO(res.room));
+      emitBroadcasts(res.broadcasts);
+    }
+  });
+
+  socket.on('queue:leave', () => {
+    manager.leaveQueue(socket.id);
+    socket.emit('queue:status', { searching: false });
   });
 
   socket.on('room:update_loadout', (rawPayload) => {
@@ -118,7 +193,10 @@ io.on('connection', (socket) => {
   });
 
   socket.on('duel:action', ({ action }: { action: GameAction }) => {
-    const { room, broadcasts, error } = manager.applyDuelAction(socket.id, action);
+    const { room, broadcasts, error } = manager.applyDuelAction(
+      socket.id,
+      action,
+    );
     if (error) {
       socket.emit('room:error', { message: error });
       return;
@@ -151,29 +229,34 @@ io.on('connection', (socket) => {
     });
   });
 
-  const handleLeave = () => {
+  socket.on('room:leave', () => {
     const prevRoom = manager.getRoomBySocket(socket.id);
-    const { room, broadcasts } = manager.leaveRoom(socket.id);
+    const { room, broadcasts } = manager.leaveRoom(socket.id, true);
     if (prevRoom) void socket.leave(prevRoom.code);
     emitBroadcasts(broadcasts);
     if (room) {
       io.to(room.code).emit('room:state', manager.toDTO(room));
     }
-  };
+  });
 
-  socket.on('room:leave', handleLeave);
-  socket.on('disconnect', handleLeave);
+  socket.on('disconnect', () => {
+    const { room, broadcasts } = manager.leaveRoom(socket.id, false);
+    emitBroadcasts(broadcasts);
+    if (room) {
+      io.to(room.code).emit('room:state', manager.toDTO(room));
+    }
+  });
 });
 
-// 1-second authoritative turn & prompt timer loop
+// 1-second authoritative turn, prompt, and 90s reconnect grace timer
 setInterval(() => {
   const updates = manager.tickTimers();
   for (const upd of updates) {
+    if (upd.roomStateChanged) {
+      io.to(upd.room.code).emit('room:state', manager.toDTO(upd.room));
+    }
     if (upd.broadcasts) {
       emitBroadcasts(upd.broadcasts);
-      if (upd.room.status === 'FINISHED') {
-        io.to(upd.room.code).emit('room:state', manager.toDTO(upd.room));
-      }
     } else if (upd.timerUpdate) {
       io.to(upd.room.code).emit('duel:timer', upd.timerUpdate);
     }

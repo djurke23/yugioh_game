@@ -10,6 +10,7 @@ import type {
 import type {
   CreateRoomPayload,
   JoinRoomPayload,
+  QuickMatchPayload,
   RoomChatMessage,
   RoomStateDTO,
   UpdateLoadoutPayload,
@@ -17,8 +18,34 @@ import type {
 import { useDuelStore } from './duelStore';
 
 const SERVER_URL_KEY = 'yugioh_dm_pvp_server_url_v1';
+const ACTIVE_SESSION_KEY = 'yugioh_dm_active_pvp_session_v1';
+
+interface SavedSession {
+  code: string;
+  sessionToken: string;
+}
+
+function loadSavedSession(): SavedSession | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_SESSION_KEY);
+    return raw ? (JSON.parse(raw) as SavedSession) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(session: SavedSession | null): void {
+  try {
+    if (!session) localStorage.removeItem(ACTIVE_SESSION_KEY);
+    else localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // ignore
+  }
+}
 
 function getDefaultServerUrl(): string {
+  const envUrl = import.meta.env.VITE_PVP_SERVER_URL as string | undefined;
+  if (envUrl && envUrl.trim()) return envUrl.trim();
   try {
     const saved = localStorage.getItem(SERVER_URL_KEY);
     if (saved) return saved;
@@ -39,6 +66,7 @@ interface MultiplayerStore {
   serverUrl: string;
   connected: boolean;
   connecting: boolean;
+  searchingQueue: boolean;
   socketId: string | null;
   room: RoomStateDTO | null;
   yourPlayerId: PlayerId | null;
@@ -51,6 +79,8 @@ interface MultiplayerStore {
   disconnect: () => void;
   createRoom: (payload: CreateRoomPayload) => void;
   joinRoom: (payload: JoinRoomPayload) => void;
+  joinQuickMatch: (payload: QuickMatchPayload) => void;
+  leaveQuickMatch: () => void;
   updateLoadout: (payload: UpdateLoadoutPayload) => void;
   setReady: (ready: boolean) => void;
   startMatch: () => void;
@@ -76,12 +106,25 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
 
     const s = io(url, {
       transports: ['websocket', 'polling'],
-      reconnectionAttempts: 5,
-      timeout: 6000,
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1200,
+      timeout: 7000,
     });
 
     s.on('connect', () => {
-      set({ connected: true, connecting: false, socketId: s.id ?? null, error: null });
+      set({
+        connected: true,
+        connecting: false,
+        socketId: s.id ?? null,
+        error: null,
+      });
+
+      // Automatic 90s mobile reconnect if user locked screen or switched apps!
+      const saved = loadSavedSession();
+      if (saved) {
+        s.emit('room:reconnect', saved);
+      }
     });
 
     s.on('disconnect', () => {
@@ -92,21 +135,38 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
       set({
         connected: false,
         connecting: false,
-        error: `Nije moguće povezati se na PvP server (${url}). Proveri da li server radi i da ste na istoj mreži.`,
+        searchingQueue: false,
+        error: `Nije moguće povezati se na PvP server (${url}). Proveri URL ili mrežu.`,
       });
+    });
+
+    s.on('room:session', (session: SavedSession) => {
+      saveSession(session);
+    });
+
+    s.on('room:reconnect_failed', () => {
+      saveSession(null);
+    });
+
+    s.on('queue:status', ({ searching }: { searching: boolean }) => {
+      set({ searchingQueue: searching });
     });
 
     s.on('room:state', (room: RoomStateDTO) => {
       const me = room.players.find((p) => p.socketId === s.id);
+      if (room.status === 'FINISHED') {
+        saveSession(null);
+      }
       set({
         room,
+        searchingQueue: false,
         yourPlayerId: me?.playerId ?? get().yourPlayerId,
         error: null,
       });
     });
 
     s.on('room:error', ({ message }: { message: string }) => {
-      set({ error: message });
+      set({ error: message, searchingQueue: false });
       useDuelStore.setState({ lastError: message });
       setTimeout(() => {
         if (useDuelStore.getState().lastError === message) {
@@ -131,7 +191,6 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
           yourPlayerId: payload.yourPlayerId,
           turnTimeLeft: payload.turnTimeLeft,
         });
-        // Feed server-authoritative projected state straight into DuelStore!
         useDuelStore
           .getState()
           .syncOnlineState(
@@ -152,10 +211,25 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
     return s;
   };
 
+  // On mobile visibility restore (returning from messages / unlock), auto-reconnect if we had an active duel!
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && loadSavedSession()) {
+        const s = socket;
+        if (!s || !s.connected) {
+          ensureSocket();
+        } else {
+          s.emit('room:reconnect', loadSavedSession());
+        }
+      }
+    });
+  }
+
   return {
     serverUrl: getDefaultServerUrl(),
     connected: false,
     connecting: false,
+    searchingQueue: false,
     socketId: null,
     room: null,
     yourPlayerId: null,
@@ -177,6 +251,7 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
     },
 
     disconnect: () => {
+      saveSession(null);
       if (socket) {
         socket.disconnect();
         socket = null;
@@ -184,6 +259,7 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
       set({
         connected: false,
         connecting: false,
+        searchingQueue: false,
         socketId: null,
         room: null,
         yourPlayerId: null,
@@ -194,22 +270,28 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
 
     createRoom: (payload) => {
       const s = ensureSocket();
-      set({ chat: [], error: null });
-      if (s.connected) {
-        s.emit('room:create', payload);
-      } else {
-        s.once('connect', () => s.emit('room:create', payload));
-      }
+      set({ chat: [], error: null, searchingQueue: false });
+      if (s.connected) s.emit('room:create', payload);
+      else s.once('connect', () => s.emit('room:create', payload));
     },
 
     joinRoom: (payload) => {
       const s = ensureSocket();
-      set({ chat: [], error: null });
-      if (s.connected) {
-        s.emit('room:join', payload);
-      } else {
-        s.once('connect', () => s.emit('room:join', payload));
-      }
+      set({ chat: [], error: null, searchingQueue: false });
+      if (s.connected) s.emit('room:join', payload);
+      else s.once('connect', () => s.emit('room:join', payload));
+    },
+
+    joinQuickMatch: (payload) => {
+      const s = ensureSocket();
+      set({ chat: [], error: null, searchingQueue: true });
+      if (s.connected) s.emit('queue:join', payload);
+      else s.once('connect', () => s.emit('queue:join', payload));
+    },
+
+    leaveQuickMatch: () => {
+      socket?.emit('queue:leave');
+      set({ searchingQueue: false });
     },
 
     updateLoadout: (payload) => {
@@ -229,6 +311,7 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
     },
 
     surrender: () => {
+      saveSession(null);
       socket?.emit('duel:surrender');
     },
 
@@ -237,8 +320,15 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
     },
 
     leaveRoom: () => {
+      saveSession(null);
       socket?.emit('room:leave');
-      set({ room: null, yourPlayerId: null, turnTimeLeft: null, chat: [] });
+      set({
+        room: null,
+        yourPlayerId: null,
+        turnTimeLeft: null,
+        searchingQueue: false,
+        chat: [],
+      });
     },
 
     clearError: () => set({ error: null }),

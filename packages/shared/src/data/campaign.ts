@@ -8,7 +8,7 @@ export interface DialogueLine {
 
 export interface CampaignStage {
   id: string;
-  chapterId: 'duelist_kingdom' | 'battle_city';
+  chapterId: 'duelist_kingdom' | 'battle_city' | 'gx_academy';
   order: number;
   title: string;
   subtitle: string;
@@ -29,9 +29,9 @@ export interface CampaignStage {
 }
 
 export interface CampaignChapter {
-  id: 'duelist_kingdom' | 'battle_city';
+  id: 'duelist_kingdom' | 'battle_city' | 'gx_academy';
   title: string;
-  era: 'DM';
+  era: 'DM' | 'GX';
   description: string;
   accentColor: string;
   stages: CampaignStage[];
@@ -287,6 +287,55 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           gems: 150,
           xp: 400,
           unlockCharacterId: 'marik',
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'gx_academy',
+    title: 'Poglavlje 3: Yu-Gi-Oh! GX — Duel Academy',
+    era: 'GX',
+    description:
+      'Nova era počinje! Elemental HERO fuzije i Skyscraper strategija na Duel Akademiji protiv Jadena Yukija.',
+    accentColor: '#ef4444',
+    stages: [
+      {
+        id: 'gx_1_jaden',
+        chapterId: 'gx_academy',
+        order: 7,
+        title: 'Get Your Game On!',
+        subtitle: 'Yugi vs Jaden Yuki (GX Crossover)',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yugi',
+        canonPlayerSkillId: 'destiny_draw',
+        opponentCharacterId: 'jaden',
+        opponentSkillId: 'hero_skyscraper',
+        preDuelDialogue: [
+          {
+            speakerId: 'jaden',
+            text: 'Hej, ti si Kralj Igara — Yugi Muto! Moji Elemental HERO-i jedva čekaju ovaj duel! Get your game on!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Osećam snažnu vezu između tebe i tvog špila, Jaden! Pokaži mi moć nove generacije!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'jaden',
+            text: 'Vau, to je bio najluđi duel mog života! Jedva čekam revanš!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Budućnost Duel Monsters-a je u sigurnim rukama, Jaden!',
+          },
+        ],
+        rewards: {
+          gold: 900,
+          gems: 120,
+          xp: 320,
         },
       },
     ],

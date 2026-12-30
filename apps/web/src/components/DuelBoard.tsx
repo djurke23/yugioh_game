@@ -82,6 +82,11 @@ export function DuelBoard() {
   const exitToMenu = useDuelStore((s) => s.exitToMenu);
   const leaveOnlineRoom = useMultiplayerStore((s) => s.leaveRoom);
   const surrenderOnline = useMultiplayerStore((s) => s.surrender);
+  const onlineRoom = useMultiplayerStore((s) => s.room);
+  const disconnectedPlayer =
+    mode === 'ONLINE_PVP'
+      ? onlineRoom?.players.find((p) => !p.connected)
+      : undefined;
 
   const [postDialogueDone, setPostDialogueDone] = useState(false);
 
@@ -352,6 +357,14 @@ export function DuelBoard() {
             )}
           </div>
         </header>
+
+        {/* Reconnect Grace Banner (Online PvP) */}
+        {disconnectedPlayer && !gameState.winnerId && (
+          <div className="mx-3 mt-1.5 rounded-xl border border-amber-400/50 bg-amber-950/70 px-3 py-1.5 text-center text-xs font-bold text-amber-200 animate-pulse">
+            ⚠️ {disconnectedPlayer.name} je privremeno izgubio vezu — čekanje na povratak (
+            {disconnectedPlayer.disconnectSecondsLeft ?? 90}s)...
+          </div>
+        )}
 
         {/* Opponent Life Bar & Hand */}
         <section className="px-3 pt-2 pb-1">

@@ -20,6 +20,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useDeckStore } from '../stores/deckStore';
+import { useProgressionStore } from '../stores/progressionStore';
 import { playSfx } from '../utils/soundFx';
 import { YugiohCard } from './YugiohCard';
 
@@ -46,8 +47,11 @@ export function DeckBuilderView() {
   );
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
+  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX'>('ALL');
   const [attrFilter, setAttrFilter] = useState<Attribute | 'ALL'>('ALL');
   const [onlyScripted, setOnlyScripted] = useState(false);
+  const [onlyOwned, setOnlyOwned] = useState(false);
+  const ownedCards = useProgressionStore((s) => s.ownedCards);
 
   const activeDeck: CustomDeck | null =
     decks.find((d) => d.id === selectedDeckId) ?? decks[0] ?? null;
@@ -107,15 +111,17 @@ export function DeckBuilderView() {
       if (typeFilter === 'FLIP' && !c.subtypes?.includes('Flip')) return false;
       if (typeFilter === 'SPELL' && c.cardType !== 'SPELL') return false;
       if (typeFilter === 'TRAP' && c.cardType !== 'TRAP') return false;
+      if (eraFilter !== 'ALL' && c.era !== eraFilter) return false;
       if (attrFilter !== 'ALL' && c.attribute !== attrFilter) return false;
       if (onlyScripted && !SCRIPTED_IDS.has(c.id)) return false;
+      if (onlyOwned && (ownedCards[c.id] ?? 0) <= 0) return false;
       if (q) {
         const hay = `${c.name} ${c.race} ${c.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [attrFilter, onlyScripted, query, typeFilter]);
+  }, [attrFilter, eraFilter, onlyOwned, onlyScripted, ownedCards, query, typeFilter]);
 
   const handleCreate = (
     fromStarter: 'YUGI' | 'KAIBA' | 'EMPTY',
@@ -493,8 +499,39 @@ export function DeckBuilderView() {
               </button>
             </div>
 
-            {/* Type Pills */}
+            {/* Type & Era & Collection Pills */}
             <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['ALL', 'Sve ere'],
+                  ['DM', 'DM'],
+                  ['GX', 'GX'],
+                ] as ['ALL' | 'DM' | 'GX', string][]
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setEraFilter(k)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${
+                    eraFilter === k
+                      ? 'border-rose-400 bg-rose-500/20 text-rose-200'
+                      : 'border-white/10 bg-slate-950 text-slate-400'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setOnlyOwned((v) => !v)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${
+                  onlyOwned
+                    ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                    : 'border-white/10 bg-slate-950 text-slate-400'
+                }`}
+              >
+                Samo iz paketića
+              </button>
               {(
                 [
                   ['ALL', 'Sve'],

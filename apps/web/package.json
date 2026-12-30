@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@capacitor/core": "^7.6.11",
+    "@capacitor/haptics": "^7.0.5",
+    "@supabase/supabase-js": "^2.121.0",
     "@yugioh/engine": "workspace:*",
     "@yugioh/shared": "workspace:*",
     "framer-motion": "^12.4.7",

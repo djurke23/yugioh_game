@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   createGame,
   dispatchAction,
@@ -15,6 +16,8 @@ import {
   type CreateRoomPayload,
   type FormatId,
   type JoinRoomPayload,
+  type QuickMatchPayload,
+  type ReconnectRoomPayload,
   type RoomPlayerInfo,
   type RoomStateDTO,
   type RoomStatus,
@@ -22,8 +25,10 @@ import {
 } from '@yugioh/shared';
 
 interface InternalRoomPlayer extends RoomPlayerInfo {
+  sessionToken: string;
   mainDeck: number[];
   extraDeck: number[];
+  disconnectDeadline: number | null;
 }
 
 export interface RoomRecord {
@@ -46,7 +51,14 @@ export interface ProjectedBroadcast {
   turnTimeLeft: number;
 }
 
+interface QueueEntry {
+  socketId: string;
+  payload: QuickMatchPayload;
+  sessionToken: string;
+}
+
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const RECONNECT_GRACE_MS = 90_000;
 
 function generateRoomCode(existing: Map<string, RoomRecord>): string {
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -60,7 +72,6 @@ function generateRoomCode(existing: Map<string, RoomRecord>): string {
 }
 
 function sanitizeEventForPlayer(ev: GameEvent, viewerId: PlayerId): GameEvent {
-  // Mask opponent drawn card ID so anti-cheat holds on events too!
   if (ev.type === 'CARD_DRAWN' && ev.playerId !== viewerId) {
     return { ...ev, cardId: 0 };
   }
@@ -70,6 +81,10 @@ function sanitizeEventForPlayer(ev: GameEvent, viewerId: PlayerId): GameEvent {
 export class RoomManager {
   private rooms = new Map<string, RoomRecord>();
   private socketToRoom = new Map<string, string>();
+  private quickQueue: Record<FormatId, QueueEntry[]> = {
+    CLASSIC_DM: [],
+    SPEED_DUEL: [],
+  };
 
   getRoomByCode(code: string): RoomRecord | undefined {
     return this.rooms.get(code.trim().toUpperCase());
@@ -80,7 +95,7 @@ export class RoomManager {
     return code ? this.rooms.get(code) : undefined;
   }
 
-  toDTO(room: RoomRecord): RoomStateDTO {
+  toDTO(room: RoomRecord, now = Date.now()): RoomStateDTO {
     return {
       code: room.code,
       formatId: room.formatId,
@@ -97,6 +112,11 @@ export class RoomManager {
         mainDeckCount: p.mainDeck.length,
         extraDeckCount: p.extraDeck.length,
         ready: p.ready,
+        connected: p.connected,
+        disconnectSecondsLeft:
+          !p.connected && p.disconnectDeadline
+            ? Math.max(0, Math.ceil((p.disconnectDeadline - now) / 1000))
+            : undefined,
       })),
     };
   }
@@ -104,8 +124,9 @@ export class RoomManager {
   createRoom(
     socketId: string,
     payload: CreateRoomPayload,
-  ): { room?: RoomRecord; error?: string } {
-    this.leaveRoom(socketId);
+  ): { room?: RoomRecord; sessionToken?: string; error?: string } {
+    this.leaveQueue(socketId);
+    this.leaveRoom(socketId, true);
 
     const deckCheck = validateDeck(
       payload.mainDeck,
@@ -118,6 +139,7 @@ export class RoomManager {
 
     const code = generateRoomCode(this.rooms);
     const turnTimerSeconds = payload.turnTimerSeconds ?? 90;
+    const sessionToken = payload.sessionToken ?? randomUUID();
 
     const room: RoomRecord = {
       code,
@@ -130,6 +152,7 @@ export class RoomManager {
       players: [
         {
           socketId,
+          sessionToken,
           playerId: 'P1',
           name: payload.playerName,
           characterId: payload.characterId,
@@ -140,6 +163,8 @@ export class RoomManager {
           mainDeckCount: payload.mainDeck.length,
           extraDeckCount: payload.extraDeck.length,
           ready: true,
+          connected: true,
+          disconnectDeadline: null,
         },
       ],
       gameState: null,
@@ -147,14 +172,15 @@ export class RoomManager {
 
     this.rooms.set(code, room);
     this.socketToRoom.set(socketId, code);
-    return { room };
+    return { room, sessionToken };
   }
 
   joinRoom(
     socketId: string,
     payload: JoinRoomPayload,
-  ): { room?: RoomRecord; error?: string } {
-    this.leaveRoom(socketId);
+  ): { room?: RoomRecord; sessionToken?: string; error?: string } {
+    this.leaveQueue(socketId);
+    this.leaveRoom(socketId, true);
 
     const code = payload.code.trim().toUpperCase();
     const room = this.rooms.get(code);
@@ -179,8 +205,11 @@ export class RoomManager {
       };
     }
 
+    const sessionToken = payload.sessionToken ?? randomUUID();
+
     room.players.push({
       socketId,
+      sessionToken,
       playerId: 'P2',
       name: payload.playerName,
       characterId: payload.characterId,
@@ -191,10 +220,135 @@ export class RoomManager {
       mainDeckCount: payload.mainDeck.length,
       extraDeckCount: payload.extraDeck.length,
       ready: false,
+      connected: true,
+      disconnectDeadline: null,
     });
 
     this.socketToRoom.set(socketId, code);
-    return { room };
+    return { room, sessionToken };
+  }
+
+  /**
+   * Reconnects a dropped mobile/web client back into their active room/duel
+   * within the 90-second grace period using their persisted sessionToken!
+   */
+  reconnectPlayer(
+    newSocketId: string,
+    payload: ReconnectRoomPayload,
+  ): {
+    room?: RoomRecord;
+    broadcasts?: ProjectedBroadcast[];
+    reconnectedName?: string;
+    error?: string;
+  } {
+    const code = payload.code.trim().toUpperCase();
+    const room = this.rooms.get(code);
+    if (!room) {
+      return { error: 'Soba više nije aktivna.' };
+    }
+
+    const player = room.players.find(
+      (p) => p.sessionToken === payload.sessionToken,
+    );
+    if (!player) {
+      return { error: 'Nevažeća sesija za ovu sobu.' };
+    }
+
+    // Rebind socket mapping
+    this.socketToRoom.delete(player.socketId);
+    if (room.hostSocketId === player.socketId) {
+      room.hostSocketId = newSocketId;
+    }
+    player.socketId = newSocketId;
+    player.connected = true;
+    player.disconnectDeadline = null;
+    this.socketToRoom.set(newSocketId, code);
+
+    const broadcasts = room.gameState
+      ? this.buildProjectedBroadcasts(room, [
+          {
+            type: 'LOG',
+            message: `🔄 ${player.name} se ponovo povezao u duel!`,
+          },
+        ])
+      : undefined;
+
+    return { room, broadcasts, reconnectedName: player.name };
+  }
+
+  /**
+   * Quick Matchmaking queue: pairs two players searching in the same format
+   * into a room and auto-starts the duel immediately!
+   */
+  joinQuickMatch(
+    socketId: string,
+    payload: QuickMatchPayload,
+  ): {
+    queued?: boolean;
+    room?: RoomRecord;
+    broadcasts?: ProjectedBroadcast[];
+    tokens?: { socketId: string; sessionToken: string }[];
+    error?: string;
+  } {
+    this.leaveQueue(socketId);
+    this.leaveRoom(socketId, true);
+
+    const deckCheck = validateDeck(
+      payload.mainDeck,
+      payload.extraDeck,
+      payload.formatId,
+    );
+    if (!deckCheck.valid) {
+      return { error: `Nevalidan špil: ${deckCheck.errors[0]}` };
+    }
+
+    const sessionToken = payload.sessionToken ?? randomUUID();
+    const queue = this.quickQueue[payload.formatId];
+    const waiting = queue.shift();
+
+    if (!waiting) {
+      queue.push({ socketId, payload, sessionToken });
+      return { queued: true };
+    }
+
+    // Pair waiting player (P1) + incoming player (P2) and auto-start!
+    const created = this.createRoom(waiting.socketId, {
+      ...waiting.payload,
+      sessionToken: waiting.sessionToken,
+    });
+    if (created.error || !created.room) {
+      return { error: created.error };
+    }
+
+    const joined = this.joinRoom(socketId, {
+      code: created.room.code,
+      ...payload,
+      sessionToken,
+    });
+    if (joined.error || !joined.room) {
+      return { error: joined.error };
+    }
+
+    this.setReady(socketId, true);
+    const started = this.startMatch(waiting.socketId);
+    return {
+      room: started.room,
+      broadcasts: started.broadcasts,
+      tokens: [
+        { socketId: waiting.socketId, sessionToken: waiting.sessionToken },
+        { socketId, sessionToken },
+      ],
+      error: started.error,
+    };
+  }
+
+  leaveQueue(socketId: string): void {
+    this.quickQueue.CLASSIC_DM = this.quickQueue.CLASSIC_DM.filter(
+      (q) => q.socketId !== socketId,
+    );
+    this.quickQueue.SPEED_DUEL = this.quickQueue.SPEED_DUEL.filter(
+      (q) => q.socketId !== socketId,
+    );
   }
 
   updateLoadout(
@@ -312,7 +466,6 @@ export class RoomManager {
     const player = room.players.find((p) => p.socketId === socketId);
     if (!player) return { error: 'Nisi učesnik ovog duela.' };
 
-    // Authoritative Anti-Cheat: enforce sender identity matches action.playerId!
     if (action.playerId !== player.playerId) {
       return { error: 'Zabranjeno izvršavanje akcija u ime protivnika!' };
     }
@@ -349,35 +502,68 @@ export class RoomManager {
     room.gameState.winReason = `${player.name} se predao (Surrender).`;
     room.status = 'FINISHED';
 
-    const events: GameEvent[] = [
-      {
-        type: 'GAME_OVER',
-        winnerId,
-        reason: room.gameState.winReason,
-      },
-    ];
-
     return {
       room,
-      broadcasts: this.buildProjectedBroadcasts(room, events),
+      broadcasts: this.buildProjectedBroadcasts(room, [
+        {
+          type: 'GAME_OVER',
+          winnerId,
+          reason: room.gameState.winReason,
+        },
+      ]),
     };
   }
 
-  leaveRoom(socketId: string): {
+  /**
+   * Handles both unintentional disconnect (graceful 90s reconnect window in IN_DUEL!)
+   * and explicit leave (immediate exit).
+   */
+  leaveRoom(
+    socketId: string,
+    explicitLeave = false,
+    now = Date.now(),
+  ): {
     room?: RoomRecord;
     broadcasts?: ProjectedBroadcast[];
+    disconnectedName?: string;
   } {
+    this.leaveQueue(socketId);
+
     const code = this.socketToRoom.get(socketId);
     if (!code) return {};
-    this.socketToRoom.delete(socketId);
 
     const room = this.rooms.get(code);
-    if (!room) return {};
+    if (!room) {
+      this.socketToRoom.delete(socketId);
+      return {};
+    }
 
     const leaving = room.players.find((p) => p.socketId === socketId);
-    let broadcasts: ProjectedBroadcast[] | undefined;
 
-    // If disconnecting mid-duel, declare the remaining player winner!
+    // Unintentional disconnect during active duel -> start 90s Reconnect Grace Window!
+    if (
+      !explicitLeave &&
+      leaving &&
+      room.status === 'IN_DUEL' &&
+      room.gameState &&
+      !room.gameState.winnerId
+    ) {
+      leaving.connected = false;
+      leaving.disconnectDeadline = now + RECONNECT_GRACE_MS;
+      this.socketToRoom.delete(socketId);
+
+      const broadcasts = this.buildProjectedBroadcasts(room, [
+        {
+          type: 'LOG',
+          message: `⚠️ ${leaving.name} je izgubio vezu — ima 90s za povratak u duel!`,
+        },
+      ]);
+      return { room, broadcasts, disconnectedName: leaving.name };
+    }
+
+    this.socketToRoom.delete(socketId);
+
+    let broadcasts: ProjectedBroadcast[] | undefined;
     if (leaving && room.status === 'IN_DUEL' && room.gameState && !room.gameState.winnerId) {
       const winnerId = getOpponent(leaving.playerId);
       room.gameState.winnerId = winnerId;
@@ -407,25 +593,60 @@ export class RoomManager {
     return { room, broadcasts };
   }
 
-  /**
-   * Called every 1 second by the server interval to enforce turn/prompt timers.
-   */
-  tickTimers(): {
+  tickTimers(now = Date.now()): {
     room: RoomRecord;
     broadcasts?: ProjectedBroadcast[];
     timerUpdate?: { turnTimeLeft: number; activePlayerId: PlayerId };
+    roomStateChanged?: boolean;
   }[] {
     const updates: {
       room: RoomRecord;
       broadcasts?: ProjectedBroadcast[];
       timerUpdate?: { turnTimeLeft: number; activePlayerId: PlayerId };
+      roomStateChanged?: boolean;
     }[] = [];
 
-    for (const room of this.rooms.values()) {
+    for (const [code, room] of this.rooms.entries()) {
       if (room.status !== 'IN_DUEL' || !room.gameState || room.gameState.winnerId) {
         continue;
       }
 
+      // 1. Check 90s reconnect deadlines first
+      const expiredPlayer = room.players.find(
+        (p) => !p.connected && p.disconnectDeadline !== null && now >= p.disconnectDeadline,
+      );
+      if (expiredPlayer) {
+        const allDisconnected = room.players.every((p) => !p.connected);
+        if (allDisconnected) {
+          this.rooms.delete(code);
+          continue;
+        }
+        const winnerId = getOpponent(expiredPlayer.playerId);
+        room.gameState.winnerId = winnerId;
+        room.gameState.winReason = `${expiredPlayer.name} se nije vratio u duel u roku od 90s.`;
+        room.status = 'FINISHED';
+        updates.push({
+          room,
+          roomStateChanged: true,
+          broadcasts: this.buildProjectedBroadcasts(room, [
+            {
+              type: 'GAME_OVER',
+              winnerId,
+              reason: room.gameState.winReason,
+            },
+          ]),
+        });
+        continue;
+      }
+
+      // Pause turn countdown while any player is temporarily reconnecting!
+      const someoneReconnecting = room.players.some((p) => !p.connected);
+      if (someoneReconnecting) {
+        updates.push({ room, roomStateChanged: true });
+        continue;
+      }
+
+      // 2. Normal turn/prompt timer countdown
       const owner = this.getDecisionOwner(room.gameState);
       room.turnTimeLeft = Math.max(0, room.turnTimeLeft - 1);
 
@@ -440,7 +661,6 @@ export class RoomManager {
         continue;
       }
 
-      // Timeout reached -> auto-resolve cleanly!
       const state = room.gameState;
       let autoAction: GameAction;
 
@@ -476,6 +696,7 @@ export class RoomManager {
         if (room.gameState.winnerId) room.status = 'FINISHED';
         updates.push({
           room,
+          roomStateChanged: room.status === 'FINISHED',
           broadcasts: this.buildProjectedBroadcasts(room, [
             {
               type: 'LOG',
@@ -510,12 +731,14 @@ export class RoomManager {
     events: GameEvent[],
   ): ProjectedBroadcast[] {
     if (!room.gameState) return [];
-    return room.players.map((p) => ({
-      socketId: p.socketId,
-      playerId: p.playerId,
-      state: projectStateForPlayer(room.gameState!, p.playerId),
-      events: events.map((ev) => sanitizeEventForPlayer(ev, p.playerId)),
-      turnTimeLeft: room.turnTimeLeft,
-    }));
+    return room.players
+      .filter((p) => p.connected)
+      .map((p) => ({
+        socketId: p.socketId,
+        playerId: p.playerId,
+        state: projectStateForPlayer(room.gameState!, p.playerId),
+        events: events.map((ev) => sanitizeEventForPlayer(ev, p.playerId)),
+        turnTimeLeft: room.turnTimeLeft,
+      }));
   }
 }

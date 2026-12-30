@@ -14,6 +14,8 @@ export interface RoomPlayerInfo {
   mainDeckCount: number;
   extraDeckCount: number;
   ready: boolean;
+  connected: boolean;
+  disconnectSecondsLeft?: number;
 }
 
 export interface RoomStateDTO {
@@ -32,24 +34,39 @@ export interface RoomChatMessage {
   timestamp: number;
 }
 
+const CharacterEnum = z.enum([
+  'yugi',
+  'kaiba',
+  'joey',
+  'mai',
+  'pegasus',
+  'marik',
+  'jaden',
+]);
+
+const SkillEnum = z.enum([
+  'destiny_draw',
+  'power_of_dark',
+  'peak_performance',
+  'beatdown',
+  'last_gamble',
+  'field_of_warriors',
+  'harpies_hunting_ground',
+  'aroma_strategy',
+  'creator',
+  'draw_sense_spell',
+  'shadow_game',
+  'power_of_tributed',
+  'hero_skyscraper',
+  'miracle_draw',
+]);
+
 export const CreateRoomSchema = z.object({
+  sessionToken: z.string().min(6).max(64).optional(),
   playerName: z.string().trim().min(1).max(24),
   formatId: z.enum(['CLASSIC_DM', 'SPEED_DUEL']),
-  characterId: z.enum(['yugi', 'kaiba', 'joey', 'mai', 'pegasus', 'marik']),
-  skillId: z.enum([
-    'destiny_draw',
-    'power_of_dark',
-    'peak_performance',
-    'beatdown',
-    'last_gamble',
-    'field_of_warriors',
-    'harpies_hunting_ground',
-    'aroma_strategy',
-    'creator',
-    'draw_sense_spell',
-    'shadow_game',
-    'power_of_tributed',
-  ]),
+  characterId: CharacterEnum,
+  skillId: SkillEnum,
   deckName: z.string().trim().min(1).max(40),
   mainDeck: z.array(z.number().int()).min(20).max(60),
   extraDeck: z.array(z.number().int()).max(15),
@@ -63,7 +80,15 @@ export const JoinRoomSchema = CreateRoomSchema.omit({
   code: z.string().trim().min(4).max(12),
 });
 
+export const ReconnectRoomSchema = z.object({
+  code: z.string().trim().min(4).max(12),
+  sessionToken: z.string().min(6).max(64),
+});
+
+export const QuickMatchSchema = CreateRoomSchema;
+
 export const UpdateLoadoutSchema = CreateRoomSchema.omit({
+  sessionToken: true,
   playerName: true,
   formatId: true,
   turnTimerSeconds: true,
@@ -71,4 +96,6 @@ export const UpdateLoadoutSchema = CreateRoomSchema.omit({
 
 export type CreateRoomPayload = z.infer<typeof CreateRoomSchema>;
 export type JoinRoomPayload = z.infer<typeof JoinRoomSchema>;
+export type ReconnectRoomPayload = z.infer<typeof ReconnectRoomSchema>;
+export type QuickMatchPayload = z.infer<typeof QuickMatchSchema>;
 export type UpdateLoadoutPayload = z.infer<typeof UpdateLoadoutSchema>;

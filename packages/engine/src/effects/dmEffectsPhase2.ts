@@ -388,12 +388,13 @@ export function registerDmPhase2Effects(): void {
     });
   }
 
-  // Classic Field Spells: Wasteland, Forest, Umi, Sogen
+  // Classic Field Spells: Wasteland, Forest, Umi, Sogen + GX Skyscraper
   for (const [id, name] of [
     [23424603, 'Wasteland'],
     [87430998, 'Forest'],
     [22702055, 'Umi'],
     [86318356, 'Sogen'],
+    [63035430, 'Skyscraper'],
   ] as [number, string][]) {
     registerCardScript(id, {
       effects: [
@@ -412,6 +413,7 @@ export function registerDmPhase2Effects(): void {
 
   // Burn & Heal Spells
   for (const [id, label, delta, self] of [
+    [73134081, 'Final Flame (600 Burn)', -600, false],
     [46130346, 'Hinotama (500 Burn)', -500, false],
     [76103675, 'Sparks (200 Burn)', -200, false],
     [38199696, 'Red Medicine (+500 LP)', 500, true],
@@ -748,6 +750,144 @@ export function registerDmPhase2Effects(): void {
             const t = state.cards[id];
             if (t && t.zone === 'MONSTER') returnToHand(state, id, events);
           }
+        },
+      },
+    ],
+  });
+
+  // Type-Restricted Classic Equips: Dragon Treasure, Dark Energy, Beast Fangs (+300 ATK/DEF)
+  for (const [id, name, race] of [
+    [1435851, 'Dragon Treasure', 'Dragon'],
+    [4614116, 'Dark Energy', 'Fiend'],
+    [46009906, 'Beast Fangs', 'Beast'],
+  ] as [number, string, string][]) {
+    registerCardScript(id, {
+      effects: [
+        {
+          id: `equip_type_${id}`,
+          label: `${name} (${race} +300 ATK/DEF)`,
+          kind: 'ACTIVATION',
+          spellSpeed: 1,
+          staysOnField: true,
+          canActivate: ({ state }) =>
+            getAllMonstersOnField(state).some(
+              (c) => c.faceUp && getCardDefinition(c.cardId).race === race,
+            ),
+          selectTargets: ({ state }) => ({
+            min: 1,
+            max: 1,
+            title: `${name} — Izaberi ${race} čudovište`,
+            description: `Opremljeni ${race} dobija +300 ATK i DEF.`,
+            validCardIds: getAllMonstersOnField(state)
+              .filter(
+                (c) => c.faceUp && getCardDefinition(c.cardId).race === race,
+              )
+              .map((c) => c.instanceId),
+          }),
+          resolve: ({ state, sourceId, targetIds, events }) => {
+            const target = targetIds[0] ? state.cards[targetIds[0]] : undefined;
+            const eq = state.cards[sourceId];
+            if (!eq || eq.zone !== 'SPELL_TRAP') return;
+            if (
+              !target ||
+              target.zone !== 'MONSTER' ||
+              !target.faceUp ||
+              getCardDefinition(target.cardId).race !== race
+            ) {
+              sendToGY(state, sourceId, events, 'STATE_BASED');
+              return;
+            }
+            eq.equippedToId = target.instanceId;
+            events.push({
+              type: 'CARD_EQUIPPED',
+              equipInstanceId: sourceId,
+              targetInstanceId: target.instanceId,
+            });
+          },
+        },
+      ],
+    });
+  }
+
+  // =========================================================================
+  // EGYPTIAN GOD CARDS (DIVINE-BEAST — 3 TRIBUTES)
+  // =========================================================================
+
+  // 10000000: Obelisk the Tormentor — Ignition: Tribute 2 other monsters; destroy ALL opponent monsters!
+  registerCardScript(10000000, {
+    effects: [
+      {
+        id: 'obelisk_god_hand_impact',
+        label: 'Obelisk: God Hand Impact (Tribute 2 — Wipe Opp Monsters)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const otherOwn = getCardsInZone(state, playerId, 'MONSTER').filter(
+            (c) => c.instanceId !== sourceId,
+          );
+          const oppMonsters = getCardsInZone(
+            state,
+            getOpponent(playerId),
+            'MONSTER',
+          );
+          return otherOwn.length >= 2 && oppMonsters.length > 0;
+        },
+        selectTargets: ({ state, playerId, sourceId }) => ({
+          min: 2,
+          max: 2,
+          title: 'Obelisk — Žrtvuj 2 svoja čudovišta',
+          description: 'Uništava SVA čudovišta protivnika na tabli!',
+          validCardIds: getCardsInZone(state, playerId, 'MONSTER')
+            .filter((c) => c.instanceId !== sourceId)
+            .map((c) => c.instanceId),
+        }),
+        resolve: ({ state, playerId, sourceId, targetIds, events }) => {
+          for (const tId of targetIds) {
+            sendToGY(state, tId, events);
+          }
+          const obelisk = state.cards[sourceId];
+          if (obelisk) obelisk.hasAttacked = true;
+          for (const oppM of getCardsInZone(
+            state,
+            getOpponent(playerId),
+            'MONSTER',
+          ).map((c) => c.instanceId)) {
+            sendToGY(state, oppM, events, 'EFFECT');
+          }
+        },
+      },
+    ],
+  });
+
+  // 10000010: The Winged Dragon of Ra — Ignition: Pay LP down to 100; Ra gains that ATK/DEF!
+  registerCardScript(10000010, {
+    effects: [
+      {
+        id: 'ra_one_turn_kill',
+        label: 'Winged Dragon of Ra: Absorb LP (Down to 100 LP)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const ra = state.cards[sourceId];
+          return (
+            !!ra &&
+            ra.zone === 'MONSTER' &&
+            ra.faceUp &&
+            !ra.counters.raPower &&
+            state.players[playerId].lp > 100
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const ra = state.cards[sourceId];
+          if (!ra || ra.zone !== 'MONSTER') return;
+          const paid = state.players[playerId].lp - 100;
+          if (paid <= 0) return;
+          changeLP(state, playerId, -paid, 'COST', events);
+          ra.counters.raPower = paid;
+          events.push({
+            type: 'LOG',
+            message: `The Winged Dragon of Ra apsorbuje ${paid} LP i dobija +${paid} ATK/DEF!`,
+          });
         },
       },
     ],

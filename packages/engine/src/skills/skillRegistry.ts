@@ -348,6 +348,33 @@ export const SKILL_REGISTRY: Record<SkillId, SkillDefinition> = {
       });
     },
   },
+
+  // === JADEN YUKI (GX) ===
+  hero_skyscraper: {
+    id: 'hero_skyscraper',
+    name: 'Skyscraper!',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 63035430, events); // Skyscraper
+    },
+  },
+
+  miracle_draw: {
+    id: 'miracle_draw',
+    name: 'Fusion Time!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 24094653, events); // Polymerization
+      events.push({
+        type: 'LOG',
+        message: `Fusion Time! ${state.players[playerId].name} dodaje "Polymerization" direktno u ruku!`,
+      });
+    },
+  },
 };
 
 export function getSkillDefinition(skillId: SkillId): SkillDefinition {

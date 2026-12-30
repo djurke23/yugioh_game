@@ -1420,7 +1420,17 @@ function resolvePendingBattle(state: GameState, events: GameEvent[]): void {
   });
 
   if (destroyDefender) {
+    // Elemental HERO Flame Wingman (35809262): inflict defender's ATK as effect damage when destroying by battle!
+    const flameWingmanBurn =
+      attacker.cardId === 35809262 ? getEffectiveStats(state, defender.instanceId).baseAtk : 0;
     sendToGY(state, defender.instanceId, events, 'BATTLE');
+    if (flameWingmanBurn > 0) {
+      changeLP(state, opp, -flameWingmanBurn, 'EFFECT', events);
+      events.push({
+        type: 'LOG',
+        message: `Elemental HERO Flame Wingman nanosi ${flameWingmanBurn} dodatne štete!`,
+      });
+    }
   }
   if (destroyAttacker) {
     sendToGY(state, attacker.instanceId, events, 'BATTLE');

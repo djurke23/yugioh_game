@@ -1,24 +1,5 @@
 [
   {
-    "id": 37115575,
-    "name": "Malefic Truth Dragon",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Dragon",
-    "description": "Cannot be Normal Summoned/Set. Must be Special Summoned by its own effect, and cannot be Special Summoned by other ways. If a \"Malefic\" monster you control, except \"Malefic Truth Dragon\", is destroyed by battle or by card effect: You can pay half your Life Points; Special Summon this card from your hand or Graveyard. There can only be 1 \"Malefic\" monster on the field. If there is no face-up Field Spell Card on the field, destroy this card. If this card destroys an opponent's monster by battle: Destroy all face-up monsters your opponent controls.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/37115575.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/37115575.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 12,
-    "atk": 5000,
-    "def": 5000,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
     "id": 23995346,
     "name": "Blue-Eyes Ultimate Dragon",
     "era": "DM",
@@ -43,20 +24,20 @@
     ]
   },
   {
-    "id": 25833572,
-    "name": "Gate Guardian",
+    "id": 10000000,
+    "name": "Obelisk the Tormentor",
     "era": "DM",
     "cardType": "MONSTER",
     "frameType": "effect",
-    "race": "Warrior",
-    "description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by Tributing 1 \"Sanga of the Thunder\", \"Kazejin\", and \"Suijin\".",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/25833572.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/25833572.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 11,
-    "atk": 3750,
-    "def": 3400,
+    "race": "Divine-Beast",
+    "description": "Requires 3 Tributes to Normal Summon (cannot be Normal Set). This card's Normal Summon cannot be negated. When Normal Summoned, cards and effects cannot be activated. Neither player can target this card with card effects. Once per turn, during the End Phase, if this card was Special Summoned: Send it to the GY. You can Tribute 2 monsters; destroy all monsters your opponent controls. This card cannot declare an attack the turn this effect is activated.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/10000000.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/10000000.jpg",
+    "accentColor": "#f59e0b",
+    "attribute": "DIVINE",
+    "level": 10,
+    "atk": 4000,
+    "def": 4000,
     "subtypes": [
       "Effect"
     ]
@@ -123,25 +104,6 @@
     ]
   },
   {
-    "id": 81480460,
-    "name": "Barrel Dragon",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Machine",
-    "description": "Once per turn: You can target 1 monster your opponent controls; toss a coin 3 times and destroy it if at least 2 of the results are heads.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/81480460.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/81480460.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 7,
-    "atk": 2600,
-    "def": 2200,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
     "id": 78193831,
     "name": "Buster Blader",
     "era": "DM",
@@ -181,25 +143,6 @@
     "fusionMaterials": [
       6368038,
       28279543
-    ]
-  },
-  {
-    "id": 14141448,
-    "name": "Great Moth",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Insect",
-    "description": "This monster cannot be Normal Summoned or Set. This card can only be Special Summoned by Tributing \"Petit Moth\" during your 4th turn after \"Petit Moth\" has been equipped with \"Cocoon of Evolution\".",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/14141448.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/14141448.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 8,
-    "atk": 2600,
-    "def": 2500,
-    "subtypes": [
-      "Effect"
     ]
   },
   {
@@ -257,6 +200,29 @@
     "def": 1200,
     "subtypes": [
       "Normal"
+    ]
+  },
+  {
+    "id": 61204971,
+    "name": "Elemental HERO Thunder Giant",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "fusion",
+    "race": "Warrior",
+    "description": "\"Elemental HERO Sparkman\" + \"Elemental HERO Clayman\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. Once per turn: You can discard 1 card to target 1 face-up monster on the field with original ATK less than the ATK of this card; destroy that target.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/61204971.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/61204971.jpg",
+    "accentColor": "#9333ea",
+    "attribute": "LIGHT",
+    "level": 6,
+    "atk": 2400,
+    "def": 1500,
+    "subtypes": [
+      "Fusion"
+    ],
+    "fusionMaterials": [
+      20721928,
+      84327329
     ]
   },
   {
@@ -355,6 +321,29 @@
     ]
   },
   {
+    "id": 35809262,
+    "name": "Elemental HERO Flame Wingman",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "fusion",
+    "race": "Warrior",
+    "description": "\"Elemental HERO Avian\" + \"Elemental HERO Burstinatrix\"\nMust be Fusion Summoned and cannot be Special Summoned by other ways. When this card destroys a monster by battle and sends it to the Graveyard: Inflict damage to your opponent equal to the ATK of the destroyed monster in the Graveyard.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/35809262.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/35809262.jpg",
+    "accentColor": "#9333ea",
+    "attribute": "WIND",
+    "level": 6,
+    "atk": 2100,
+    "def": 1200,
+    "subtypes": [
+      "Fusion"
+    ],
+    "fusionMaterials": [
+      21844576,
+      58932615
+    ]
+  },
+  {
     "id": 60862676,
     "name": "Flame Cerebrus",
     "era": "DM",
@@ -393,25 +382,6 @@
     ]
   },
   {
-    "id": 21417692,
-    "name": "Dark Elf",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Spellcaster",
-    "description": "This card requires a cost of 1000 of your own Life Points to attack.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/21417692.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/21417692.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 4,
-    "atk": 2000,
-    "def": 800,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
     "id": 38033121,
     "name": "Dark Magician Girl",
     "era": "DM",
@@ -426,25 +396,6 @@
     "level": 6,
     "atk": 2000,
     "def": 1700,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
-    "id": 12206212,
-    "name": "Harpie Lady Sisters",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Winged Beast",
-    "description": "Cannot be Normal Summoned/Set. Must first be Special Summoned with \"Elegant Egotist\".",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/12206212.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/12206212.jpg",
-    "accentColor": "#0f766e",
-    "attribute": "WIND",
-    "level": 6,
-    "atk": 1950,
-    "def": 2100,
     "subtypes": [
       "Effect"
     ]
@@ -504,28 +455,6 @@
     "def": 1300,
     "subtypes": [
       "Normal"
-    ]
-  },
-  {
-    "id": 45231177,
-    "name": "Flame Swordsman",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "fusion",
-    "race": "Warrior",
-    "description": "\"Flame Manipulator\" + \"Masaki the Legendary Swordsman\"",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/45231177.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/45231177.jpg",
-    "accentColor": "#9333ea",
-    "attribute": "FIRE",
-    "level": 5,
-    "atk": 1800,
-    "def": 1600,
-    "subtypes": [
-      "Fusion"
-    ],
-    "fusionMaterials": [
-      45231177
     ]
   },
   {
@@ -681,18 +610,18 @@
     ]
   },
   {
-    "id": 80141480,
-    "name": "Hunter Spider",
-    "era": "DM",
+    "id": 20721928,
+    "name": "Elemental HERO Sparkman",
+    "era": "GX",
     "cardType": "MONSTER",
     "frameType": "normal",
-    "race": "Insect",
-    "description": "This monster feeds on whatever it catches in its web.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/80141480.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/80141480.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 5,
+    "race": "Warrior",
+    "description": "''An Elemental HERO and a warrior of light who proficiently wields many kinds of armaments. His Static Shockwave cuts off the path of villainy.''",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/20721928.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/20721928.jpg",
+    "accentColor": "#0ea5e9",
+    "attribute": "LIGHT",
+    "level": 4,
     "atk": 1600,
     "def": 1400,
     "subtypes": [
@@ -852,44 +781,6 @@
     ]
   },
   {
-    "id": 58314394,
-    "name": "Ground Attacker Bugroth",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Machine",
-    "description": "A surface battle robot that was once used for sea warfare.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/58314394.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/58314394.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 4,
-    "atk": 1500,
-    "def": 1000,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
-    "id": 2118022,
-    "name": "Hyosube",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Aqua",
-    "description": "This amphibian is strong on the attack, but leaves much to be desired when defending.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/2118022.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/2118022.jpg",
-    "accentColor": "#0284c7",
-    "attribute": "WATER",
-    "level": 4,
-    "atk": 1500,
-    "def": 900,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
     "id": 1784619,
     "name": "Uraby",
     "era": "DM",
@@ -928,25 +819,6 @@
     ]
   },
   {
-    "id": 64501875,
-    "name": "Hibikime",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Warrior",
-    "description": "Confuses enemy monsters with a noise that is harsh to the ears.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/64501875.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/64501875.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 4,
-    "atk": 1450,
-    "def": 1000,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
     "id": 43230671,
     "name": "Ancient Lizard Warrior",
     "era": "DM",
@@ -963,25 +835,6 @@
     "def": 1100,
     "subtypes": [
       "Normal"
-    ]
-  },
-  {
-    "id": 11384280,
-    "name": "Cannon Soldier",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Machine",
-    "description": "You can Tribute 1 monster; inflict 500 damage to your opponent.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/11384280.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/11384280.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 4,
-    "atk": 1400,
-    "def": 1300,
-    "subtypes": [
-      "Effect"
     ]
   },
   {
@@ -1080,45 +933,6 @@
     ]
   },
   {
-    "id": 33066139,
-    "name": "Reaper of the Cards",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Fiend",
-    "description": "FLIP: Select 1 Trap Card on the field and destroy it. If the selected card is Set, pick up and see the card. If it is a Trap Card, it is destroyed. If it is a Spell Card, return it to its original position.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/33066139.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/33066139.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 5,
-    "atk": 1380,
-    "def": 1930,
-    "subtypes": [
-      "Effect",
-      "Flip"
-    ]
-  },
-  {
-    "id": 93889755,
-    "name": "Crass Clown",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Fiend",
-    "description": "When this card is changed from Defense Position to Attack Position, return 1 monster on your opponent's side of the field to the owner's hand.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/93889755.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/93889755.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 4,
-    "atk": 1350,
-    "def": 1400,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
     "id": 76446915,
     "name": "Disk Magician",
     "era": "DM",
@@ -1190,25 +1004,6 @@
     "level": 3,
     "atk": 1300,
     "def": 2000,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
-    "id": 76812113,
-    "name": "Harpie Lady",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Winged Beast",
-    "description": "This human-shaped animal with wings is beautiful to watch but deadly in battle.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/76812113.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/76812113.jpg",
-    "accentColor": "#0f766e",
-    "attribute": "WIND",
-    "level": 4,
-    "atk": 1300,
-    "def": 1400,
     "subtypes": [
       "Normal"
     ]
@@ -1309,26 +1104,6 @@
     ]
   },
   {
-    "id": 16768387,
-    "name": "Big Eye",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Fiend",
-    "description": "FLIP: Look at up to 5 cards from the top of your Deck, then place them on the top of the Deck in any order.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/16768387.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/16768387.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 4,
-    "atk": 1200,
-    "def": 1000,
-    "subtypes": [
-      "Effect",
-      "Flip"
-    ]
-  },
-  {
     "id": 53375573,
     "name": "Dark King of the Abyss",
     "era": "DM",
@@ -1367,22 +1142,22 @@
     ]
   },
   {
-    "id": 13215230,
-    "name": "Dream Clown",
-    "era": "DM",
+    "id": 58932615,
+    "name": "Elemental HERO Burstinatrix",
+    "era": "GX",
     "cardType": "MONSTER",
-    "frameType": "effect",
+    "frameType": "normal",
     "race": "Warrior",
-    "description": "When this card is changed from Attack Position to face-up Defense Position, select 1 monster your opponent controls and destroy it.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/13215230.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/13215230.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
+    "description": "A flame manipulator who was the first Elemental HERO woman. Her Burstfire burns away villainy.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/58932615.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/58932615.jpg",
+    "accentColor": "#ea580c",
+    "attribute": "FIRE",
     "level": 3,
     "atk": 1200,
-    "def": 900,
+    "def": 800,
     "subtypes": [
-      "Effect"
+      "Normal"
     ]
   },
   {
@@ -1424,25 +1199,6 @@
     ]
   },
   {
-    "id": 8471389,
-    "name": "Giga-Tech Wolf",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Machine",
-    "description": "An iron wolf with razor-sharp fangs that can penetrate any armor.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/8471389.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/8471389.jpg",
-    "accentColor": "#ea580c",
-    "attribute": "FIRE",
-    "level": 4,
-    "atk": 1200,
-    "def": 1400,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
     "id": 76184692,
     "name": "Hitotsu-Me Giant",
     "era": "DM",
@@ -1457,25 +1213,6 @@
     "level": 4,
     "atk": 1200,
     "def": 1000,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
-    "id": 28546905,
-    "name": "Illusionist Faceless Mage",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Spellcaster",
-    "description": "Manipulates enemy attacks with the power of illusion.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/28546905.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/28546905.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 5,
-    "atk": 1200,
-    "def": 2200,
     "subtypes": [
       "Normal"
     ]
@@ -1690,22 +1427,22 @@
     ]
   },
   {
-    "id": 95727991,
-    "name": "Catapult Turtle",
-    "era": "DM",
+    "id": 21844576,
+    "name": "Elemental HERO Avian",
+    "era": "GX",
     "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Aqua",
-    "description": "Once per turn: You can Tribute 1 monster; inflict damage to your opponent equal to half the Tributed monster's ATK on the field.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/95727991.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/95727991.jpg",
-    "accentColor": "#0284c7",
-    "attribute": "WATER",
-    "level": 5,
+    "frameType": "normal",
+    "race": "Warrior",
+    "description": "A winged Elemental HERO who wheels through the sky and manipulates the wind. His signature move, Featherbreak, gives villainy a blow from sky-high.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/21844576.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/21844576.jpg",
+    "accentColor": "#0f766e",
+    "attribute": "WIND",
+    "level": 3,
     "atk": 1000,
-    "def": 2000,
+    "def": 1000,
     "subtypes": [
-      "Effect"
+      "Normal"
     ]
   },
   {
@@ -1723,44 +1460,6 @@
     "level": 3,
     "atk": 1000,
     "def": 1000,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
-    "id": 89272878,
-    "name": "Guardian of the Labyrinth",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Warrior",
-    "description": "A monster that guards the entrance to the Netherworld.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/89272878.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/89272878.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 4,
-    "atk": 1000,
-    "def": 1200,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
-    "id": 7019529,
-    "name": "Insect Soldiers of the Sky",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Insect",
-    "description": "If this card attacks a WIND monster, it gains 1000 ATK during the Damage Step only.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/7019529.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/7019529.jpg",
-    "accentColor": "#0f766e",
-    "attribute": "WIND",
-    "level": 3,
-    "atk": 1000,
-    "def": 800,
     "subtypes": [
       "Effect"
     ]
@@ -1858,26 +1557,6 @@
     "def": 1500,
     "subtypes": [
       "Normal"
-    ]
-  },
-  {
-    "id": 62121,
-    "name": "Castle of Dark Illusions",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Fiend",
-    "description": "FLIP: All Zombie-Type monsters gain 200 ATK and DEF. During each of your next 4 Standby Phases, each of those Zombie-Type monsters gains 200 more ATK and DEF. These effects last as long as this card is face-up on the field.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/62121.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/62121.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 4,
-    "atk": 920,
-    "def": 1930,
-    "subtypes": [
-      "Effect",
-      "Flip"
     ]
   },
   {
@@ -2015,44 +1694,6 @@
     ]
   },
   {
-    "id": 55875323,
-    "name": "Electric Lizard",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Thunder",
-    "description": "A non Zombie-Type monster attacking \"Electric Lizard\" cannot attack on its following turn.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/55875323.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/55875323.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 3,
-    "atk": 850,
-    "def": 800,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
-    "id": 70138455,
-    "name": "Blast Juggler",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Machine",
-    "description": "You can only activate this effect during your Standby Phase. Tribute this face-up card to select and destroy 2 face-up monsters with an ATK 1000 or less.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/70138455.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/70138455.jpg",
-    "accentColor": "#ea580c",
-    "attribute": "FIRE",
-    "level": 3,
-    "atk": 800,
-    "def": 900,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
     "id": 9159938,
     "name": "Dark Gray",
     "era": "DM",
@@ -2067,6 +1708,25 @@
     "level": 3,
     "atk": 800,
     "def": 900,
+    "subtypes": [
+      "Normal"
+    ]
+  },
+  {
+    "id": 84327329,
+    "name": "Elemental HERO Clayman",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "normal",
+    "race": "Warrior",
+    "description": "An Elemental HERO with a clay body built-to-last. He'll preserve his Elemental HERO colleagues at any cost.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/84327329.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/84327329.jpg",
+    "accentColor": "#b45309",
+    "attribute": "EARTH",
+    "level": 4,
+    "atk": 800,
+    "def": 2000,
     "subtypes": [
       "Normal"
     ]
@@ -2358,25 +2018,6 @@
     ]
   },
   {
-    "id": 28470714,
-    "name": "Bladefly",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Insect",
-    "description": "As long as this card remains face-up on the field, increase the ATK of all WIND monsters by 500 points and decrease the ATK of all EARTH monsters by 400 points.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/28470714.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/28470714.jpg",
-    "accentColor": "#0f766e",
-    "attribute": "WIND",
-    "level": 2,
-    "atk": 600,
-    "def": 700,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
     "id": 96851799,
     "name": "Hinotama Soul",
     "era": "DM",
@@ -2510,25 +2151,6 @@
     ]
   },
   {
-    "id": 67629977,
-    "name": "Hoshiningen",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Fairy",
-    "description": "All LIGHT monsters on the field gain 500 ATK, also all DARK monsters on the field lose 400 ATK.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/67629977.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/67629977.jpg",
-    "accentColor": "#0ea5e9",
-    "attribute": "LIGHT",
-    "level": 2,
-    "atk": 500,
-    "def": 700,
-    "subtypes": [
-      "Effect"
-    ]
-  },
-  {
     "id": 92731455,
     "name": "M-Warrior #2",
     "era": "DM",
@@ -2607,26 +2229,6 @@
     ]
   },
   {
-    "id": 9076207,
-    "name": "Armed Ninja",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Warrior",
-    "description": "FLIP: Target 1 Spell Card on the field; destroy that target. (If the target is Set, reveal it, and destroy it if it is a Spell Card. Otherwise, return it to its original position.)",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/9076207.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/9076207.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 1,
-    "atk": 300,
-    "def": 300,
-    "subtypes": [
-      "Effect",
-      "Flip"
-    ]
-  },
-  {
     "id": 20060230,
     "name": "Hard Armor",
     "era": "DM",
@@ -2643,25 +2245,6 @@
     "def": 1200,
     "subtypes": [
       "Normal"
-    ]
-  },
-  {
-    "id": 40640057,
-    "name": "Kuriboh",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Fiend",
-    "description": "During damage calculation, if your opponent's monster attacks (Quick Effect): You can discard this card; you take no battle damage from that battle.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/40640057.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/40640057.jpg",
-    "accentColor": "#6d28d9",
-    "attribute": "DARK",
-    "level": 1,
-    "atk": 300,
-    "def": 200,
-    "subtypes": [
-      "Effect"
     ]
   },
   {
@@ -2701,26 +2284,6 @@
     "def": 200,
     "subtypes": [
       "Normal"
-    ]
-  },
-  {
-    "id": 55763552,
-    "name": "Dragon Piper",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "effect",
-    "race": "Pyro",
-    "description": "FLIP: Destroy all face-up \"Dragon Capture Jar\"(s) on the field. If you destroy any, change all face-up Dragon-Type monsters on the field to Attack Position.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/55763552.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/55763552.jpg",
-    "accentColor": "#ea580c",
-    "attribute": "FIRE",
-    "level": 3,
-    "atk": 200,
-    "def": 1800,
-    "subtypes": [
-      "Effect",
-      "Flip"
     ]
   },
   {
@@ -2800,20 +2363,39 @@
     ]
   },
   {
-    "id": 40240595,
-    "name": "Cocoon of Evolution",
+    "id": 10000020,
+    "name": "Slifer the Sky Dragon",
     "era": "DM",
     "cardType": "MONSTER",
     "frameType": "effect",
-    "race": "Insect",
-    "description": "You can target 1 \"Petit Moth\" you control; equip this card from your hand to that target. While equipped by this effect, the original ATK/DEF of that \"Petit Moth\" becomes the ATK/DEF of \"Cocoon of Evolution\".",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/40240595.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/40240595.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 3,
-    "atk": 0,
-    "def": 2000,
+    "race": "Divine-Beast",
+    "description": "Requires 3 Tributes to Normal Summon (cannot be Normal Set). This card's Normal Summon cannot be negated. When Normal Summoned, cards and effects cannot be activated. Once per turn, during the End Phase, if this card was Special Summoned: Send it to the GY. Gains 1000 ATK/DEF for each card in your hand. If a monster(s) is Normal or Special Summoned to your opponent's field in Attack Position: That monster(s) loses 2000 ATK, then if its ATK has been reduced to 0 as a result, destroy it.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/10000020.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/10000020.jpg",
+    "accentColor": "#f59e0b",
+    "attribute": "DIVINE",
+    "level": 10,
+    "atk": -1,
+    "def": -1,
+    "subtypes": [
+      "Effect"
+    ]
+  },
+  {
+    "id": 10000010,
+    "name": "The Winged Dragon of Ra",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Divine-Beast",
+    "description": "Cannot be Special Summoned. Requires 3 Tributes to Normal Summon (cannot be Normal Set). This card's Normal Summon cannot be negated. When Normal Summoned, other cards and effects cannot be activated. When this card is Normal Summoned: You can pay LP so that you only have 100 left; this card gains ATK/DEF equal to the amount of LP paid. You can pay 1000 LP, then target 1 monster on the field; destroy that target.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/10000010.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/10000010.jpg",
+    "accentColor": "#f59e0b",
+    "attribute": "DIVINE",
+    "level": 10,
+    "atk": -1,
+    "def": -1,
     "subtypes": [
       "Effect"
     ]
@@ -3001,32 +2583,6 @@
     "spellType": "Equip"
   },
   {
-    "id": 37820550,
-    "name": "Electro-Whip",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "Increase the ATK and DEF of a Thunder-Type monster equipped with this card by 300 points.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/37820550.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/37820550.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
-  },
-  {
-    "id": 90219263,
-    "name": "Elegant Egotist",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Normal",
-    "description": "If \"Harpie Lady\" is on the field: Special Summon 1 \"Harpie Lady\" or \"Harpie Lady Sisters\" from your hand or Deck.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/90219263.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/90219263.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Normal"
-  },
-  {
     "id": 73134081,
     "name": "Final Flame",
     "era": "DM",
@@ -3053,19 +2609,6 @@
     "spellType": "Normal"
   },
   {
-    "id": 98252586,
-    "name": "Follow Wind",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "Increase the ATK and DEF of a Winged Beast-Type monster equipped with this card by 300 points.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/98252586.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/98252586.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
-  },
-  {
     "id": 87430998,
     "name": "Forest",
     "era": "DM",
@@ -3077,19 +2620,6 @@
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/87430998.jpg",
     "accentColor": "#0d9488",
     "spellType": "Field"
-  },
-  {
-    "id": 24668830,
-    "name": "Germ Infection",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "The ATK of a non Machine-Type monster equipped with this card is decreased by 300 points at each of its Standby Phases.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/24668830.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/24668830.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
   },
   {
     "id": 11868825,
@@ -3114,19 +2644,6 @@
     "description": "Draw 3 cards, then discard 2 cards.",
     "imageUrl": "https://images.ygoprodeck.com/images/cards_small/79571449.jpg",
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/79571449.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Normal"
-  },
-  {
-    "id": 82542267,
-    "name": "Gravedigger Ghoul",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Normal",
-    "description": "Select up to 2 Monster Card(s) from your opponent's Graveyard. Remove the selected card(s) from play.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/82542267.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/82542267.jpg",
     "accentColor": "#0d9488",
     "spellType": "Normal"
   },
@@ -3170,45 +2687,6 @@
     "spellType": "Normal"
   },
   {
-    "id": 77007920,
-    "name": "Laser Cannon Armor",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "Equip only to an Insect monster. It gains 300 ATK/DEF.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/77007920.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/77007920.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
-  },
-  {
-    "id": 61854111,
-    "name": "Legendary Sword",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "Equip only to a Warrior monster. It gains 300 ATK/DEF.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/61854111.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/61854111.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
-  },
-  {
-    "id": 25769732,
-    "name": "Machine Conversion Factory",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "Equip only to a Machine monster. It gains 300 ATK/DEF.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/25769732.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/25769732.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
-  },
-  {
     "id": 99597615,
     "name": "Malevolent Nuzzler",
     "era": "DM",
@@ -3246,19 +2724,6 @@
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/50913601.jpg",
     "accentColor": "#0d9488",
     "spellType": "Field"
-  },
-  {
-    "id": 36607978,
-    "name": "Mystical Moon",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "Equip only to a Beast-Warrior-Type monster. It gains 300 ATK and DEF.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/36607978.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/36607978.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
   },
   {
     "id": 5318639,
@@ -3313,19 +2778,6 @@
     "spellType": "Normal"
   },
   {
-    "id": 77027445,
-    "name": "Power of Kaishin",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "Equip only to an Aqua monster. It gains 300 ATK/DEF.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/77027445.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/77027445.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
-  },
-  {
     "id": 12580477,
     "name": "Raigeki",
     "era": "DM",
@@ -3337,19 +2789,6 @@
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/12580477.jpg",
     "accentColor": "#0d9488",
     "spellType": "Normal"
-  },
-  {
-    "id": 51267887,
-    "name": "Raise Body Heat",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "Equip only to a Dinosaur monster. It gains 300 ATK/DEF.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/51267887.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/51267887.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
   },
   {
     "id": 38199696,
@@ -3404,17 +2843,17 @@
     "spellType": "Quick-Play"
   },
   {
-    "id": 1557499,
-    "name": "Silver Bow and Arrow",
-    "era": "DM",
+    "id": 63035430,
+    "name": "Skyscraper",
+    "era": "GX",
     "cardType": "SPELL",
     "frameType": "spell",
-    "race": "Equip",
-    "description": "A Fairy-Type monster equipped with this card increases its ATK and DEF by 300 points.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/1557499.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/1557499.jpg",
+    "race": "Field",
+    "description": "If an \"Elemental HERO\" monster attacks a monster that has a higher ATK, the attacking monster gains 1000 ATK during damage calculation only.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/63035430.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/63035430.jpg",
     "accentColor": "#0d9488",
-    "spellType": "Equip"
+    "spellType": "Field"
   },
   {
     "id": 86318356,
@@ -3456,19 +2895,6 @@
     "spellType": "Normal"
   },
   {
-    "id": 72302403,
-    "name": "Swords of Revealing Light",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Normal",
-    "description": "After this card's activation, it remains on the field, but you must destroy it during the End Phase of your opponent's 3rd turn. When this card is activated: If your opponent controls a face-down monster, flip all monsters they control face-up. While this card is face-up on the field, your opponent's monsters cannot declare an attack.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/72302403.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/72302403.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Normal"
-  },
-  {
     "id": 79759861,
     "name": "Tribute to the Doomed",
     "era": "DM",
@@ -3493,32 +2919,6 @@
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/22702055.jpg",
     "accentColor": "#0d9488",
     "spellType": "Field"
-  },
-  {
-    "id": 39774685,
-    "name": "Vile Germs",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "A Plant-Type monster equipped with this card increases its ATK and DEF by 300 points.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/39774685.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/39774685.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
-  },
-  {
-    "id": 15052462,
-    "name": "Violet Crystal",
-    "era": "DM",
-    "cardType": "SPELL",
-    "frameType": "spell",
-    "race": "Equip",
-    "description": "(This card is not treated as a \"Crystal\" card.)\r\nEquip only to a Zombie monster. It gains 300 ATK/DEF.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/15052462.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/15052462.jpg",
-    "accentColor": "#0d9488",
-    "spellType": "Equip"
   },
   {
     "id": 23424603,
@@ -3573,19 +2973,6 @@
     "trapType": "Continuous"
   },
   {
-    "id": 50045299,
-    "name": "Dragon Capture Jar",
-    "era": "DM",
-    "cardType": "TRAP",
-    "frameType": "trap",
-    "race": "Continuous",
-    "description": "Change all face-up Dragon-Type monsters on the field to Defense Position, also they cannot change their battle positions.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/50045299.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/50045299.jpg",
-    "accentColor": "#be185d",
-    "trapType": "Continuous"
-  },
-  {
     "id": 60082869,
     "name": "Dust Tornado",
     "era": "DM",
@@ -3597,32 +2984,6 @@
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/60082869.jpg",
     "accentColor": "#be185d",
     "trapType": "Normal"
-  },
-  {
-    "id": 3027001,
-    "name": "Fake Trap",
-    "era": "DM",
-    "cardType": "TRAP",
-    "frameType": "trap",
-    "race": "Normal",
-    "description": "Activate only when your opponent activates a Spell, Trap, or Effect Monster's effect that would destroy a Trap Card(s) you control. Destroy this card instead. (If the cards that would have been destroyed are face-down, you can look at them to confirm.)",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/3027001.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/3027001.jpg",
-    "accentColor": "#be185d",
-    "trapType": "Normal"
-  },
-  {
-    "id": 98069388,
-    "name": "Horn of Heaven",
-    "era": "DM",
-    "cardType": "TRAP",
-    "frameType": "trap",
-    "race": "Counter",
-    "description": "When a monster(s) would be Summoned: Tribute 1 monster; negate the Summon, and if you do, destroy that monster(s).",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/98069388.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/98069388.jpg",
-    "accentColor": "#be185d",
-    "trapType": "Counter"
   },
   {
     "id": 62279055,
@@ -3738,19 +3099,6 @@
     "description": "When your opponent Normal or Flip Summons 1 monster with 1000 or more ATK: Target that monster; destroy that target.",
     "imageUrl": "https://images.ygoprodeck.com/images/cards_small/4206964.jpg",
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/4206964.jpg",
-    "accentColor": "#be185d",
-    "trapType": "Normal"
-  },
-  {
-    "id": 83887306,
-    "name": "Two-Pronged Attack",
-    "era": "DM",
-    "cardType": "TRAP",
-    "frameType": "trap",
-    "race": "Normal",
-    "description": "Select and destroy 2 of your monsters and 1 of your opponent's monsters.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/83887306.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/83887306.jpg",
     "accentColor": "#be185d",
     "trapType": "Normal"
   },
