@@ -467,7 +467,7 @@ export function DeckBuilderView() {
                   Kloniraj kanonski špil bilo kog lika
                 </div>
                 <div className="inline-flex rounded-xl bg-slate-950 border border-white/10 p-0.5">
-                  {(['CLASSIC_DM', 'SPEED_DUEL'] as FormatId[]).map((fmt) => (
+                  {(['CLASSIC_DM', 'SPEED_DUEL', 'RUSH_DUEL'] as FormatId[]).map((fmt) => (
                     <button
                       key={fmt}
                       type="button"
@@ -478,7 +478,11 @@ export function DeckBuilderView() {
                           : 'text-slate-400'
                       }`}
                     >
-                      {fmt === 'CLASSIC_DM' ? 'Classic (40)' : 'Speed (20)'}
+                      {fmt === 'CLASSIC_DM'
+                        ? 'Classic (40)'
+                        : fmt === 'SPEED_DUEL'
+                          ? 'Speed (20)'
+                          : 'Rush ∞ (20)'}
                     </button>
                   ))}
                 </div>
@@ -1073,7 +1077,11 @@ export function DeckBuilderView() {
                   ['GX', 'GX'],
                   ['5DS', "5D's"],
                   ['ZEXAL', 'ZEXAL'],
-                ] as ['ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL', string][]
+                  ['ARCV', 'ARC-V'],
+                  ['VRAINS', 'VRAINS'],
+                  ['SEVENS', 'SEVENS'],
+                  ['GORUSH', 'GO RUSH'],
+                ] as ['ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS' | 'SEVENS' | 'GORUSH', string][]
               ).map(([k, label]) => (
                 <button
                   key={k}

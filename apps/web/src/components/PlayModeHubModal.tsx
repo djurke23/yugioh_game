@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CHARACTER_LIST,
@@ -144,7 +145,9 @@ export function PlayModeHubModal({
     handleClose();
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -152,7 +155,7 @@ export function PlayModeHubModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={handleClose}
-          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-950/85 backdrop-blur-md p-0 sm:p-4"
+          className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center bg-slate-950/88 backdrop-blur-md p-0 sm:p-4"
         >
           <motion.div
             initial={{ y: 40, scale: 0.96, opacity: 0 }}
@@ -160,7 +163,7 @@ export function PlayModeHubModal({
             exit={{ y: 30, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-amber-400/40 bg-slate-900/98 shadow-[0_0_60px_rgba(0,0,0,0.75)] pb-[env(safe-area-inset-bottom)]"
+            className="w-full max-w-xl max-h-[90dvh] overflow-y-auto md-panel-gold shadow-[0_0_60px_rgba(0,0,0,0.85)] pb-[env(safe-area-inset-bottom)]"
           >
             {/* Modal Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 border-b border-white/10 bg-slate-950/92 backdrop-blur-md">
@@ -237,7 +240,7 @@ export function PlayModeHubModal({
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                        Prati priču animea (Duelist Kingdom · Battle City · GX) — igraš prave anime parove (Joey vs Mai, Kaiba vs Pegasus, Jaden vs Yugi) sa njihovim špilovima!
+                        8 Anime Svetova (DM · GX · 5D&apos;s · ZEXAL · ARC-V · VRAINS · RUSH ∞) — 18 likova i 24 kanonske borbe sa pravim špilovima!
                       </p>
                     </div>
                   </div>
@@ -437,8 +440,8 @@ export function PlayModeHubModal({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      {(['CLASSIC_DM', 'SPEED_DUEL'] as FormatId[]).map((id) => (
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['CLASSIC_DM', 'SPEED_DUEL', 'RUSH_DUEL'] as FormatId[]).map((id) => (
                         <button
                           key={id}
                           type="button"
@@ -588,9 +591,9 @@ export function PlayModeHubModal({
                ======================================== */}
             {(screen === 'CASUAL' || screen === 'LOCAL_1V1') && (
               <div className="p-4 space-y-4">
-                {/* Format Selector */}
-                <div className="grid grid-cols-2 gap-2">
-                  {(['CLASSIC_DM', 'SPEED_DUEL'] as FormatId[]).map((id) => {
+                {/* Format Selector (Classic 8000 / Speed 4000 / Rush ∞) */}
+                <div className="grid grid-cols-3 gap-2">
+                  {(['CLASSIC_DM', 'SPEED_DUEL', 'RUSH_DUEL'] as FormatId[]).map((id) => {
                     const cfg = FORMAT_CONFIGS[id];
                     const active = formatId === id;
                     return (
@@ -603,20 +606,30 @@ export function PlayModeHubModal({
                           setP1DeckId('');
                           setP2DeckId('');
                         }}
-                        className={`rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                        className={`border p-2.5 text-left transition cursor-pointer ${
                           active
-                            ? 'border-amber-400 bg-amber-400/15'
-                            : 'border-white/10 bg-slate-950/70'
+                            ? 'border-amber-400 bg-amber-400/18 shadow-[0_0_16px_rgba(251,191,36,0.28)]'
+                            : 'border-white/10 bg-slate-950/75 hover:border-white/25'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-xs font-black text-white">
-                          <span>{cfg.name}</span>
-                          <span className="font-mono text-amber-300">
+                        <div className="flex items-center justify-between text-[11px] font-hud font-bold text-white">
+                          <span>
+                            {id === 'CLASSIC_DM'
+                              ? 'CLASSIC'
+                              : id === 'SPEED_DUEL'
+                                ? 'SPEED'
+                                : 'RUSH ∞'}
+                          </span>
+                          <span className="font-hud text-amber-300 text-[10px]">
                             {cfg.startingLP}
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          {id === 'CLASSIC_DM' ? '5+5 Zona · Main 2' : '3+3 Zona · Brzi duel'}
+                        <div className="text-[9.5px] text-slate-400 mt-0.5 leading-tight">
+                          {id === 'CLASSIC_DM'
+                            ? '5+5 · Main 2'
+                            : id === 'SPEED_DUEL'
+                              ? '3+3 · Brzi duel'
+                              : '∞ Summon · Draw 5'}
                         </div>
                       </button>
                     );
@@ -821,6 +834,7 @@ export function PlayModeHubModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

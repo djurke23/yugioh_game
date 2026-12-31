@@ -125,8 +125,28 @@ export const ALL_MISSIONS: MissionDef[] = [
   },
 ];
 
+export interface DailyLoginReward {
+  day: number;
+  label: string;
+  gold: number;
+  gems: number;
+  cp: number;
+}
+
+export const DAILY_LOGIN_REWARDS: DailyLoginReward[] = [
+  { day: 1, label: 'Dan 1', gold: 250, gems: 25, cp: 0 },
+  { day: 2, label: 'Dan 2', gold: 150, gems: 45, cp: 0 },
+  { day: 3, label: 'Dan 3', gold: 200, gems: 30, cp: 30 },
+  { day: 4, label: 'Dan 4', gold: 500, gems: 40, cp: 0 },
+  { day: 5, label: 'Dan 5', gold: 250, gems: 75, cp: 0 },
+  { day: 6, label: 'Dan 6', gold: 300, gems: 50, cp: 60 },
+  { day: 7, label: 'DAN 7 ★', gold: 1000, gems: 150, cp: 90 },
+];
+
 interface PersistedMissions {
   lastDailyDate: string;
+  lastLoginClaimDate: string;
+  loginStreakDay: number;
   stats: Record<MissionDef['statKey'], number>;
   claimedDaily: string[];
   claimedAchievements: string[];
@@ -157,6 +177,8 @@ function loadInitial(): PersistedMissions {
     if (!raw) {
       return {
         lastDailyDate: today,
+        lastLoginClaimDate: '',
+        loginStreakDay: 0,
         stats: { ...EMPTY_STATS },
         claimedDaily: [],
         claimedAchievements: [],
@@ -175,6 +197,8 @@ function loadInitial(): PersistedMissions {
     }
     return {
       lastDailyDate: today,
+      lastLoginClaimDate: parsed.lastLoginClaimDate ?? '',
+      loginStreakDay: parsed.loginStreakDay ?? 0,
       stats,
       claimedDaily: sameDay ? (parsed.claimedDaily ?? []) : [],
       claimedAchievements: parsed.claimedAchievements ?? [],
@@ -184,6 +208,8 @@ function loadInitial(): PersistedMissions {
   } catch {
     return {
       lastDailyDate: today,
+      lastLoginClaimDate: '',
+      loginStreakDay: 0,
       stats: { ...EMPTY_STATS },
       claimedDaily: [],
       claimedAchievements: [],
@@ -213,6 +239,8 @@ interface MissionsStore extends PersistedMissions {
     skills?: number;
   }) => void;
   claimMission: (missionId: string) => boolean;
+  canClaimDailyLogin: () => boolean;
+  claimDailyLogin: () => DailyLoginReward | null;
   equipTitle: (title: string) => void;
   getClaimableCount: () => number;
 }
@@ -222,6 +250,8 @@ export const useMissionsStore = create<MissionsStore>((set, get) => {
     const s = get();
     save({
       lastDailyDate: s.lastDailyDate,
+      lastLoginClaimDate: s.lastLoginClaimDate,
+      loginStreakDay: s.loginStreakDay,
       stats: s.stats,
       claimedDaily: s.claimedDaily,
       claimedAchievements: s.claimedAchievements,
@@ -297,6 +327,29 @@ export const useMissionsStore = create<MissionsStore>((set, get) => {
       return true;
     },
 
+    canClaimDailyLogin: () => {
+      return get().lastLoginClaimDate !== todayKey();
+    },
+
+    claimDailyLogin: () => {
+      const s = get();
+      const today = todayKey();
+      if (s.lastLoginClaimDate === today) return null;
+      const nextDay = (s.loginStreakDay % 7) + 1;
+      const reward =
+        DAILY_LOGIN_REWARDS.find((r) => r.day === nextDay) ??
+        DAILY_LOGIN_REWARDS[0];
+      useProgressionStore
+        .getState()
+        .addRewardCurrency(reward.gold, reward.gems, reward.cp);
+      set({
+        lastLoginClaimDate: today,
+        loginStreakDay: nextDay,
+      });
+      persist();
+      return reward;
+    },
+
     equipTitle: (title) => {
       if (!get().unlockedTitles.includes(title)) return;
       set({ equippedTitle: title });
@@ -305,13 +358,15 @@ export const useMissionsStore = create<MissionsStore>((set, get) => {
 
     getClaimableCount: () => {
       const s = get();
-      return ALL_MISSIONS.filter((m) => {
+      const missionCount = ALL_MISSIONS.filter((m) => {
         const claimed =
           m.kind === 'DAILY'
             ? s.claimedDaily.includes(m.id)
             : s.claimedAchievements.includes(m.id);
         return !claimed && (s.stats[m.statKey] ?? 0) >= m.target;
       }).length;
+      const loginReady = s.lastLoginClaimDate !== todayKey() ? 1 : 0;
+      return missionCount + loginReady;
     },
   };
 });

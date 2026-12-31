@@ -1,10 +1,15 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Award, Check, Sparkles, Trophy, X } from 'lucide-react';
-import { ALL_MISSIONS, useMissionsStore } from '../stores/missionsStore';
+import { Award, Check, Gift, Sparkles, Trophy, X } from 'lucide-react';
+import {
+  ALL_MISSIONS,
+  DAILY_LOGIN_REWARDS,
+  useMissionsStore,
+} from '../stores/missionsStore';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
-import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
+import { CraftPointIcon, DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 
 interface MissionsModalProps {
   open: boolean;
@@ -19,12 +24,20 @@ export function MissionsModal({ open, onClose }: MissionsModalProps) {
   const equippedTitle = useMissionsStore((s) => s.equippedTitle);
   const claimMission = useMissionsStore((s) => s.claimMission);
   const equipTitle = useMissionsStore((s) => s.equipTitle);
+  const loginStreakDay = useMissionsStore((s) => s.loginStreakDay);
+  const canClaimDailyLogin = useMissionsStore((s) => s.canClaimDailyLogin);
+  const claimDailyLogin = useMissionsStore((s) => s.claimDailyLogin);
+  const [loginToast, setLoginToast] = useState<string | null>(null);
 
   const [tab, setTab] = useState<'DAILY' | 'ACHIEVEMENT' | 'TITLES'>('DAILY');
 
   const filtered = ALL_MISSIONS.filter((m) => m.kind === tab);
+  const loginAvailable = canClaimDailyLogin();
+  const nextLoginDay = (loginStreakDay % 7) + 1;
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -32,35 +45,114 @@ export function MissionsModal({ open, onClose }: MissionsModalProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-slate-950/85 backdrop-blur-md p-0 sm:p-4"
+          className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center bg-slate-950/88 backdrop-blur-md p-0 sm:p-4"
         >
           <motion.div
             initial={{ y: 36, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 24, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-amber-400/40 bg-slate-900/98 shadow-2xl pb-[env(safe-area-inset-bottom)]"
+            className="w-full max-w-lg max-h-[88dvh] overflow-y-auto md-panel-gold shadow-2xl pb-[env(safe-area-inset-bottom)]"
           >
             {/* Header */}
-            <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 border-b border-white/10 bg-slate-950/92 backdrop-blur-md">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 border-b border-amber-400/25 bg-slate-950/95 backdrop-blur-md">
               <div className="flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-amber-400" />
                 <div>
-                  <h3 className="text-base font-black text-white leading-none">
-                    Dnevne Misije &amp; Duel Pass
+                  <h3 className="text-base font-display font-bold uppercase tracking-wider text-white leading-none">
+                    Dnevni Bonus · Misije &amp; Duel Pass
                   </h3>
                   <p className="text-[10px] text-amber-300/85 mt-0.5">
-                    Osvajaj besplatan Gold, Gems i ekskluzivne titule!
+                    7-Dnevni Login Kalendar, besplatan Gold, Gems, CP i titule!
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl bg-white/10 hover:bg-white/20 p-1.5 text-slate-200 cursor-pointer"
+                className="ygo-btn-metal border border-white/20 p-1.5 text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+
+            {/* 7-Day Master Duel Daily Login Bonus Strip */}
+            <div className="px-4 pt-3">
+              <div className="border border-amber-400/40 bg-gradient-to-br from-amber-950/40 via-slate-950/90 to-slate-950 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-hud font-bold text-amber-300">
+                    <Gift className="w-4 h-4 shrink-0" />
+                    7-DNEVNI LOGIN BONUS
+                  </div>
+                  {loginAvailable ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const r = claimDailyLogin();
+                        if (r) {
+                          playSfx('victory');
+                          triggerHaptic('success');
+                          setLoginToast(
+                            `Dan ${r.day}: +${r.gold}G +${r.gems} Gems${r.cp ? ` +${r.cp} CP` : ''}!`,
+                          );
+                          setTimeout(() => setLoginToast(null), 3500);
+                        }
+                      }}
+                      className="ygo-btn-gold px-3 py-1 text-[10px] font-hud font-black text-slate-950 cursor-pointer animate-pulse"
+                    >
+                      PREUZMI DAN {nextLoginDay}!
+                    </button>
+                  ) : (
+                    <span className="text-[10px] font-hud font-bold text-emerald-300">
+                      ✓ PREUZETO DANAS
+                    </span>
+                  )}
+                </div>
+
+                {loginToast && (
+                  <div className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/40 px-2.5 py-1 text-center">
+                    🎉 {loginToast}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-7 gap-1">
+                  {DAILY_LOGIN_REWARDS.map((r) => {
+                    const done = r.day <= loginStreakDay && (!loginAvailable || r.day < nextLoginDay);
+                    const isNext = loginAvailable && r.day === nextLoginDay;
+                    return (
+                      <div
+                        key={r.day}
+                        className={`p-1 text-center border text-[8.5px] flex flex-col items-center justify-between gap-0.5 ${
+                          isNext
+                            ? 'border-amber-300 bg-amber-400/20 shadow-[0_0_12px_rgba(251,191,36,0.4)]'
+                            : done
+                              ? 'border-emerald-400/45 bg-emerald-950/40 opacity-80'
+                              : 'border-white/10 bg-slate-950/75 opacity-70'
+                        }`}
+                      >
+                        <span className="font-hud font-bold text-amber-200">
+                          D{r.day}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 font-hud text-[8px] text-amber-300">
+                          <DuelGoldIcon className="w-2.5 h-2.5" />
+                          {r.gold}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 font-hud text-[8px] text-sky-300">
+                          <DuelGemIcon className="w-2.5 h-2.5" />
+                          {r.gems}
+                        </span>
+                        {r.cp > 0 && (
+                          <span className="inline-flex items-center gap-0.5 font-hud text-[7.5px] text-fuchsia-300">
+                            <CraftPointIcon className="w-2.5 h-2.5" />
+                            {r.cp}
+                          </span>
+                        )}
+                        {done && <Check className="w-3 h-3 text-emerald-400" />}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             {/* Sub-tabs */}
@@ -216,6 +308,7 @@ export function MissionsModal({ open, onClose }: MissionsModalProps) {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
