@@ -64,10 +64,10 @@ export function SplashScreen({ onPlay }: SplashScreenProps) {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
-          className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-slate-950/75 backdrop-blur-md px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-amber-200 shadow-lg"
+          className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-slate-950/80 backdrop-blur-md px-3 py-1 text-[8.5px] sm:text-[10px] font-black uppercase tracking-[0.09em] sm:tracking-[0.18em] whitespace-nowrap text-amber-200 shadow-lg"
         >
-          <MillenniumPuzzleIcon className="w-3.5 h-3.5" />
-          DM · GX · 5D&apos;s · ZEXAL · ARC-V · VRAINS
+          <MillenniumPuzzleIcon className="w-3.5 h-3.5 shrink-0" />
+          DM · GX · 5D&apos;s · ZEXAL · ARC-V · VRAINS · SEVENS · GO RUSH
         </motion.div>
       </div>
 
