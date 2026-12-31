@@ -9,10 +9,12 @@ import {
   getCharacter,
   isExtraDeckCard,
   validateDeck,
+  validateRetroBanlist,
   type Attribute,
   type CharacterId,
   type CustomDeck,
   type FormatId,
+  type RetroFormatId,
 } from '@yugioh/shared';
 import { getRegisteredCardIds } from '@yugioh/engine';
 import {
@@ -80,6 +82,7 @@ export function DeckBuilderView() {
   const [sortBy, setSortBy] = useState<SortMode>('ATK');
   const [onlyScripted, setOnlyScripted] = useState(false);
   const [onlyOwned, setOnlyOwned] = useState(false);
+  const [retroCheck, setRetroCheck] = useState<'NONE' | RetroFormatId>('NONE');
 
   const [showTemplates, setShowTemplates] = useState(false);
   const [templateFormat, setTemplateFormat] = useState<FormatId>('CLASSIC_DM');
@@ -113,6 +116,15 @@ export function DeckBuilderView() {
       activeDeck.formatId,
     );
   }, [activeDeck]);
+
+  const retroReport = useMemo(() => {
+    if (!activeDeck || retroCheck === 'NONE') return null;
+    return validateRetroBanlist(
+      activeDeck.mainDeck,
+      activeDeck.extraDeck,
+      retroCheck,
+    );
+  }, [activeDeck, retroCheck]);
 
   const copyMap = useMemo(() => {
     const map = new Map<number, number>();
@@ -863,6 +875,60 @@ export function DeckBuilderView() {
                       <li key={i}>• {err}</li>
                     ))}
                   </ul>
+                )}
+
+                {/* Retro Banlist Validator (GOAT 2005 / Edison 2010) */}
+                <div className="pt-1.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-[10px] font-bold text-slate-300">
+                    Retro Banlist provera:
+                  </span>
+                  <div className="inline-flex rounded-lg bg-slate-950/90 border border-white/10 p-0.5">
+                    {(
+                      [
+                        ['NONE', 'Slobodno'],
+                        ['GOAT_2005', 'GOAT 2005'],
+                        ['EDISON_2010', 'Edison 2010'],
+                      ] as ['NONE' | RetroFormatId, string][]
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          setRetroCheck(id);
+                        }}
+                        className={`px-2 py-0.5 rounded text-[10px] font-black cursor-pointer ${
+                          retroCheck === id
+                            ? 'bg-sky-400 text-slate-950'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {retroReport && (
+                  <div
+                    className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${
+                      retroReport.valid
+                        ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/30'
+                        : 'bg-rose-500/15 text-rose-200 border border-rose-400/30'
+                    }`}
+                  >
+                    {retroReport.valid ? (
+                      <>✓ Špil je 100% legalan za {retroCheck === 'GOAT_2005' ? 'GOAT (2005)' : 'Edison (2010)'} banlistu!</>
+                    ) : (
+                      <ul className="space-y-0.5">
+                        {retroReport.violations.slice(0, 3).map((v, idx) => (
+                          <li key={idx}>⛔ {v}</li>
+                        ))}
+                        {retroReport.violations.length > 3 && (
+                          <li>… i još {retroReport.violations.length - 3} kršenja banliste.</li>
+                        )}
+                      </ul>
+                    )}
+                  </div>
                 )}
               </div>
             )}

@@ -121,6 +121,7 @@ export function DuelBoard() {
   const [autoDuel, setAutoDuel] = useState(false);
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
   const [puzzleHintOpen, setPuzzleHintOpen] = useState(false);
+  const [coachEnabled, setCoachEnabled] = useState(true);
 
   const PVP_EMOTES = [
     'Vreme je za duel!',
@@ -238,6 +239,139 @@ export function DuelBoard() {
   const summonableXyz = isViewerTurn
     ? getSummonableXyzMonsters(gameState, viewerId)
     : [];
+
+  // Live Step-by-Step Interactive Board Coach for Duel Academy Puzzles
+  const coachStep: {
+    instruction: string;
+    highlightCardId?: number;
+    highlightButton?: 'BATTLE' | 'SYNCHRO' | 'XYZ';
+  } | null = (() => {
+    if (!activePuzzle || !coachEnabled || gameState.winnerId || !isViewerTurn) {
+      return null;
+    }
+    const inHand = (cid: number) => viewerHand.some((c) => c.cardId === cid);
+    const onField = (cid: number) =>
+      getCardsInZone(gameState, viewerId, 'MONSTER').some(
+        (c) => c.cardId === cid && c.faceUp,
+      );
+    const inBattle = gameState.phase === 'BATTLE';
+
+    switch (activePuzzle.id) {
+      case 'puzzle_dm_tribute':
+        if (inHand(12580477))
+          return {
+            instruction: 'Korak 1: Dodirni Raigeki u ruci i klikni Aktiviraj!',
+            highlightCardId: 12580477,
+          };
+        if (inHand(70781052))
+          return {
+            instruction:
+              'Korak 2: Dodirni Summoned Skull → Tribute (1★) i žrtvuj Celtic Guardian-a!',
+            highlightCardId: 70781052,
+          };
+        if (!inBattle)
+          return {
+            instruction: 'Korak 3: Klikni Battle da uđeš u fazu borbe!',
+            highlightButton: 'BATTLE',
+          };
+        return {
+          instruction: 'Korak 4: Dodirni Summoned Skull i zadaj direktan udarac!',
+          highlightCardId: 70781052,
+        };
+      case 'puzzle_goat_control':
+        if (inHand(5318639))
+          return {
+            instruction:
+              'Korak 1: Dodirni Mystical Space Typhoon i uništi protivnikovu zamku!',
+            highlightCardId: 5318639,
+          };
+        if (inHand(4031928))
+          return {
+            instruction:
+              'Korak 2: Aktiviraj Change of Heart i preuzmi Blue-Eyes White Dragon!',
+            highlightCardId: 4031928,
+          };
+        if (!inBattle)
+          return {
+            instruction: 'Korak 3: Klikni Battle da kreneš u napad!',
+            highlightButton: 'BATTLE',
+          };
+        return {
+          instruction:
+            'Korak 4: Dodirni Blue-Eyes White Dragon i napadni direktno za 3000!',
+          highlightCardId: 89631139,
+        };
+      case 'puzzle_gx_fusion':
+        if (inHand(24094653))
+          return {
+            instruction:
+              'Korak 1: Dodirni Polymerization da spojiš Avian + Burstinatrix!',
+            highlightCardId: 24094653,
+          };
+        if (!inBattle)
+          return {
+            instruction: 'Korak 2: Klikni Battle da uđeš u borbu!',
+            highlightButton: 'BATTLE',
+          };
+        return {
+          instruction:
+            'Korak 3: Dodirni Flame Wingman i napadni La Jinn-a (borba + 1800 burn)!',
+          highlightCardId: 35809262,
+        };
+      case 'puzzle_edison_synchro':
+        if (!onField(60800381))
+          return {
+            instruction:
+              'Korak 1: Klikni svetleće dugme Synchro: Junk (★3 + ★2 = ★5)!',
+            highlightButton: 'SYNCHRO',
+          };
+        if (!inBattle)
+          return {
+            instruction: 'Korak 2: Klikni Battle!',
+            highlightButton: 'BATTLE',
+          };
+        return {
+          instruction: 'Korak 3: Dodirni Junk Warrior i napadni direktno!',
+          highlightCardId: 60800381,
+        };
+      case 'puzzle_zexal_xyz':
+        if (!onField(12014404))
+          return {
+            instruction:
+              'Korak 1: Klikni svetleće dugme XYZ: Gagaga Cowboy (2× ★4)!',
+            highlightButton: 'XYZ',
+          };
+        return {
+          instruction:
+            'Korak 2: Dodirni Gagaga Cowboy na tabli i klikni Aktiviraj (800 Burn)!',
+          highlightCardId: 12014404,
+        };
+      case 'puzzle_master_reborn':
+        if (inHand(12580477))
+          return {
+            instruction: 'Korak 1: Aktiviraj Raigeki da očistiš Summoned Skull!',
+            highlightCardId: 12580477,
+          };
+        if (inHand(83764718))
+          return {
+            instruction:
+              'Korak 2: Aktiviraj Monster Reborn i oživi Blue-Eyes iz GY!',
+            highlightCardId: 83764718,
+          };
+        if (!inBattle)
+          return {
+            instruction: 'Korak 3: Klikni Battle da zadaš 5500+ OTK!',
+            highlightButton: 'BATTLE',
+          };
+        return {
+          instruction:
+            'Korak 4: Napadni direktno sa Dark Magician (2500) i Blue-Eyes (3000)!',
+          highlightCardId: 89631139,
+        };
+      default:
+        return null;
+    }
+  })();
   const equippedTargets = new Set(
     Object.values(gameState.cards)
       .filter((c) => c.zone === 'SPELL_TRAP' && c.faceUp && c.equippedToId)
@@ -688,18 +822,32 @@ export function DuelBoard() {
           </div>
         )}
 
-        {/* Live Duel Academy Puzzle Mission Banner */}
+        {/* Live Duel Academy Puzzle Mission & Guided Coach Banner */}
         {activePuzzle && !gameState.winnerId && (
-          <div className="relative z-10 px-3 py-1.5 bg-gradient-to-r from-indigo-950/95 via-violet-950/95 to-indigo-950/95 border-b border-amber-400/40 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="relative z-10 px-3 py-1.5 bg-gradient-to-r from-indigo-950/95 via-violet-950/95 to-indigo-950/95 border-b border-amber-400/45 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
               <span className="rounded-md bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-black text-amber-300 shrink-0">
-                PUZZLE
+                {coachStep ? 'TRENER' : 'PUZZLE'}
               </span>
               <span className="font-bold text-white truncate">
-                {activePuzzle.objective}
+                {coachStep ? coachStep.instruction : activePuzzle.objective}
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setCoachEnabled((v) => !v);
+                }}
+                className={`rounded-lg border px-2 py-0.5 text-[10px] font-black cursor-pointer ${
+                  coachEnabled
+                    ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                    : 'border-white/15 bg-white/5 text-slate-400'
+                }`}
+              >
+                Trener:{coachEnabled ? 'ON' : 'OFF'}
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -708,7 +856,7 @@ export function DuelBoard() {
                 }}
                 className="rounded-lg border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 text-[10px] font-black text-amber-200 cursor-pointer"
               >
-                {puzzleHintOpen ? 'Sakrij savet' : '💡 Savet'}
+                {puzzleHintOpen ? 'Sakrij' : '💡'}
               </button>
               <button
                 type="button"
@@ -1003,11 +1151,18 @@ export function DuelBoard() {
                         synchroInstanceId: syn.instanceId,
                       });
                     }}
-                    className="rounded-lg bg-gradient-to-r from-slate-100 via-emerald-200 to-white px-2.5 py-1.5 text-[11px] font-black text-slate-950 shadow-[0_0_18px_rgba(167,243,208,0.8)] animate-pulse flex items-center gap-1 cursor-pointer"
+                    className={`rounded-lg bg-gradient-to-r from-slate-100 via-emerald-200 to-white px-2.5 py-1.5 text-[11px] font-black text-slate-950 shadow-[0_0_18px_rgba(167,243,208,0.8)] animate-pulse flex items-center gap-1 cursor-pointer ${
+                      coachStep?.highlightButton === 'SYNCHRO'
+                        ? 'ring-2 ring-amber-300 scale-105'
+                        : ''
+                    }`}
                     title={`Synchro Summon: ${sDef.name}`}
                   >
                     <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>Synchro: {sDef.name.split(' ')[0]}</span>
+                    <span>
+                      {coachStep?.highlightButton === 'SYNCHRO' ? '👆 ' : ''}
+                      Synchro: {sDef.name.split(' ')[0]}
+                    </span>
                   </button>
                 );
               })}
@@ -1027,11 +1182,18 @@ export function DuelBoard() {
                         xyzInstanceId: xyz.instanceId,
                       });
                     }}
-                    className="rounded-lg bg-gradient-to-r from-slate-950 via-violet-950 to-slate-950 border border-amber-400 px-2.5 py-1.5 text-[11px] font-black text-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.75)] animate-pulse flex items-center gap-1 cursor-pointer"
+                    className={`rounded-lg bg-gradient-to-r from-slate-950 via-violet-950 to-slate-950 border border-amber-400 px-2.5 py-1.5 text-[11px] font-black text-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.75)] animate-pulse flex items-center gap-1 cursor-pointer ${
+                      coachStep?.highlightButton === 'XYZ'
+                        ? 'ring-2 ring-amber-300 scale-105'
+                        : ''
+                    }`}
                     title={`Xyz Summon: ${xDef.name}`}
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                    <span>XYZ: {xDef.name.replace('Number 39: ', '')}</span>
+                    <span>
+                      {coachStep?.highlightButton === 'XYZ' ? '👆 ' : ''}
+                      XYZ: {xDef.name.replace('Number 39: ', '')}
+                    </span>
                   </button>
                 );
               })}
@@ -1078,10 +1240,14 @@ export function DuelBoard() {
                       nextPhase: 'BATTLE',
                     });
                   }}
-                  className="rounded-lg bg-rose-500/95 hover:bg-rose-400 px-3 py-1.5 text-xs font-black text-white flex items-center gap-1 cursor-pointer shadow"
+                  className={`rounded-lg bg-rose-500/95 hover:bg-rose-400 px-3 py-1.5 text-xs font-black text-white flex items-center gap-1 cursor-pointer shadow ${
+                    coachStep?.highlightButton === 'BATTLE'
+                      ? 'ring-2 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.9)] animate-bounce'
+                      : ''
+                  }`}
                 >
                   <Swords className="w-3.5 h-3.5" />
-                  Battle
+                  {coachStep?.highlightButton === 'BATTLE' ? '👆 Battle!' : 'Battle'}
                 </button>
               )}
               {canEnterMain2 && (
@@ -1217,7 +1383,13 @@ export function DuelBoard() {
                           initial={{ scale: 1.4, y: 22, opacity: 0 }}
                           animate={{ scale: 1, y: 0, opacity: 1 }}
                           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                          className="relative"
                         >
+                          {coachStep?.highlightCardId === card.cardId && (
+                            <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-amber-300 px-1.5 py-0.5 text-[9px] font-black text-slate-950 shadow-lg animate-bounce whitespace-nowrap">
+                              👆 DODIRNI
+                            </span>
+                          )}
                           <YugiohCard
                             cardId={card.cardId}
                             faceDown={!card.faceUp}
@@ -1597,12 +1769,19 @@ export function DuelBoard() {
                     onDragEnd={(_, info) =>
                       handleHandCardDragEnd(card.instanceId, info)
                     }
-                    className={`${canDrag ? 'touch-none' : ''} transition-transform duration-200 ${
-                      playable && selectedCardId !== card.instanceId
-                        ? '-translate-y-1.5'
-                        : ''
+                    className={`relative ${canDrag ? 'touch-none' : ''} transition-transform duration-200 ${
+                      coachStep?.highlightCardId === card.cardId
+                        ? '-translate-y-2.5 ring-2 ring-amber-300 rounded-xl shadow-[0_0_20px_rgba(251,191,36,0.85)]'
+                        : playable && selectedCardId !== card.instanceId
+                          ? '-translate-y-1.5'
+                          : ''
                     }`}
                   >
+                    {coachStep?.highlightCardId === card.cardId && (
+                      <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-amber-300 px-1.5 py-0.5 text-[9px] font-black text-slate-950 shadow-lg animate-bounce whitespace-nowrap">
+                        👆 OVDE
+                      </span>
+                    )}
                     <YugiohCard
                       cardId={card.cardId}
                       size="md"

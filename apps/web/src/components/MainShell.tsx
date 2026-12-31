@@ -279,6 +279,10 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
             onOpenStory={() => openCampaignMode('ANIME_STORY')}
             onOpenPvp={() => setTab('PVP')}
             onOpenMissions={() => setMissionsOpen(true)}
+            onOpenAcademy={() => {
+              setMoreTab('TUTORIAL');
+              setTab('MORE');
+            }}
           />
         ) : (
           <div className="max-w-6xl w-full mx-auto px-3 sm:px-4 py-3.5 pb-6">
@@ -432,6 +436,10 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
         onClose={() => setDuelHubOpen(false)}
         onGoStory={(mode) => openCampaignMode(mode)}
         onGoPvp={() => setTab('PVP')}
+        onGoAcademy={() => {
+          setMoreTab('TUTORIAL');
+          setTab('MORE');
+        }}
       />
       <MissionsModal
         open={missionsOpen}

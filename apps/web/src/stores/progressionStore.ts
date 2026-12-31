@@ -171,7 +171,7 @@ interface ProgressionStore extends PersistedProgression {
     pulled: BoosterPackPoolItem[],
   ) => boolean;
   unlockCharacterWithGold: (characterId: CharacterId) => boolean;
-  addRewardCurrency: (gold: number, gems: number) => void;
+  addRewardCurrency: (gold: number, gems: number, cp?: number) => void;
   dismantleExcessCards: () => { cardsDismantled: number; cpGained: number };
   craftCard: (cardId: number, costCp?: number) => boolean;
   recordMatch: (entry: Omit<MatchHistoryRecord, 'id' | 'timestamp'>) => void;
@@ -309,9 +309,13 @@ export const useProgressionStore = create<ProgressionStore>((set, get) => {
       return true;
     },
 
-    addRewardCurrency: (goldAdd, gemsAdd) => {
+    addRewardCurrency: (goldAdd, gemsAdd, cpAdd = 0) => {
       const s = get();
-      set({ gold: s.gold + goldAdd, gems: s.gems + gemsAdd });
+      set({
+        gold: s.gold + goldAdd,
+        gems: s.gems + gemsAdd,
+        craftPoints: s.craftPoints + cpAdd,
+      });
       persist();
     },
 

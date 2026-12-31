@@ -27,6 +27,7 @@ import {
   useProgressionStore,
   type StageClaimResult,
 } from './progressionStore';
+import { useSealedStore } from './sealedStore';
 import { useSettingsStore } from './settingsStore';
 
 export type DuelMode = 'VS_AI' | 'HOTSEAT' | 'ONLINE_PVP';
@@ -92,6 +93,7 @@ export interface StartDuelOptions {
   customDeck?: CustomDeck | null;
   p2CustomDeck?: CustomDeck | null;
   campaignContext?: CampaignDuelContext | null;
+  sealedMatch?: boolean;
 }
 
 export interface MatchStats {
@@ -112,6 +114,7 @@ interface DuelStore {
   customDeck: CustomDeck | null;
   campaignContext: CampaignDuelContext | null;
   activePuzzleId: string | null;
+  sealedMatch: boolean;
   victoryRewards: StageClaimResult | null;
   matchStats: MatchStats;
   onlineTurnTimeLeft: number | null;
@@ -582,6 +585,18 @@ export const useDuelStore = create<DuelStore>((set, get) => {
             .getState()
             .claimPuzzleVictory(puzzle);
         }
+      } else if (get().sealedMatch) {
+        const res = useSealedStore.getState().recordSealedWin();
+        if (res) {
+          useProgressionStore
+            .getState()
+            .addRewardCurrency(res.gold, res.gems, res.cp);
+          claimedRewards = {
+            gold: res.gold,
+            gems: res.gems,
+            xp: res.isChampion ? 120 : 50,
+          };
+        }
       }
     }
 
@@ -622,6 +637,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     customDeck: null,
     campaignContext: null,
     activePuzzleId: null,
+    sealedMatch: false,
     victoryRewards: null,
     matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
     onlineTurnTimeLeft: null,
@@ -650,6 +666,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         customDeck = null,
         p2CustomDeck = null,
         campaignContext = null,
+        sealedMatch = false,
       } = opts;
 
       const resolvedP1CharId: CharacterId =
@@ -731,6 +748,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         aiDifficulty,
         customDeck,
         campaignContext,
+        activePuzzleId: null,
+        sealedMatch,
         victoryRewards: null,
         matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
         perspective: computePerspective(state, mode),
@@ -765,6 +784,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         customDeck: null,
         campaignContext: null,
         activePuzzleId: puzzle.id,
+        sealedMatch: false,
         victoryRewards: null,
         matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
         onlineTurnTimeLeft: null,
@@ -819,6 +839,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         gameState: null,
         campaignContext: null,
         activePuzzleId: null,
+        sealedMatch: false,
         victoryRewards: null,
         onlineTurnTimeLeft: null,
         selectedCardId: null,

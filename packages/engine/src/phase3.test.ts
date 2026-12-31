@@ -6,7 +6,9 @@ import {
   DM_CARDS_LIST,
   DUEL_PUZZLES,
   rollBoosterPack,
+  rollSealedDraftPool,
   validateDeck,
+  validateRetroBanlist,
 } from '@yugioh/shared';
 import {
   canActivatePlayerSkill,
@@ -276,5 +278,22 @@ describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () 
     });
     expect(r2.error).toBeUndefined();
     expect(r2.state.winnerId).toBe('P1');
+  });
+
+  it('validates GOAT 2005 / Edison 2010 banlists and rolls playable 6-pack Sealed Draft pools', () => {
+    const goatBad = validateRetroBanlist([12580477, 55144522, 55144522], [], 'GOAT_2005');
+    expect(goatBad.valid).toBe(false);
+    expect(goatBad.violations.length).toBeGreaterThanOrEqual(2);
+
+    const goatSealed = rollSealedDraftPool('GOAT_2005');
+    expect(goatSealed.packs).toHaveLength(6);
+    expect(goatSealed.allCards).toHaveLength(30);
+    expect(goatSealed.autoMainDeck).toHaveLength(20);
+    expect(validateDeck(goatSealed.autoMainDeck, goatSealed.autoExtraDeck, 'SPEED_DUEL').valid).toBe(true);
+
+    const edisonSealed = rollSealedDraftPool('EDISON_2010');
+    expect(edisonSealed.packs).toHaveLength(6);
+    expect(edisonSealed.autoMainDeck).toHaveLength(20);
+    expect(validateDeck(edisonSealed.autoMainDeck, edisonSealed.autoExtraDeck, 'SPEED_DUEL').valid).toBe(true);
   });
 });

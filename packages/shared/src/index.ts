@@ -6,5 +6,6 @@ export * from './data/starterDecks.js';
 export * from './data/characters.js';
 export * from './data/campaign.js';
 export * from './data/duelPuzzles.js';
+export * from './data/retroFormats.js';
 export * from './data/boosterPacks.js';
 export * from './protocol/multiplayer.js';

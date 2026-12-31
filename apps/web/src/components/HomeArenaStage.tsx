@@ -11,6 +11,7 @@ import {
   Award,
   BookOpen,
   Box,
+  GraduationCap,
   Info,
   Lock,
   Palette,
@@ -46,6 +47,7 @@ interface HomeArenaStageProps {
   onOpenStory: () => void;
   onOpenPvp: () => void;
   onOpenMissions: () => void;
+  onOpenAcademy: () => void;
 }
 
 export function HomeArenaStage({
@@ -57,6 +59,7 @@ export function HomeArenaStage({
   onOpenStory,
   onOpenPvp,
   onOpenMissions,
+  onOpenAcademy,
 }: HomeArenaStageProps) {
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
@@ -121,6 +124,20 @@ export function HomeArenaStage({
           <button
             type="button"
             onClick={() => {
+              playSfx('click');
+              triggerHaptic('light');
+              onOpenAcademy();
+            }}
+            className="inline-flex items-center gap-1 rounded-full border border-violet-400/55 bg-violet-500/20 backdrop-blur-md px-2.5 py-1 text-[10px] font-black text-violet-200 cursor-pointer shadow-lg"
+            title="Duel Academy: Puzzle-ovi & Sealed Draft"
+          >
+            <GraduationCap className="w-3.5 h-3.5 text-violet-300" />
+            Akademija
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               playSfx('ace_summon');
               triggerHaptic('medium');
               setPreviewSummon(true);
@@ -129,7 +146,7 @@ export function HomeArenaStage({
             title="Testiraj 3D Hologram Summon animaciju"
           >
             <Box className="w-3.5 h-3.5 text-amber-300" />
-            3D Hologram
+            3D
           </button>
         </div>
 

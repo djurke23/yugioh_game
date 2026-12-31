@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Dices,
+  GraduationCap,
   Lock,
   Play,
   Radio,
@@ -43,6 +44,7 @@ interface PlayModeHubModalProps {
   onClose: () => void;
   onGoStory: (mode: 'ANIME_STORY' | 'CONQUEST') => void;
   onGoPvp: () => void;
+  onGoAcademy: () => void;
 }
 
 export function PlayModeHubModal({
@@ -51,6 +53,7 @@ export function PlayModeHubModal({
   onClose,
   onGoStory,
   onGoPvp,
+  onGoAcademy,
 }: PlayModeHubModalProps) {
   const startDuel = useDuelStore((s) => s.startDuel);
   const customDecks = useDeckStore((s) => s.decks);
@@ -314,7 +317,39 @@ export function PlayModeHubModal({
                   <ChevronRight className="w-5 h-5 text-purple-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
-                {/* 5. CONQUEST PROGRESSION */}
+                {/* 5. DUEL ACADEMY (LEARN RETRO+ PUZZLES & SEALED DRAFT) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerHaptic('medium');
+                    handleClose();
+                    onGoAcademy();
+                  }}
+                  className="w-full text-left rounded-2xl border border-violet-400/45 bg-gradient-to-r from-violet-500/20 via-indigo-950/50 to-slate-950 hover:border-violet-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+                      <GraduationCap className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-black text-sm sm:text-base text-white">
+                          DUEL ACADEMY (LEARN RETRO+)
+                        </span>
+                        <span className="rounded bg-violet-400/20 px-1.5 py-0.5 text-[9px] font-black text-violet-200">
+                          PUZZLE &amp; DRAFT
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                        6 interaktivnih 1-Turn Duel Puzzle-ova sa živim Trenerom + GOAT 2005 &amp; Edison 2010 Sealed Draft 3-rundni turnir!
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-violet-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                </button>
+
+                {/* 6. CONQUEST PROGRESSION */}
                 <button
                   type="button"
                   onClick={() => {

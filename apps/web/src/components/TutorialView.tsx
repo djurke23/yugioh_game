@@ -1,33 +1,45 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { DUEL_PUZZLES } from '@yugioh/shared';
+import {
+  DUEL_PUZZLES,
+  getCardDefinition,
+  getCharacter,
+  isExtraDeckCard,
+  RETRO_FORMATS,
+  type RetroFormatId,
+} from '@yugioh/shared';
 import {
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  Crown,
   GraduationCap,
   Lightbulb,
   Link2,
+  PackageOpen,
   Play,
   Puzzle,
   RotateCcw,
   Shield,
   Sparkles,
   Swords,
+  Trash2,
+  Trophy,
 } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
 import { useProgressionStore } from '../stores/progressionStore';
+import { useSealedStore } from '../stores/sealedStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
-import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
+import { CraftPointIcon, DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 interface TutorialViewProps {
   onReplayOnboarding: () => void;
 }
 
-type AcademyTab = 'PUZZLES' | 'GUIDES';
+type AcademyTab = 'PUZZLES' | 'SEALED' | 'GUIDES';
 
 const LESSONS = [
   {
@@ -47,12 +59,12 @@ const LESSONS = [
   {
     id: 'summons',
     icon: Shield,
-    title: '2. Sve mehanike prizivanja (DM → GX → 5D\'s → ZEXAL)',
+    title: "2. Sve mehanike prizivanja (DM → GX → 5D's → ZEXAL)",
     summary: 'Tribute · Fusion · Ritual · Synchro · Xyz Overlay',
     body: [
       'Tribute Summon (DM): ★5–6 = 1 žrtva, ★7+ = 2 žrtve sa tvoje table.',
       'Fusion Summon (DM/GX): Aktiviraj Polymerization kada imaš materijale u ruci ili na tabli za Extra Deck Fusion čudovište.',
-      'Synchro Summon (5D\'s / Edison 2010): Saberi Level Tuner čudovišta + non-Tuner čudovišta na tabli (npr. ★3 + ★2 = ★5 Junk Warrior) i klikni Synchro dugme!',
+      "Synchro Summon (5D's / Edison 2010): Saberi Level Tuner čudovišta + non-Tuner čudovišta na tabli (npr. ★3 + ★2 = ★5 Junk Warrior) i klikni Synchro dugme!",
       'Xyz Summon (ZEXAL): Postavi 2 čudovišta istog Nivoa (npr. dva ★4) i klikni XYZ dugme — materijali postaju Overlay Units (OU:2) koji napajaju moćne efekte!',
     ],
     cards: [70781052, 35809262, 60800381, 84013237],
@@ -61,11 +73,11 @@ const LESSONS = [
     id: 'retro_formats',
     icon: Swords,
     title: '3. Retro Formati (GOAT 2005 & Edison 2010) + Card Advantage',
-    summary: 'Zašto je Pot of Greed (+1) najjača karta u igri i kako čitati backrow',
+    summary: 'Banliste, Sealed Draft i taktička prednost u kartama',
     body: [
       'Card Advantage (+1): Kad odigraš 1 kartu (npr. Pot of Greed → vučeš 2), dobijaš +1 kartu prednosti. Raigeki protiv 2 čudovišta je +1, Mirror Force protiv 3 čudovišta je +2!',
-      'GOAT Format (2005): Igra se sporije i taktički — čuvaj Mystical Space Typhoon za protivnikovu zamku pre nego što napadneš sa glavnim čudovištem.',
-      'Edison Format (2010): Fokus na Synchro komboima (Junk Synchron → Junk Warrior / Stardust Dragon) i čuvanju resursa u Groblju (GY).',
+      'GOAT Format (2005): Samo DM karte; Raigeki, Dark Hole, Monster Reborn i Change of Heart su zabranjene, a Pot of Greed, MST i Mirror Force su Limited (max 1). Proveri svoj špil u Deck Builder-u!',
+      'Edison Format (2010): DM + GX + 5D\'s Synchro era; Pot of Greed i Graceful Charity su zabranjene, fokus je na Synchro komboima i pametnom korišćenju Groblja (GY).',
     ],
     cards: [5318639, 44095762, 83764718, 44508094],
   },
@@ -86,12 +98,69 @@ const LESSONS = [
 
 export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
   const resetOnboarding = useSettingsStore((s) => s.resetOnboarding);
+  const preferredCharacter = useSettingsStore((s) => s.preferredCharacter);
   const startPuzzle = useDuelStore((s) => s.startPuzzle);
+  const startDuel = useDuelStore((s) => s.startDuel);
   const clearedPuzzles = useProgressionStore((s) => s.clearedPuzzles);
+
+  const sealedRun = useSealedStore((s) => s.run);
+  const sealedTrophies = useSealedStore((s) => s.trophies);
+  const startNewSealedRun = useSealedStore((s) => s.startNewSealedRun);
+  const togglePoolCardInDeck = useSealedStore((s) => s.togglePoolCardInDeck);
+  const abandonRun = useSealedStore((s) => s.abandonRun);
 
   const [tab, setTab] = useState<AcademyTab>('PUZZLES');
   const [openLessonId, setOpenLessonId] = useState<string>('phases');
-  const [revealedHints, setRevealedHints] = useState<Record<string, boolean>>({});
+  const [revealedHints, setRevealedHints] = useState<Record<string, boolean>>(
+    {},
+  );
+
+  const groupedSealedPool = useMemo(() => {
+    if (!sealedRun) return [];
+    const poolCounts = new Map<number, number>();
+    const deckCounts = new Map<number, number>();
+    for (const id of sealedRun.pool) {
+      if (!isExtraDeckCard(id)) poolCounts.set(id, (poolCounts.get(id) ?? 0) + 1);
+    }
+    for (const id of sealedRun.mainDeck) {
+      deckCounts.set(id, (deckCounts.get(id) ?? 0) + 1);
+    }
+    return Array.from(poolCounts.entries())
+      .map(([id, owned]) => ({
+        def: getCardDefinition(id),
+        owned,
+        inDeck: deckCounts.get(id) ?? 0,
+      }))
+      .sort((a, b) => (b.def.atk ?? 1200) - (a.def.atk ?? 1200));
+  }, [sealedRun]);
+
+  const handleLaunchSealedRound = () => {
+    if (!sealedRun || sealedRun.completed) return;
+    if (sealedRun.mainDeck.length < 20) return;
+    const rules = RETRO_FORMATS[sealedRun.formatId];
+    const oppInfo = rules.sealedOpponents[sealedRun.roundIndex];
+    if (!oppInfo) return;
+    playSfx('ace_summon');
+    triggerHaptic('heavy');
+    startDuel({
+      formatId: 'SPEED_DUEL',
+      mode: 'VS_AI',
+      aiDifficulty: sealedRun.roundIndex >= 2 ? 'PRO' : 'NORMAL',
+      p1CharacterId: preferredCharacter,
+      p2CharacterId: oppInfo.characterId,
+      sealedMatch: true,
+      customDeck: {
+        id: `sealed_${sealedRun.formatId}`,
+        name: `${rules.name} Sealed`,
+        formatId: 'SPEED_DUEL',
+        character: 'YUGI',
+        characterId: preferredCharacter,
+        mainDeck: sealedRun.mainDeck,
+        extraDeck: sealedRun.extraDeck,
+        updatedAt: Date.now(),
+      },
+    });
+  };
 
   return (
     <div className="space-y-4 pb-6">
@@ -102,7 +171,7 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
             Duel Academy — Learn Retro+
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Vežbaj prave 1-Turn Duel Puzzle-ove (DM, GOAT, GX, Edison, ZEXAL) na 3D tabli i osvajaj Gold &amp; Gems!
+            Interaktivni 1-Turn Puzzle-ovi sa živim Trenerom, GOAT/Edison Sealed Draft turniri i retro lekcije!
           </p>
         </div>
 
@@ -121,7 +190,22 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
               }`}
             >
               <Puzzle className="w-3.5 h-3.5" />
-              Puzzle-ovi ({clearedPuzzles.length}/{DUEL_PUZZLES.length})
+              Puzzle ({clearedPuzzles.length}/{DUEL_PUZZLES.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setTab('SEALED');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                tab === 'SEALED'
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'text-slate-300'
+              }`}
+            >
+              <PackageOpen className="w-3.5 h-3.5" />
+              Sealed Draft
             </button>
             <button
               type="button"
@@ -155,7 +239,7 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
         </div>
       </div>
 
-      {tab === 'PUZZLES' ? (
+      {tab === 'PUZZLES' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {DUEL_PUZZLES.map((pz) => {
             const cleared = clearedPuzzles.includes(pz.id);
@@ -269,7 +353,251 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
             );
           })}
         </div>
-      ) : (
+      )}
+
+      {/* ========================================================
+          SEALED / DRAFT RETRO TOURNAMENT (GOAT 2005 & EDISON 2010)
+         ======================================================== */}
+      {tab === 'SEALED' && (
+        <div className="space-y-4">
+          {!sealedRun ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(['GOAT_2005', 'EDISON_2010'] as RetroFormatId[]).map((fid) => {
+                const rules = RETRO_FORMATS[fid];
+                const winsCount = sealedTrophies[fid] ?? 0;
+                return (
+                  <div
+                    key={fid}
+                    className={`rounded-3xl border p-5 flex flex-col justify-between gap-4 shadow-xl ${
+                      fid === 'GOAT_2005'
+                        ? 'border-amber-400/40 bg-gradient-to-b from-amber-950/35 to-slate-950'
+                        : 'border-emerald-400/40 bg-gradient-to-b from-emerald-950/35 to-slate-950'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full border border-white/20 bg-black/40 px-2.5 py-0.5 text-[10px] font-black text-amber-300">
+                          SEALED DRAFT · 6 PAKETIĆA (30 KARATA)
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-mono font-black text-amber-300">
+                          <Trophy className="w-3.5 h-3.5" /> {winsCount}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="text-lg font-black text-white">
+                          {rules.name} ({rules.year})
+                        </h3>
+                        <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                          {rules.subtitle}. Otvori 6 retro paketića, izaberi 20+ karata i osvoji 3 runde zaredom!
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-white/10 bg-slate-950/75 p-3 space-y-1.5 text-[11px]">
+                        <div className="font-bold text-slate-300">
+                          Nagrada za Šampiona (3 pobede):
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2.5 font-mono font-black">
+                          <span className="inline-flex items-center gap-1 text-amber-300">
+                            <DuelGoldIcon className="w-4 h-4" />+
+                            {rules.championRewards.gold}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-sky-300">
+                            <DuelGemIcon className="w-4 h-4" />+
+                            {rules.championRewards.gems}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-fuchsia-300">
+                            <CraftPointIcon className="w-4 h-4" />+
+                            {rules.championRewards.cp} CP
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        triggerHaptic('heavy');
+                        startNewSealedRun(fid);
+                      }}
+                      className="w-full rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 py-3 px-4 text-sm font-black text-slate-950 flex items-center justify-center gap-2 shadow-lg active:scale-95 transition cursor-pointer"
+                    >
+                      <PackageOpen className="w-4 h-4" />
+                      Otvori 6 {rules.name} Paketića!
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            (() => {
+              const rules = RETRO_FORMATS[sealedRun.formatId];
+              const nextOpp = rules.sealedOpponents[sealedRun.roundIndex];
+              const oppChar = nextOpp ? getCharacter(nextOpp.characterId) : null;
+              return (
+                <div className="space-y-4">
+                  {/* Tournament Progress Header */}
+                  <div className="rounded-3xl border border-amber-400/40 bg-slate-900/90 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                          AKTIVNI SEALED TURNIR · {rules.name} ({rules.year})
+                        </div>
+                        <h3 className="text-base font-black text-white mt-0.5">
+                          {sealedRun.completed
+                            ? '🏆 ŠAMPION SEALED TURNIRA!'
+                            : nextOpp?.title}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          abandonRun();
+                        }}
+                        className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-200 flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Novi Draft
+                      </button>
+                    </div>
+
+                    {/* 3-Round Bracket Strip */}
+                    <div className="grid grid-cols-3 gap-2">
+                      {rules.sealedOpponents.map((op, i) => {
+                        const done = i < sealedRun.roundIndex;
+                        const current =
+                          i === sealedRun.roundIndex && !sealedRun.completed;
+                        const ch = getCharacter(op.characterId);
+                        return (
+                          <div
+                            key={op.round}
+                            className={`rounded-2xl border p-2.5 flex items-center gap-2 ${
+                              done
+                                ? 'border-emerald-400/50 bg-emerald-950/40'
+                                : current
+                                  ? 'border-amber-400 bg-amber-400/15'
+                                  : 'border-white/10 bg-slate-950/60 opacity-60'
+                            }`}
+                          >
+                            <img
+                              src={ch.portraitUrl}
+                              alt={ch.name}
+                              className="w-9 h-9 rounded-full object-cover border shrink-0"
+                              style={{ borderColor: ch.accentColor }}
+                            />
+                            <div className="min-w-0">
+                              <div className="text-[10px] font-black text-white truncate">
+                                R{op.round}: {ch.name.split(' ')[0]}
+                              </div>
+                              <div className="text-[9px] font-bold text-slate-300">
+                                {done
+                                  ? '✓ Pobeđen'
+                                  : current
+                                    ? 'Sledeći meč'
+                                    : 'Zaključano'}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {sealedRun.completed ? (
+                      <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 p-4 text-center space-y-2">
+                        <Crown className="w-9 h-9 text-amber-300 mx-auto" />
+                        <div className="text-sm font-black text-white">
+                          Osvojio si {rules.name} Sealed Draft trofej!
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSfx('click');
+                            abandonRun();
+                          }}
+                          className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-slate-950 cursor-pointer"
+                        >
+                          Započni novi Sealed Draft
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="text-xs text-slate-300">
+                          Tvoj Sealed špil:{' '}
+                          <strong
+                            className={
+                              sealedRun.mainDeck.length >= 20
+                                ? 'text-emerald-300'
+                                : 'text-rose-400'
+                            }
+                          >
+                            {sealedRun.mainDeck.length}/20+ karata
+                          </strong>
+                          {sealedRun.extraDeck.length > 0 && (
+                            <span className="text-purple-300 ml-1">
+                              (+{sealedRun.extraDeck.length} Extra)
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={sealedRun.mainDeck.length < 20}
+                          onClick={handleLaunchSealedRound}
+                          className="rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 disabled:opacity-40 px-4 py-2.5 text-xs font-black text-slate-950 flex items-center gap-1.5 shadow-lg cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-slate-950" />
+                          Igraj R{sealedRun.roundIndex + 1} vs{' '}
+                          {oppChar?.name.split(' ')[0]}!
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Interactive 30-Card Opened Pool (Tap to toggle card in/out of Sealed Deck!) */}
+                  <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs font-black text-amber-300 uppercase tracking-wider">
+                        Otvorenih 6 paketića (dodirni kartu da ubaciš/izbaciš iz špila)
+                      </div>
+                      <span className="text-[11px] font-mono text-slate-400">
+                        {sealedRun.mainDeck.length} u špilu
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                      {groupedSealedPool.map(({ def, owned, inDeck }) => (
+                        <div
+                          key={def.id}
+                          className={`rounded-xl border p-1.5 flex flex-col items-center gap-1 transition ${
+                            inDeck > 0
+                              ? 'border-amber-400/60 bg-amber-400/12'
+                              : 'border-white/5 bg-slate-950/60 opacity-65'
+                          }`}
+                        >
+                          <YugiohCard
+                            cardId={def.id}
+                            size="sm"
+                            badge={`${inDeck}/${owned}`}
+                            onClick={() => {
+                              playSfx('click');
+                              togglePoolCardInDeck(def.id);
+                            }}
+                          />
+                          <div className="text-[9px] font-bold text-slate-200 text-center line-clamp-1 w-full">
+                            {def.name}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          )}
+        </div>
+      )}
+
+      {tab === 'GUIDES' && (
         <div className="space-y-2.5">
           {LESSONS.map((lesson) => {
             const Icon = lesson.icon;
