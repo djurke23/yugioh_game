@@ -88,6 +88,7 @@ export function DuelBoard() {
   const perspective = useDuelStore((s) => s.perspective);
   const selectedCardId = useDuelStore((s) => s.selectedCardId);
   const attackingCardId = useDuelStore((s) => s.attackingCardId);
+  const lungingCardId = useDuelStore((s) => s.lungingCardId);
   const floatingDeltas = useDuelStore((s) => s.floatingDeltas);
   const screenShakeSeq = useDuelStore((s) => s.screenShakeSeq);
   const logs = useDuelStore((s) => s.logs);
@@ -109,6 +110,7 @@ export function DuelBoard() {
   const exitToMenu = useDuelStore((s) => s.exitToMenu);
   const leaveOnlineRoom = useMultiplayerStore((s) => s.leaveRoom);
   const surrenderOnline = useMultiplayerStore((s) => s.surrender);
+  const requestOnlineRematch = useMultiplayerStore((s) => s.requestRematch);
   const onlineRoom = useMultiplayerStore((s) => s.room);
   const activeEmote = useMultiplayerStore((s) => s.activeEmote);
   const sendEmote = useMultiplayerStore((s) => s.sendEmote);
@@ -1033,8 +1035,13 @@ export function DuelBoard() {
                         <motion.div
                           key={card.instanceId}
                           initial={{ scale: 1.4, y: -20, opacity: 0 }}
-                          animate={{ scale: 1, y: 0, opacity: 1 }}
-                          transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+                          animate={{
+                            scale: lungingCardId === card.instanceId ? 1.22 : 1,
+                            y: lungingCardId === card.instanceId ? 44 : 0,
+                            opacity: 1,
+                            zIndex: lungingCardId === card.instanceId ? 45 : 1,
+                          }}
+                          transition={{ type: 'spring', stiffness: 320, damping: 18 }}
                           className="relative"
                         >
                           <YugiohCard
@@ -1386,8 +1393,14 @@ export function DuelBoard() {
                         <motion.div
                           key={card.instanceId}
                           initial={{ scale: 1.55, y: 28, rotateX: -28, opacity: 0 }}
-                          animate={{ scale: 1, y: 0, rotateX: 0, opacity: 1 }}
-                          transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+                          animate={{
+                            scale: lungingCardId === card.instanceId ? 1.22 : 1,
+                            y: lungingCardId === card.instanceId ? -48 : 0,
+                            rotateX: 0,
+                            opacity: 1,
+                            zIndex: lungingCardId === card.instanceId ? 45 : 1,
+                          }}
+                          transition={{ type: 'spring', stiffness: 340, damping: 18 }}
                           className="relative"
                         >
                           {coachStep?.highlightCardId === card.cardId && (
@@ -1991,7 +2004,7 @@ export function DuelBoard() {
                 )}
 
                 <div className="mt-6 flex gap-3 justify-center">
-                  {mode !== 'ONLINE_PVP' && (
+                  {mode !== 'ONLINE_PVP' ? (
                     <button
                       type="button"
                       onClick={() => {
@@ -2001,6 +2014,17 @@ export function DuelBoard() {
                       className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
                     >
                       Revanš
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        requestOnlineRematch();
+                      }}
+                      className="rounded-xl bg-emerald-400 hover:bg-emerald-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
+                    >
+                      Revanš (PvP)
                     </button>
                   )}
                   <button

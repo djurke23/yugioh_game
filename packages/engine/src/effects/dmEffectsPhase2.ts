@@ -1672,4 +1672,160 @@ export function registerDmPhase2Effects(): void {
       },
     ],
   });
+
+  // =========================================================================
+  // PHASE 7: GOAT & EDISON FORMAT LEGENDS
+  // =========================================================================
+
+  // 73915051: Scapegoat (Quick-Play Spell) — Special Summon up to 4 Sheep Tokens in DEF!
+  registerCardScript(73915051, {
+    effects: [
+      {
+        id: 'scapegoat_tokens',
+        label: 'Scapegoat (Prizovi do 4 Sheep Token-a u DEF)',
+        kind: 'ACTIVATION',
+        spellSpeed: 2,
+        canActivate: ({ state, playerId }) =>
+          getFreeSlot(state, playerId, 'MONSTER') !== null,
+        resolve: ({ state, playerId, events }) => {
+          let summoned = 0;
+          for (let i = 0; i < 4; i++) {
+            const slot = getFreeSlot(state, playerId, 'MONSTER');
+            if (slot === null) break;
+            const tokId = nextId(state, `${playerId}_sheep`);
+            state.cards[tokId] = {
+              instanceId: tokId,
+              cardId: 73915052,
+              ownerId: playerId,
+              controllerId: playerId,
+              zone: 'MONSTER',
+              slotIndex: slot,
+              position: 'DEF',
+              faceUp: true,
+              turnPlaced: state.turnNumber,
+              hasAttacked: false,
+              hasChangedPosition: false,
+              attachedMaterialIds: [],
+              counters: {},
+            };
+            summoned++;
+            events.push({
+              type: 'MONSTER_SUMMONED',
+              playerId,
+              cardInstanceId: tokId,
+              cardId: 73915052,
+              summonType: 'SPECIAL',
+              position: 'DEF',
+            });
+          }
+          events.push({
+            type: 'LOG',
+            message: `Scapegoat priziva ${summoned} Sheep Token-a (0/0 DEF)!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 40044918: Elemental HERO Stratos (GX/Edison Lv4) — On Summon: Search 1 "Elemental HERO" monster!
+  registerCardScript(40044918, {
+    effects: [
+      {
+        id: 'stratos_hero_search',
+        label: 'Elemental HERO Stratos (Traži Elemental HERO iz špila)',
+        kind: 'TRIGGER',
+        spellSpeed: 1,
+        triggers: ['MONSTER_SUMMONED'],
+        canActivate: ({ state, playerId, sourceId, triggerEvent }) => {
+          if (
+            !triggerEvent ||
+            triggerEvent.type !== 'MONSTER_SUMMONED' ||
+            triggerEvent.cardInstanceId !== sourceId
+          ) {
+            return false;
+          }
+          return state.deckOrder[playerId].some((id) =>
+            getCardDefinition(state.cards[id].cardId).name.includes(
+              'Elemental HERO',
+            ),
+          );
+        },
+        selectTargets: ({ state, playerId }) => ({
+          min: 1,
+          max: 1,
+          title: 'Elemental HERO Stratos — Izaberi HERO čudovište',
+          description: 'Dodaj 1 "Elemental HERO" čudovište iz špila u ruku.',
+          validCardIds: state.deckOrder[playerId].filter((id) =>
+            getCardDefinition(state.cards[id].cardId).name.includes(
+              'Elemental HERO',
+            ),
+          ),
+        }),
+        resolve: ({ state, playerId, targetIds, events }) => {
+          const pickedId = targetIds[0];
+          if (!pickedId) return;
+          const card = state.cards[pickedId];
+          if (!card || card.zone !== 'DECK') return;
+          state.deckOrder[playerId] = state.deckOrder[playerId].filter(
+            (id) => id !== pickedId,
+          );
+          card.zone = 'HAND';
+          card.faceUp = true;
+          events.push({
+            type: 'LOG',
+            message: `Elemental HERO Stratos dodaje ${getCardDefinition(card.cardId).name} u ruku!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 73580471: Black Rose Dragon (5D's/Edison Lv7 Synchro) — On Synchro Summon: Destroy ALL cards on field!
+  registerCardScript(73580471, {
+    effects: [
+      {
+        id: 'black_rose_nuke',
+        label: 'Black Rose Dragon (Uništi SVE karte na tabli!)',
+        kind: 'TRIGGER',
+        spellSpeed: 1,
+        triggers: ['MONSTER_SUMMONED'],
+        canActivate: ({ sourceId, triggerEvent }) =>
+          !!triggerEvent &&
+          triggerEvent.type === 'MONSTER_SUMMONED' &&
+          triggerEvent.cardInstanceId === sourceId &&
+          triggerEvent.summonType === 'SYNCHRO',
+        resolve: ({ state, events }) => {
+          const allField = Object.values(state.cards)
+            .filter(
+              (c) =>
+                c.zone === 'MONSTER' ||
+                c.zone === 'SPELL_TRAP' ||
+                c.zone === 'FIELD',
+            )
+            .map((c) => c.instanceId);
+          for (const id of allField) {
+            sendToGY(state, id, events, 'EFFECT');
+          }
+          events.push({
+            type: 'LOG',
+            message: `Black Rose Dragon briše SVE karte sa table (${allField.length} uništeno)!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 7391448: Goyo Guardian (5D's/Edison Lv6 Synchro) — Battle Steal handled in resolveBattleDamage
+  registerCardScript(7391448, {
+    effects: [
+      {
+        id: 'goyo_guardian_passive',
+        label: 'Goyo Guardian (Preuzima čudovišta uništena u borbi u DEF)',
+        kind: 'CONTINUOUS',
+        spellSpeed: 1,
+        canActivate: () => false,
+        resolve: () => {},
+      },
+    ],
+  });
 }

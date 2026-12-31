@@ -93,6 +93,7 @@ interface MultiplayerStore {
   updateLoadout: (payload: UpdateLoadoutPayload) => void;
   setReady: (ready: boolean) => void;
   startMatch: () => void;
+  requestRematch: () => void;
   sendDuelAction: (action: GameAction) => void;
   surrender: () => void;
   sendChat: (message: string) => void;
@@ -324,6 +325,10 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
 
     startMatch: () => {
       socket?.emit('room:start');
+    },
+
+    requestRematch: () => {
+      socket?.emit('room:rematch');
     },
 
     sendDuelAction: (action) => {

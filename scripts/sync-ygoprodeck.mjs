@@ -129,6 +129,12 @@ const IMPLEMENTED_SCRIPT_IDS = new Set([
   6150044,  // Goblindbergh (ZEXAL Lv4 - SS Lv<=4 from hand for Rank 4 Xyz!)
   84013237, // Number 39: Utopia (ZEXAL Rank 4 Xyz - detach 1 to negate attack!)
   12014404, // Gagaga Cowboy (ZEXAL Rank 4 Xyz - detach 1 for 800 Burn!)
+
+  // Phase 7: GOAT & Edison Format Legends!
+  73915051, // Scapegoat (GOAT Quick-Play Spell: Summon up to 4 Sheep Tokens in DEF!)
+  40044918, // Elemental HERO Stratos (GX/Edison: Search 1 Elemental HERO on summon!)
+  73580471, // Black Rose Dragon (5D's/Edison Lv7 Synchro: Field nuke on summon!)
+  7391448,  // Goyo Guardian (5D's/Edison Lv6 Synchro: Steal monsters destroyed by battle!)
 ]);
 
 const GX_CARD_IDS = new Set([
@@ -136,6 +142,7 @@ const GX_CARD_IDS = new Set([
   58932615, // Elemental HERO Burstinatrix
   20721928, // Elemental HERO Sparkman
   84327329, // Elemental HERO Clayman
+  40044918, // Elemental HERO Stratos
   35809262, // Elemental HERO Flame Wingman
   61204971, // Elemental HERO Thunder Giant
   63035430, // Skyscraper
@@ -151,6 +158,8 @@ const FIVE_DS_CARD_IDS = new Set([
   71971554, // Road Synchron
   62125438, // Synchron Carrier
   60800381, // Junk Warrior
+  7391448,  // Goyo Guardian
+  73580471, // Black Rose Dragon
   44508094, // Stardust Dragon
 ]);
 

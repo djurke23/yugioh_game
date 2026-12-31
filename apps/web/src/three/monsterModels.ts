@@ -17,7 +17,7 @@ export function hasDedicated3DHologram(cardId?: number): boolean {
     89631139, 23995346, // Blue-Eyes White / Ultimate Dragon
     46986414, 38033121, // Dark Magician / Dark Magician Girl
     74677422, 11901678, // Red-Eyes Black Dragon / Black Skull Dragon
-    44508094, 60800381, // Stardust Dragon / Junk Warrior
+    44508094, 60800381, 73580471, 7391448, // Stardust / Junk / Black Rose / Goyo Guardian
     1546123, 74157028, 70095154, // Cyber End / Twin / Cyber Dragon
     35809262, 61204971, // Elemental HERO Flame Wingman / Thunder Giant
     10000000, 10000010, 10000020, // Obelisk, Ra, Slifer

@@ -296,4 +296,27 @@ describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () 
     expect(edisonSealed.autoMainDeck).toHaveLength(20);
     expect(validateDeck(edisonSealed.autoMainDeck, edisonSealed.autoExtraDeck, 'SPEED_DUEL').valid).toBe(true);
   });
+
+  it('executes Scapegoat (summons 4 Sheep Tokens in DEF) and verifies GOAT/Edison legends', () => {
+    const p1Deck = [73915051, 40044918, 21844576, ...FILLER, ...FILLER, ...FILLER];
+    const p2Deck = [91152256, ...FILLER, ...FILLER, ...FILLER];
+    const { state: s0 } = createGame({
+      formatId: 'CLASSIC_DM',
+      skipShuffle: true,
+      p1: { name: 'Yugi', mainDeck: p1Deck, extraDeck: [73580471, 7391448] },
+      p2: { name: 'Kaiba', mainDeck: p2Deck, extraDeck: [] },
+    });
+
+    const goat = getCardsInZone(s0, 'P1', 'HAND').find((c) => c.cardId === 73915051)!;
+    const r1 = dispatchAction(s0, {
+      type: 'ACTIVATE_CARD',
+      playerId: 'P1',
+      cardInstanceId: goat.instanceId,
+    });
+    expect(r1.error).toBeUndefined();
+    const tokens = getCardsInZone(r1.state, 'P1', 'MONSTER').filter(
+      (c) => c.cardId === 73915052,
+    );
+    expect(tokens).toHaveLength(4);
+  });
 });

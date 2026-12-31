@@ -11,8 +11,27 @@ for (const card of catalogArray) {
 
 export const DM_CARDS_LIST: CardDefinition[] = catalogArray;
 
+const VIRTUAL_TOKENS: Record<number, CardDefinition> = {
+  73915052: {
+    id: 73915052,
+    name: 'Sheep Token',
+    cardType: 'MONSTER',
+    frameType: 'normal',
+    era: 'DM',
+    description: 'Special Summoned with the effect of "Scapegoat". Cannot be Tributed for a Tribute Summon.',
+    race: 'Beast',
+    attribute: 'EARTH',
+    level: 1,
+    atk: 0,
+    def: 0,
+    imageUrl: 'https://images.ygoprodeck.com/images/cards_small/73915052.jpg',
+    imageUrlFull: 'https://images.ygoprodeck.com/images/cards/73915052.jpg',
+    accentColor: '#eab308',
+  },
+};
+
 export function getCardDefinition(cardId: number): CardDefinition {
-  const def = DM_CARDS[cardId];
+  const def = DM_CARDS[cardId] ?? VIRTUAL_TOKENS[cardId];
   if (!def) {
     throw new Error(`Card definition not found for passcode: ${cardId}`);
   }

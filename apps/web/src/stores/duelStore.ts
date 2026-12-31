@@ -22,6 +22,7 @@ import {
 } from '@yugioh/shared';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { useCupStore } from './cupStore';
 import { useMissionsStore } from './missionsStore';
 import {
   useProgressionStore,
@@ -46,6 +47,8 @@ export type FxKind =
   | 'LP_HEAL'
   | 'FLIP'
   | 'DESTROY'
+  | 'COIN_FLIP'
+  | 'DICE_ROLL'
   | 'TURN'
   | 'VICTORY';
 
@@ -94,6 +97,7 @@ export interface StartDuelOptions {
   p2CustomDeck?: CustomDeck | null;
   campaignContext?: CampaignDuelContext | null;
   sealedMatch?: boolean;
+  cupMatch?: boolean;
 }
 
 export interface MatchStats {
@@ -115,6 +119,8 @@ interface DuelStore {
   campaignContext: CampaignDuelContext | null;
   activePuzzleId: string | null;
   sealedMatch: boolean;
+  cupMatch: boolean;
+  lungingCardId: string | null;
   victoryRewards: StageClaimResult | null;
   matchStats: MatchStats;
   onlineTurnTimeLeft: number | null;
@@ -163,6 +169,7 @@ const ACE_CARD_IDS = new Set([
   46986414, 89631139, 70781052, 66889139, 23995346, 74677422, 77585513,
   78193831, 10000000, 10000010, 10000020, 35809262, 61204971,
   5405694, 64631466, 1546123, 74157028, 44508094, 60800381,
+  73580471, 7391448,
   84013237, 12014404,
 ]);
 
@@ -501,8 +508,39 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     let addSpellTraps = 0;
     let addSkills = 0;
     let maxHitUpdate = get().matchStats.maxHit;
+    let attackerLunge: string | null = null;
 
     for (const ev of events) {
+      if (ev.type === 'ATTACK_DECLARED') {
+        attackerLunge = ev.attackerId;
+      }
+      if (ev.type === 'LOG') {
+        if (ev.message.includes('Time Wizard:')) {
+          const isWin = ev.message.includes('POGODAK');
+          newFx.push({
+            id: fxSeq++,
+            kind: 'COIN_FLIP',
+            title: isWin ? 'GLAVA — POGODAK!' : 'PISMO — PROMAŠAJ!',
+            subtitle: 'Time Wizard Coin Flip',
+            cardId: 71625222,
+            amount: isWin ? 1 : 0,
+          });
+        } else if (
+          ev.message.includes('Last Gamble') ||
+          ev.message.includes('kockic') ||
+          ev.message.includes('Dice')
+        ) {
+          const m = ev.message.match(/([1-6])/);
+          const roll = m ? Number(m[1]) : 6;
+          newFx.push({
+            id: fxSeq++,
+            kind: 'DICE_ROLL',
+            title: `KOCKICA: ${roll}!`,
+            subtitle: ev.message.slice(0, 60),
+            amount: roll,
+          });
+        }
+      }
       const mapped = mapEventToFxAndLog(ev, nextState);
       if (mapped.fx) newFx.push(mapped.fx);
       if (mapped.log)
@@ -597,7 +635,36 @@ export const useDuelStore = create<DuelStore>((set, get) => {
             xp: res.isChampion ? 120 : 50,
           };
         }
+      } else if (get().cupMatch) {
+        const res = useCupStore.getState().recordCupResult(true);
+        if (res) {
+          useProgressionStore
+            .getState()
+            .addRewardCurrency(res.gold, res.gems, res.cp);
+          claimedRewards = {
+            gold: res.gold,
+            gems: res.gems,
+            xp: res.isChampion ? 160 : 65,
+          };
+        }
       }
+    } else if (
+      nextState.winnerId &&
+      nextState.winnerId !== 'P1' &&
+      !prevWinner &&
+      get().cupMatch
+    ) {
+      useCupStore.getState().recordCupResult(false);
+    }
+
+    if (attackerLunge) {
+      const lungingId = attackerLunge;
+      set({ lungingCardId: lungingId });
+      setTimeout(() => {
+        if (get().lungingCardId === lungingId) {
+          set({ lungingCardId: null });
+        }
+      }, 480);
     }
 
     set((s) => ({
@@ -638,6 +705,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     campaignContext: null,
     activePuzzleId: null,
     sealedMatch: false,
+    cupMatch: false,
+    lungingCardId: null,
     victoryRewards: null,
     matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
     onlineTurnTimeLeft: null,
@@ -667,6 +736,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         p2CustomDeck = null,
         campaignContext = null,
         sealedMatch = false,
+        cupMatch = false,
       } = opts;
 
       const resolvedP1CharId: CharacterId =
@@ -750,6 +820,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         campaignContext,
         activePuzzleId: null,
         sealedMatch,
+        cupMatch,
+        lungingCardId: null,
         victoryRewards: null,
         matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
         perspective: computePerspective(state, mode),
@@ -785,6 +857,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         campaignContext: null,
         activePuzzleId: puzzle.id,
         sealedMatch: false,
+        cupMatch: false,
+        lungingCardId: null,
         victoryRewards: null,
         matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
         onlineTurnTimeLeft: null,
@@ -840,6 +914,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         campaignContext: null,
         activePuzzleId: null,
         sealedMatch: false,
+        cupMatch: false,
+        lungingCardId: null,
         victoryRewards: null,
         onlineTurnTimeLeft: null,
         selectedCardId: null,

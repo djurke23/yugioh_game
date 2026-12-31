@@ -15,16 +15,19 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
+  Crown,
   Dices,
   GraduationCap,
   Lock,
   Play,
   Radio,
+  RotateCcw,
   Swords,
   Trophy,
   Users,
   X,
 } from 'lucide-react';
+import { useCupStore } from '../stores/cupStore';
 import { useDeckStore } from '../stores/deckStore';
 import { useDuelStore } from '../stores/duelStore';
 import {
@@ -36,7 +39,7 @@ import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { MillenniumEyeIcon } from './YgoIcons';
 
-type HubScreen = 'GATE' | 'CASUAL' | 'LOCAL_1V1';
+type HubScreen = 'GATE' | 'CASUAL' | 'LOCAL_1V1' | 'CUP';
 
 interface PlayModeHubModalProps {
   open: boolean;
@@ -60,6 +63,10 @@ export function PlayModeHubModal({
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
   const defaultFormat = useSettingsStore((s) => s.defaultFormat);
+  const cup = useCupStore((s) => s.cup);
+  const cupChampionships = useCupStore((s) => s.championships);
+  const startNewCup = useCupStore((s) => s.startNewCup);
+  const resetCup = useCupStore((s) => s.resetCup);
 
   const [screen, setScreen] = useState<HubScreen>('GATE');
   const [formatId, setFormatId] = useState<FormatId>(defaultFormat);
@@ -176,14 +183,18 @@ export function PlayModeHubModal({
                       ? 'IZABERI REŽIM DUELA'
                       : screen === 'CASUAL'
                         ? 'CASUAL / FREE MATCH'
-                        : 'LOCAL 1v1 (CO-OP / HOTSEAT)'}
+                        : screen === 'CUP'
+                          ? 'BATTLE CITY KNOCKOUT KUP'
+                          : 'LOCAL 1v1 (CO-OP / HOTSEAT)'}
                   </h3>
                   <p className="text-[10px] text-amber-300/85 mt-0.5">
                     {screen === 'GATE'
                       ? 'Duel Gate · Izaberi kako želiš da igraš'
                       : screen === 'CASUAL'
                         ? 'Izaberi lika, špil, Skill i AI protivnika'
-                        : 'Dva igrača na istom telefonu — izaberite oba špila'}
+                        : screen === 'CUP'
+                          ? '8-igrača kup · 3 pobede za Šampionski trofej!'
+                          : 'Dva igrača na istom telefonu — izaberite oba špila'}
                   </p>
                 </div>
               </div>
@@ -349,6 +360,37 @@ export function PlayModeHubModal({
                   <ChevronRight className="w-5 h-5 text-violet-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
+                {/* 5b. BATTLE CITY 8-PLAYER KNOCKOUT CUP */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerHaptic('medium');
+                    setScreen('CUP');
+                  }}
+                  className="w-full text-left rounded-2xl border border-rose-400/45 bg-gradient-to-r from-rose-500/20 via-amber-950/45 to-slate-950 hover:border-rose-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-400 to-amber-500 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+                      <Crown className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-black text-sm sm:text-base text-white">
+                          BATTLE CITY KNOCKOUT KUP
+                        </span>
+                        <span className="rounded bg-rose-400/25 px-1.5 py-0.5 text-[9px] font-black text-rose-200">
+                          🏆 {cupChampionships}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                        3 runde na ispadanje (Četvrtfinale → Polufinale → Finale) protiv nasumičnih rivala za +750 Gold, +150 Gems i +80 CP!
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-rose-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                </button>
+
                 {/* 6. CONQUEST PROGRESSION */}
                 <button
                   type="button"
@@ -372,6 +414,172 @@ export function PlayModeHubModal({
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </button>
+              </div>
+            )}
+
+            {/* ========================================
+                SCREEN 4: BATTLE CITY 8-PLAYER KNOCKOUT CUP
+               ======================================== */}
+            {screen === 'CUP' && (
+              <div className="p-4 space-y-4">
+                {!cup ? (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-amber-400/35 bg-slate-950/75 p-4 text-center space-y-2">
+                      <Crown className="w-10 h-10 text-amber-300 mx-auto" />
+                      <div className="text-base font-black text-white">
+                        Battle City Kup (3 Runde na ispadanje)
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        Izaberi format i započni žreb za 8-igrača Knockout Kup! Osvoji 3 uzastopne pobede za <strong>+750 Gold, +150 Gems &amp; +80 CP</strong>!
+                      </p>
+                      <div className="text-[11px] font-mono font-black text-amber-300">
+                        Osvojeni Kupovi: {cupChampionships}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['CLASSIC_DM', 'SPEED_DUEL'] as FormatId[]).map((id) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => {
+                            playSfx('click');
+                            setFormatId(id);
+                          }}
+                          className={`rounded-xl border p-2.5 text-xs font-black cursor-pointer ${
+                            formatId === id
+                              ? 'border-amber-400 bg-amber-400/15 text-amber-200'
+                              : 'border-white/10 bg-slate-950/70 text-slate-400'
+                          }`}
+                        >
+                          {FORMAT_CONFIGS[id].name} ({FORMAT_CONFIGS[id].startingLP} LP)
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        triggerHaptic('heavy');
+                        startNewCup(p1CharId, formatId);
+                      }}
+                      className="w-full rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-rose-400 py-3.5 text-sm font-black text-slate-950 shadow-xl cursor-pointer"
+                    >
+                      Izvuci Žreb &amp; Pokreni Kup!
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                        {FORMAT_CONFIGS[cup.formatId].name} ·{' '}
+                        {cup.completed
+                          ? '🏆 ŠAMPION KUPA!'
+                          : cup.eliminated
+                            ? 'ELIMINISAN'
+                            : `RUNDA ${cup.roundIndex + 1}/3`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          resetCup();
+                        }}
+                        className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-slate-200 flex items-center gap-1 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" /> Novi žreb
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['Četvrtfinale', 'Polufinale', 'Finale'] as const).map(
+                        (rLabel, idx) => {
+                          const oppChar = getCharacter(cup.opponents[idx]);
+                          const done = idx < cup.roundIndex;
+                          const active =
+                            idx === cup.roundIndex &&
+                            !cup.completed &&
+                            !cup.eliminated;
+                          return (
+                            <div
+                              key={rLabel}
+                              className={`rounded-2xl border p-2.5 flex flex-col items-center text-center gap-1.5 ${
+                                done
+                                  ? 'border-emerald-400/50 bg-emerald-950/35'
+                                  : active
+                                    ? 'border-amber-400 bg-amber-400/15 shadow-lg'
+                                    : 'border-white/10 bg-slate-950/60 opacity-55'
+                              }`}
+                            >
+                              <span className="text-[9px] font-black uppercase text-slate-300">
+                                {rLabel}
+                              </span>
+                              <img
+                                src={oppChar.portraitUrl}
+                                alt={oppChar.name}
+                                className="w-11 h-11 rounded-full object-cover object-top border-2"
+                                style={{ borderColor: oppChar.accentColor }}
+                              />
+                              <span className="text-[10px] font-black text-white truncate w-full">
+                                {oppChar.name.split(' ')[0]}
+                              </span>
+                              <span className="text-[9px] font-bold text-amber-300">
+                                {done
+                                  ? '✓ Pobeđen'
+                                  : active
+                                    ? 'Sledeći!'
+                                    : 'Čeka'}
+                              </span>
+                            </div>
+                          );
+                        },
+                      )}
+                    </div>
+
+                    {cup.completed || cup.eliminated ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          resetCup();
+                        }}
+                        className="w-full rounded-2xl bg-amber-400 py-3 text-sm font-black text-slate-950 cursor-pointer"
+                      >
+                        {cup.completed
+                          ? '🏆 Započni novi Battle City Kup'
+                          : 'Pokušaj ponovo (Novi žreb)'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const oppId = cup.opponents[cup.roundIndex];
+                          const p1Custom =
+                            validDecksForFormat.find((d) => d.id === p1DeckId) ??
+                            null;
+                          playSfx('ace_summon');
+                          triggerHaptic('heavy');
+                          startDuel({
+                            formatId: cup.formatId,
+                            mode: 'VS_AI',
+                            aiDifficulty: cup.roundIndex >= 1 ? 'PRO' : 'NORMAL',
+                            p1CharacterId: cup.playerCharacterId,
+                            p2CharacterId: oppId,
+                            customDeck: p1Custom,
+                            cupMatch: true,
+                          });
+                          handleClose();
+                        }}
+                        className="w-full rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-rose-400 py-3.5 text-sm font-black text-slate-950 flex items-center justify-center gap-2 shadow-xl cursor-pointer"
+                      >
+                        <Play className="w-4 h-4 fill-slate-950" />
+                        Igraj Rundu {cup.roundIndex + 1} vs{' '}
+                        {getCharacter(cup.opponents[cup.roundIndex]).name.split(' ')[0]}!
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

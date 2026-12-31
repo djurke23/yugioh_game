@@ -451,6 +451,24 @@ export class RoomManager {
     };
   }
 
+  /** Instant Rematch inside the same room without re-entering a code! */
+  rematch(socketId: string): {
+    room?: RoomRecord;
+    broadcasts?: ProjectedBroadcast[];
+    error?: string;
+  } {
+    const room = this.getRoomBySocket(socketId);
+    if (!room) return { error: 'Nisi u sobi.' };
+    if (room.players.length < 2) {
+      return { error: 'Protivnik je napustio sobu.' };
+    }
+    if (room.status !== 'FINISHED') {
+      return { error: 'Revanš je moguć tek kada se duel završi.' };
+    }
+    for (const p of room.players) p.ready = true;
+    return this.startMatch(room.hostSocketId);
+  }
+
   applyDuelAction(
     socketId: string,
     action: GameAction,

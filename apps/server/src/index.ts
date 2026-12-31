@@ -192,6 +192,16 @@ io.on('connection', (socket) => {
     emitBroadcasts(broadcasts);
   });
 
+  socket.on('room:rematch', () => {
+    const { room, broadcasts, error } = manager.rematch(socket.id);
+    if (error || !room) {
+      socket.emit('room:error', { message: error ?? 'Revanš nije uspeo.' });
+      return;
+    }
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+    emitBroadcasts(broadcasts);
+  });
+
   socket.on('duel:action', ({ action }: { action: GameAction }) => {
     const { room, broadcasts, error } = manager.applyDuelAction(
       socket.id,

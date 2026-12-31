@@ -204,6 +204,95 @@ export function DuelFxOverlay() {
                 </div>
               )}
             </motion.div>
+          ) : activeFx.kind === 'DESTROY' ? (
+            /* MASTER DUEL 14-SHARD LUMINOUS SHATTER EXPLOSION */
+            <div className="relative flex items-center justify-center">
+              {Array.from({ length: 14 }).map((_, i) => {
+                const angle = (i / 14) * Math.PI * 2;
+                const dist = 75 + (i % 3) * 34;
+                return (
+                  <motion.div
+                    key={i}
+                    initial={{ x: 0, y: 0, scale: 1, opacity: 1, rotate: 0 }}
+                    animate={{
+                      x: Math.cos(angle) * dist,
+                      y: Math.sin(angle) * dist,
+                      scale: 0.15,
+                      opacity: 0,
+                      rotate: (i % 2 === 0 ? 1 : -1) * 180,
+                    }}
+                    transition={{ duration: 0.62, ease: 'easeOut' }}
+                    className="absolute w-3.5 h-5 rounded-sm bg-gradient-to-br from-amber-200 via-orange-400 to-rose-600 shadow-[0_0_16px_rgba(251,146,60,0.9)]"
+                  />
+                );
+              })}
+              <motion.div
+                initial={{ scale: 1.15, opacity: 1 }}
+                animate={{ scale: 0.5, opacity: 0 }}
+                transition={{ duration: 0.55 }}
+                className="relative z-10 px-4 py-2 rounded-2xl border border-rose-400/70 bg-slate-950/90 text-xs font-black text-rose-200 shadow-2xl"
+              >
+                💥 {activeFx.subtitle ?? activeFx.title}
+              </motion.div>
+            </div>
+          ) : activeFx.kind === 'COIN_FLIP' ? (
+            /* 3D SPINNING METALLIC GOLD COIN FLIP (Time Wizard / Barrel Dragon!) */
+            <motion.div
+              initial={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.85, opacity: 0 }}
+              className="flex flex-col items-center gap-3"
+            >
+              <motion.div
+                initial={{ rotateY: 0, y: 30 }}
+                animate={{ rotateY: 1080, y: [30, -45, 0] }}
+                transition={{ duration: 0.9, ease: 'easeOut' }}
+                className={`w-24 h-24 rounded-full border-4 flex flex-col items-center justify-center shadow-[0_0_45px_rgba(251,191,36,0.9)] ${
+                  activeFx.amount === 1
+                    ? 'border-yellow-100 bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-700 text-slate-950'
+                    : 'border-rose-200 bg-gradient-to-br from-slate-600 via-slate-800 to-slate-950 text-rose-300'
+                }`}
+              >
+                <span className="text-3xl font-black">
+                  {activeFx.amount === 1 ? '★' : '✕'}
+                </span>
+                <span className="text-[10px] font-black uppercase tracking-widest">
+                  {activeFx.amount === 1 ? 'GLAVA' : 'PISMO'}
+                </span>
+              </motion.div>
+              <div className="rounded-2xl border border-amber-400/70 bg-slate-950/95 px-4 py-1.5 text-center shadow-2xl">
+                <div className="text-sm font-black text-amber-300">
+                  {activeFx.title}
+                </div>
+                {activeFx.subtitle && (
+                  <div className="text-[10px] text-slate-300">{activeFx.subtitle}</div>
+                )}
+              </div>
+            </motion.div>
+          ) : activeFx.kind === 'DICE_ROLL' ? (
+            /* 3D TUMBLING GOLDEN DUEL DIE (Last Gamble / Dice Cards!) */
+            <motion.div
+              initial={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.85, opacity: 0 }}
+              className="flex flex-col items-center gap-3"
+            >
+              <motion.div
+                initial={{ rotate: 0, y: 24 }}
+                animate={{ rotate: 720, y: [24, -40, 0] }}
+                transition={{ duration: 0.85, ease: 'easeOut' }}
+                className="w-22 h-22 rounded-2xl border-4 border-amber-200 bg-gradient-to-br from-indigo-600 via-violet-800 to-slate-950 flex items-center justify-center shadow-[0_0_42px_rgba(167,139,250,0.9)]"
+              >
+                <span className="font-mono text-4xl font-black text-amber-300">
+                  {activeFx.amount ?? 6}
+                </span>
+              </motion.div>
+              <div className="rounded-2xl border border-violet-400/70 bg-slate-950/95 px-4 py-1.5 text-center shadow-2xl">
+                <div className="text-sm font-black text-amber-300">
+                  🎲 {activeFx.title}
+                </div>
+              </div>
+            </motion.div>
           ) : activeFx.kind === 'CHAIN_LINK' ? (
             /* MASTER DUEL SIGNATURE SPINNING GOLDEN CHAIN LINK RING */
             <motion.div

@@ -68,6 +68,22 @@ export function sendToGY(
   const card = state.cards[instanceId];
   if (!card || card.zone === 'GY') return;
 
+  // Authentic Token rule: Tokens vanish from the game instead of going to the Graveyard!
+  if (card.cardId === 73915052) {
+    card.zone = 'BANISHED';
+    card.slotIndex = undefined;
+    card.position = undefined;
+    if (destroyedReason) {
+      events.push({
+        type: 'CARD_DESTROYED',
+        cardInstanceId: instanceId,
+        cardId: card.cardId,
+        reason: destroyedReason,
+      });
+    }
+    return;
+  }
+
   const fromZone: ZoneType = card.zone;
   const ownerId = card.ownerId;
   const prevController = card.controllerId;

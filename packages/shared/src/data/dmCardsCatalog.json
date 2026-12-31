@@ -170,6 +170,25 @@
     ]
   },
   {
+    "id": 7391448,
+    "name": "Goyo Guardian",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "race": "Warrior",
+    "description": "1 EARTH Tuner + 1 or more non-Tuner monsters\nWhen this card destroys an opponent's monster by battle and sends it to the Graveyard: You can Special Summon that monster to your field in Defense Position.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/7391448.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/7391448.jpg",
+    "accentColor": "#b45309",
+    "attribute": "EARTH",
+    "level": 6,
+    "atk": 2800,
+    "def": 2000,
+    "subtypes": [
+      "Synchro"
+    ]
+  },
+  {
     "id": 78193831,
     "name": "Buster Blader",
     "era": "DM",
@@ -307,6 +326,25 @@
     ]
   },
   {
+    "id": 73580471,
+    "name": "Black Rose Dragon",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "race": "Dragon",
+    "description": "1 Tuner + 1+ non-Tuner monsters\r\nWhen this card is Synchro Summoned: You can destroy all cards on the field. Once per turn: You can banish 1 Plant monster from your GY, then target 1 Defense Position monster your opponent controls; change that target to face-up Attack Position, and if you do, its ATK becomes 0 until the end of this turn.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/73580471.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/73580471.jpg",
+    "accentColor": "#ea580c",
+    "attribute": "FIRE",
+    "level": 7,
+    "atk": 2400,
+    "def": 1800,
+    "subtypes": [
+      "Synchro"
+    ]
+  },
+  {
     "id": 61204971,
     "name": "Elemental HERO Thunder Giant",
     "era": "GX",
@@ -327,25 +365,6 @@
     "fusionMaterials": [
       20721928,
       84327329
-    ]
-  },
-  {
-    "id": 49888191,
-    "name": "Garnecia Elefantis",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Beast-Warrior",
-    "description": "A monster so heavy that each step rocks the earth.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/49888191.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/49888191.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 7,
-    "atk": 2400,
-    "def": 2000,
-    "subtypes": [
-      "Normal"
     ]
   },
   {
@@ -486,25 +505,6 @@
     ]
   },
   {
-    "id": 60862676,
-    "name": "Flame Cerebrus",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Pyro",
-    "description": "Known to many as the \"Burning Executioner\", this monster is capable of burning enemies to cinders.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/60862676.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/60862676.jpg",
-    "accentColor": "#ea580c",
-    "attribute": "FIRE",
-    "level": 6,
-    "atk": 2100,
-    "def": 1800,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
     "id": 28279543,
     "name": "Curse of Dragon",
     "era": "DM",
@@ -597,6 +597,25 @@
     "def": 1300,
     "subtypes": [
       "Normal"
+    ]
+  },
+  {
+    "id": 40044918,
+    "name": "Elemental HERO Stratos",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Warrior",
+    "description": "When this card is Normal or Special Summoned: You can activate 1 of these effects.\r\n● Destroy Spells/Traps on the field, up to the number of \"HERO\" monsters you control, except this card.\r\n● Add 1 \"HERO\" monster from your Deck to your hand.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/40044918.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/40044918.jpg",
+    "accentColor": "#0f766e",
+    "attribute": "WIND",
+    "level": 4,
+    "atk": 1800,
+    "def": 300,
+    "subtypes": [
+      "Effect"
     ]
   },
   {
@@ -958,25 +977,6 @@
     "def": 1000,
     "subtypes": [
       "Effect"
-    ]
-  },
-  {
-    "id": 5818798,
-    "name": "Gazelle the King of Mythical Beasts",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Beast",
-    "description": "This monster moves so fast that it looks like an illusion to mortal eyes.\n\n\n(This card is always treated as a \"Phantom Beast\" card.)",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/5818798.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/5818798.jpg",
-    "accentColor": "#b45309",
-    "attribute": "EARTH",
-    "level": 4,
-    "atk": 1500,
-    "def": 1200,
-    "subtypes": [
-      "Normal"
     ]
   },
   {
@@ -1412,25 +1412,6 @@
     "level": 4,
     "atk": 1200,
     "def": 1000,
-    "subtypes": [
-      "Normal"
-    ]
-  },
-  {
-    "id": 8471389,
-    "name": "Giga-Tech Wolf",
-    "era": "DM",
-    "cardType": "MONSTER",
-    "frameType": "normal",
-    "race": "Machine",
-    "description": "An iron wolf with razor-sharp fangs that can penetrate any armor.",
-    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/8471389.jpg",
-    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/8471389.jpg",
-    "accentColor": "#ea580c",
-    "attribute": "FIRE",
-    "level": 4,
-    "atk": 1200,
-    "def": 1400,
     "subtypes": [
       "Normal"
     ]
@@ -3179,6 +3160,19 @@
     "description": "Target 1 face-up monster on the field; it gains 700 ATK until the end of this turn.",
     "imageUrl": "https://images.ygoprodeck.com/images/cards_small/70046172.jpg",
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/70046172.jpg",
+    "accentColor": "#0d9488",
+    "spellType": "Quick-Play"
+  },
+  {
+    "id": 73915051,
+    "name": "Scapegoat",
+    "era": "DM",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Quick-Play",
+    "description": "Special Summon 4 \"Sheep Tokens\" (Beast/EARTH/Level 1/ATK 0/DEF 0) in Defense Position. They cannot be Tributed for a Tribute Summon. You cannot Summon other monsters the turn you activate this card (but you can Normal Set).",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/73915051.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/73915051.jpg",
     "accentColor": "#0d9488",
     "spellType": "Quick-Play"
   },

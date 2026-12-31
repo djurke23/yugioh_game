@@ -1775,6 +1775,8 @@ function resolvePendingBattle(state: GameState, events: GameEvent[]): void {
     // Elemental HERO Flame Wingman (35809262): inflict defender's ATK as effect damage when destroying by battle!
     const flameWingmanBurn =
       attacker.cardId === 35809262 ? getEffectiveStats(state, defender.instanceId).baseAtk : 0;
+    const isGoyoSteal =
+      attacker.cardId === 7391448 && !destroyAttacker && defender.cardId !== 73915052;
     sendToGY(state, defender.instanceId, events, 'BATTLE');
     if (flameWingmanBurn > 0) {
       changeLP(state, opp, -flameWingmanBurn, 'EFFECT', events);
@@ -1782,6 +1784,35 @@ function resolvePendingBattle(state: GameState, events: GameEvent[]): void {
         type: 'LOG',
         message: `Elemental HERO Flame Wingman nanosi ${flameWingmanBurn} dodatne štete!`,
       });
+    }
+    // Goyo Guardian (7391448): Special Summon destroyed monster to your side in DEF!
+    if (isGoyoSteal) {
+      const freeSlot = getFreeSlot(state, battle.attackerPlayerId, 'MONSTER');
+      const stolen = state.cards[defender.instanceId];
+      if (freeSlot !== null && stolen && stolen.zone === 'GY') {
+        state.gyOrder[stolen.ownerId] = state.gyOrder[stolen.ownerId].filter(
+          (id) => id !== stolen.instanceId,
+        );
+        stolen.zone = 'MONSTER';
+        stolen.controllerId = battle.attackerPlayerId;
+        stolen.slotIndex = freeSlot;
+        stolen.position = 'DEF';
+        stolen.faceUp = true;
+        stolen.turnPlaced = state.turnNumber;
+        stolen.hasAttacked = true;
+        events.push({
+          type: 'MONSTER_SUMMONED',
+          playerId: battle.attackerPlayerId,
+          cardInstanceId: stolen.instanceId,
+          cardId: stolen.cardId,
+          summonType: 'SPECIAL',
+          position: 'DEF',
+        });
+        events.push({
+          type: 'LOG',
+          message: `Goyo Guardian preuzima ${getCardDefinition(stolen.cardId).name} na tvoju stranu u DEF!`,
+        });
+      }
     }
   }
   if (destroyAttacker) {
