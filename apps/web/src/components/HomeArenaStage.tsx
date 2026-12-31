@@ -249,12 +249,8 @@ export function HomeArenaStage({
         )}
       </AnimatePresence>
 
-      {/* Subtle Center Touch Hint (lets 3D Dragon & Card shine completely unobstructed!) */}
-      <div className="pointer-events-none relative z-10 flex-1 flex flex-col items-center justify-end pb-1">
-        <span className="rounded-full bg-slate-950/55 border border-white/10 px-2.5 py-0.5 text-[9px] font-semibold tracking-wider text-slate-300/80">
-          ↻ Prevuci prstom da rotiraš 3D čudovište i kartu
-        </span>
-      </div>
+      {/* Center Spacer (lets 3D Monster & Card shine completely unobstructed!) */}
+      <div className="pointer-events-none relative z-10 flex-1" />
 
       {/* ========================================================
           BOTTOM FLOATING 3D PERSPECTIVE DUELIST + "DUEL!" CONSOLE

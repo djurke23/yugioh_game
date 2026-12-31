@@ -67,7 +67,7 @@ export function SplashScreen({ onPlay }: SplashScreenProps) {
           className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-slate-950/75 backdrop-blur-md px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-amber-200 shadow-lg"
         >
           <MillenniumPuzzleIcon className="w-3.5 h-3.5" />
-          DM · GX · 5D&apos;s · ZEXAL
+          DM · GX · 5D&apos;s · ZEXAL · ARC-V · VRAINS
         </motion.div>
       </div>
 

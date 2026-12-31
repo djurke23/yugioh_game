@@ -13,6 +13,8 @@ export function PromptModal() {
   const perspective = useDuelStore((s) => s.perspective);
   const performAction = useDuelStore((s) => s.performAction);
   const inspectCard = useDuelStore((s) => s.inspectCard);
+  const activePuzzleId = useDuelStore((s) => s.activePuzzleId);
+  const isTutorialMode = Boolean(activePuzzleId);
 
   const prompt = gameState?.pendingPrompt ?? null;
   const chainPromptMode = useSettingsStore((s) => s.chainPromptMode);
@@ -132,6 +134,29 @@ export function PromptModal() {
           </div>
         )}
 
+        {/* Interactive Tutorial Coach Guidance Banner inside PromptModal */}
+        {isTutorialMode && (
+          <div className="px-4 py-2.5 bg-gradient-to-r from-amber-500/25 via-indigo-950/90 to-amber-500/20 border-b border-amber-400/50 flex items-center gap-2.5">
+            <img
+              src="/portraits/yugi.jpg"
+              alt="Trener"
+              className="w-8 h-8 rounded-lg object-cover object-top border border-amber-300 shrink-0"
+            />
+            <div className="text-[11px] leading-snug">
+              <span className="font-black text-amber-300 mr-1.5">
+                🎓 TRENER:
+              </span>
+              <span className="text-white font-semibold">
+                {prompt.kind === 'CHAIN_RESPONSE'
+                  ? 'Možeš lančati efekat ili kliknuti Pass.'
+                  : selected.length < min
+                    ? `Dodirni svetleću kartu ispod (${min === 1 ? '1 kartu' : `${min} karte`}) da je izabereš!`
+                    : 'Odlično! Sada klikni zlatno dugme "Potvrdi izbor"!'}
+              </span>
+            </div>
+          </div>
+        )}
+
         <div className="p-5">
           {prompt.kind === 'CHAIN_RESPONSE' ? (
             <div className="space-y-2.5">
@@ -194,8 +219,13 @@ export function PromptModal() {
                   return (
                     <div
                       key={id}
-                      className="flex flex-col items-center gap-1 w-24"
+                      className="relative flex flex-col items-center gap-1 w-24"
                     >
+                      {isTutorialMode && !isSelected && selected.length < min && (
+                        <span className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 z-20 rounded-full bg-amber-300 px-1.5 py-0.5 text-[8px] font-black text-slate-950 shadow animate-bounce whitespace-nowrap">
+                          👇 IZABERI
+                        </span>
+                      )}
                       <YugiohCard
                         cardId={inst.cardId}
                         stats={getEffectiveStats(gameState, id)}
@@ -223,9 +253,15 @@ export function PromptModal() {
                   type="button"
                   disabled={selected.length < min || selected.length > max}
                   onClick={confirmSelection}
-                  className="rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 text-sm font-bold text-slate-950 transition cursor-pointer"
+                  className={`rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 text-sm font-black text-slate-950 transition cursor-pointer ${
+                    isTutorialMode && selected.length >= min
+                      ? 'ring-2 ring-yellow-100 shadow-[0_0_22px_rgba(251,191,36,0.9)] animate-pulse'
+                      : ''
+                  }`}
                 >
-                  Potvrdi izbor
+                  {isTutorialMode && selected.length >= min
+                    ? '👆 Potvrdi izbor!'
+                    : 'Potvrdi izbor'}
                 </button>
               </div>
             </div>

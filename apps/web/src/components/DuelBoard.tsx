@@ -242,10 +242,14 @@ export function DuelBoard() {
     ? getSummonableXyzMonsters(gameState, viewerId)
     : [];
 
-  // Live Step-by-Step Interactive Board Coach for Duel Academy Puzzles
+  // Live Dimmed-Spotlight Step-by-Step Interactive Tutorial Coach!
   const coachStep: {
-    instruction: string;
+    stepLabel: string;
+    whatItDoes: string;
+    doThis: string;
     highlightCardId?: number;
+    highlightZone?: 'HAND' | 'FIELD' | 'CENTER' | 'ACTION_MENU' | 'OPP_FIELD';
+    highlightAction?: 'ACTIVATE' | 'SUMMON';
     highlightButton?: 'BATTLE' | 'SYNCHRO' | 'XYZ';
   } | null = (() => {
     if (!activePuzzle || !coachEnabled || gameState.winnerId || !isViewerTurn) {
@@ -256,124 +260,313 @@ export function DuelBoard() {
       getCardsInZone(gameState, viewerId, 'MONSTER').some(
         (c) => c.cardId === cid && c.faceUp,
       );
+    const isCardSelected = (cid: number) =>
+      selectedInstance?.cardId === cid;
     const inBattle = gameState.phase === 'BATTLE';
 
     switch (activePuzzle.id) {
       case 'puzzle_dm_tribute':
-        if (inHand(12580477))
-          return {
-            instruction: 'Korak 1: Dodirni Raigeki u ruci i klikni Aktiviraj!',
-            highlightCardId: 12580477,
-          };
-        if (inHand(70781052))
-          return {
-            instruction:
-              'Korak 2: Dodirni Summoned Skull → Tribute (1★) i žrtvuj Celtic Guardian-a!',
-            highlightCardId: 70781052,
-          };
+        if (inHand(12580477)) {
+          return isCardSelected(12580477)
+            ? {
+                stepLabel: 'KORAK 1/4 · MAGIJA',
+                whatItDoes:
+                  'Raigeki je legendarna Normal Spell karta — uništava SVA čudovišta protivnika na tabli!',
+                doThis: 'Klikni zeleno dugme "Aktiviraj" ispod da očistiš protivnika!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'ACTIVATE',
+              }
+            : {
+                stepLabel: 'KORAK 1/4 · MAGIJA',
+                whatItDoes:
+                  'Protivnik ima La Jinn (1800 ATK) koji blokira put. Raigeki uništava sva protivnička čudovišta!',
+                doThis: 'Dodirni kartu Raigeki u svojoj ruci na dnu ekrana!',
+                highlightCardId: 12580477,
+                highlightZone: 'HAND',
+              };
+        }
+        if (inHand(70781052)) {
+          return isCardSelected(70781052)
+            ? {
+                stepLabel: 'KORAK 2/4 · TRIBUTE SUMMON',
+                whatItDoes:
+                  'Čudovišta nivoa ★5–6 zahtevaju 1 žrtvu (Tribute) sa tvoje table. Summoned Skull ima čak 2500 ATK!',
+                doThis: 'Klikni "Tribute (1★)" pa izaberi Celtic Guardian-a kao žrtvu!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'SUMMON',
+              }
+            : {
+                stepLabel: 'KORAK 2/4 · TRIBUTE SUMMON',
+                whatItDoes:
+                  'Protivnička tabla je prazna! Prizovi jače čudovište (2500 ATK) žrtvovanjem slabijeg (1400 ATK).',
+                doThis: 'Dodirni Summoned Skull u ruci!',
+                highlightCardId: 70781052,
+                highlightZone: 'HAND',
+              };
+        }
         if (!inBattle)
           return {
-            instruction: 'Korak 3: Klikni Battle da uđeš u fazu borbe!',
+            stepLabel: 'KORAK 3/4 · BATTLE FAZA',
+            whatItDoes:
+              'Da bi napao čudovištima u ATK poziciji, moraš preći iz Main Phase 1 u Battle Phase.',
+            doThis: 'Klikni crveno dugme "Battle!" na sredini table!',
             highlightButton: 'BATTLE',
+            highlightZone: 'CENTER',
+          };
+        if (attackingCardId)
+          return {
+            stepLabel: 'KORAK 4/4 · DIREKTAN NAPAD',
+            whatItDoes:
+              'Protivnik nema čudovišta — direktan napad skida 2500 LP i donosi trenutnu POBEDU!',
+            doThis: 'Dodirni svetleće crveno polje "DIREKTAN NAPAD!" na gornjoj tabli!',
+            highlightZone: 'OPP_FIELD',
           };
         return {
-          instruction: 'Korak 4: Dodirni Summoned Skull i zadaj direktan udarac!',
+          stepLabel: 'KORAK 4/4 · NAPAD',
+          whatItDoes:
+            'U Battle Fazi 1 dodir na tvoje čudovište odmah pokreće napad!',
+          doThis: 'Dodirni Summoned Skull na svojoj tabli da napadneš!',
           highlightCardId: 70781052,
+          highlightZone: 'FIELD',
         };
+
       case 'puzzle_goat_control':
-        if (inHand(5318639))
-          return {
-            instruction:
-              'Korak 1: Dodirni Mystical Space Typhoon i uništi protivnikovu zamku!',
-            highlightCardId: 5318639,
-          };
-        if (inHand(4031928))
-          return {
-            instruction:
-              'Korak 2: Aktiviraj Change of Heart i preuzmi Blue-Eyes White Dragon!',
-            highlightCardId: 4031928,
-          };
+        if (inHand(5318639)) {
+          return isCardSelected(5318639)
+            ? {
+                stepLabel: 'KORAK 1/4 · BACKROW KONTROLA',
+                whatItDoes:
+                  'Mystical Space Typhoon (Quick-Play Spell) uništava 1 Spell/Trap kartu na tabli (tamo je skriven Mirror Force!).',
+                doThis: 'Klikni "Aktiviraj", pa izaberi protivnikovu setovanu kartu!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'ACTIVATE',
+              }
+            : {
+                stepLabel: 'KORAK 1/4 · BACKROW KONTROLA',
+                whatItDoes:
+                  'Nikad ne napadaj u nepoznatu zamku! MST čisti protivničku setovanu kartu pre napada.',
+                doThis: 'Dodirni Mystical Space Typhoon u svojoj ruci!',
+                highlightCardId: 5318639,
+                highlightZone: 'HAND',
+              };
+        }
+        if (inHand(4031928)) {
+          return isCardSelected(4031928)
+            ? {
+                stepLabel: 'KORAK 2/4 · PREUZIMANJE KONTROLE',
+                whatItDoes:
+                  'Change of Heart krade 1 protivničko čudovište na tvoju stranu do kraja poteza!',
+                doThis: 'Klikni "Aktiviraj" i izaberi Blue-Eyes White Dragon!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'ACTIVATE',
+              }
+            : {
+                stepLabel: 'KORAK 2/4 · PREUZIMANJE KONTROLE',
+                whatItDoes:
+                  'Zamka je uništena! Sada ukradi protivnikovog Blue-Eyes (3000 ATK) da njime pobediš.',
+                doThis: 'Dodirni Change of Heart u ruci!',
+                highlightCardId: 4031928,
+                highlightZone: 'HAND',
+              };
+        }
         if (!inBattle)
           return {
-            instruction: 'Korak 3: Klikni Battle da kreneš u napad!',
+            stepLabel: 'KORAK 3/4 · BATTLE FAZA',
+            whatItDoes: 'Blue-Eyes (3000 ATK) je na tvojoj strani i polje je čisto!',
+            doThis: 'Klikni "Battle!" na sredini table!',
             highlightButton: 'BATTLE',
+            highlightZone: 'CENTER',
+          };
+        if (attackingCardId)
+          return {
+            stepLabel: 'KORAK 4/4 · DIREKTAN NAPAD',
+            whatItDoes: '3000 ATK direktno spušta protivnika na 0 LP!',
+            doThis: 'Dodirni crveno polje "DIREKTAN NAPAD!" na gornjoj tabli!',
+            highlightZone: 'OPP_FIELD',
           };
         return {
-          instruction:
-            'Korak 4: Dodirni Blue-Eyes White Dragon i napadni direktno za 3000!',
+          stepLabel: 'KORAK 4/4 · NAPAD',
+          whatItDoes: 'Napadni ukradenim Blue-Eyes White Dragon-om!',
+          doThis: 'Dodirni Blue-Eyes White Dragon na svojoj tabli!',
           highlightCardId: 89631139,
+          highlightZone: 'FIELD',
         };
+
       case 'puzzle_gx_fusion':
-        if (inHand(24094653))
-          return {
-            instruction:
-              'Korak 1: Dodirni Polymerization da spojiš Avian + Burstinatrix!',
-            highlightCardId: 24094653,
-          };
+        if (inHand(24094653)) {
+          return isCardSelected(24094653)
+            ? {
+                stepLabel: 'KORAK 1/3 · FUSION SUMMON',
+                whatItDoes:
+                  'Polymerization spaja Avian + Burstinatrix iz tvoje ruke u Elemental HERO Flame Wingman iz Extra Deck-a!',
+                doThis: 'Klikni "Aktiviraj" i prizovi Flame Wingman!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'ACTIVATE',
+              }
+            : {
+                stepLabel: 'KORAK 1/3 · FUSION SUMMON',
+                whatItDoes:
+                  'U ruci imaš oba Fusion materijala (Avian + Burstinatrix) i Polymerization!',
+                doThis: 'Dodirni Polymerization u svojoj ruci!',
+                highlightCardId: 24094653,
+                highlightZone: 'HAND',
+              };
+        }
         if (!inBattle)
           return {
-            instruction: 'Korak 2: Klikni Battle da uđeš u borbu!',
+            stepLabel: 'KORAK 2/3 · BATTLE FAZA',
+            whatItDoes:
+              'Flame Wingman (2100 ATK) kad uništi čudovište nanosi i dodatnu Burn štetu jednaku njegovom ATK (300 + 1800 = 2100)!',
+            doThis: 'Klikni "Battle!" na sredini table!',
             highlightButton: 'BATTLE',
+            highlightZone: 'CENTER',
+          };
+        if (attackingCardId)
+          return {
+            stepLabel: 'KORAK 3/3 · UNIŠTI & BURN!',
+            whatItDoes: 'Napad na La Jinn-a zadaje 300 borbene + 1800 efekat štete = POBEDA!',
+            doThis: 'Dodirni protivničkog La Jinn-a na gornjoj tabli!',
+            highlightZone: 'OPP_FIELD',
           };
         return {
-          instruction:
-            'Korak 3: Dodirni Flame Wingman i napadni La Jinn-a (borba + 1800 burn)!',
+          stepLabel: 'KORAK 3/3 · NAPAD',
+          whatItDoes: 'Pokreni napad sa Flame Wingman!',
+          doThis: 'Dodirni Elemental HERO Flame Wingman na svojoj tabli!',
           highlightCardId: 35809262,
+          highlightZone: 'FIELD',
         };
+
       case 'puzzle_edison_synchro':
         if (!onField(60800381))
           return {
-            instruction:
-              'Korak 1: Klikni svetleće dugme Synchro: Junk (★3 + ★2 = ★5)!',
+            stepLabel: 'KORAK 1/3 · SYNCHRO SUMMON',
+            whatItDoes:
+              'Na tabli imaš Tuner ★3 (Junk Synchron) + non-Tuner ★2 (Synchron Carrier). Zbir 3 + 2 = ★5 za Junk Warrior!',
+            doThis: 'Klikni svetleće dugme "Synchro: Junk" na sredini table!',
             highlightButton: 'SYNCHRO',
+            highlightZone: 'CENTER',
           };
         if (!inBattle)
           return {
-            instruction: 'Korak 2: Klikni Battle!',
+            stepLabel: 'KORAK 2/3 · BATTLE FAZA',
+            whatItDoes: 'Junk Warrior (2300 ATK) je spreman da završi duel u 1 udarcu!',
+            doThis: 'Klikni "Battle!" na sredini table!',
             highlightButton: 'BATTLE',
+            highlightZone: 'CENTER',
+          };
+        if (attackingCardId)
+          return {
+            stepLabel: 'KORAK 3/3 · DIREKTAN NAPAD',
+            whatItDoes: '2300 ATK direktno pobeđuje protivnika (2200 LP)!',
+            doThis: 'Dodirni "DIREKTAN NAPAD!" na gornjoj tabli!',
+            highlightZone: 'OPP_FIELD',
           };
         return {
-          instruction: 'Korak 3: Dodirni Junk Warrior i napadni direktno!',
+          stepLabel: 'KORAK 3/3 · NAPAD',
+          whatItDoes: 'Dodirni Junk Warrior da napadneš!',
+          doThis: 'Dodirni Junk Warrior na svojoj tabli!',
           highlightCardId: 60800381,
+          highlightZone: 'FIELD',
         };
+
       case 'puzzle_zexal_xyz':
         if (!onField(12014404))
           return {
-            instruction:
-              'Korak 1: Klikni svetleće dugme XYZ: Gagaga Cowboy (2× ★4)!',
+            stepLabel: 'KORAK 1/2 · XYZ SUMMON',
+            whatItDoes:
+              'Dva čudovišta istog Nivoa (2× ★4) se preklapaju u Rank 4 Xyz čudovište sa 2 Overlay jedinice (OU:2)!',
+            doThis: 'Klikni crno-zlatno dugme "XYZ: Gagaga Cowboy" na sredini table!',
             highlightButton: 'XYZ',
+            highlightZone: 'CENTER',
           };
-        return {
-          instruction:
-            'Korak 2: Dodirni Gagaga Cowboy na tabli i klikni Aktiviraj (800 Burn)!',
-          highlightCardId: 12014404,
-        };
+        return isCardSelected(12014404)
+          ? {
+              stepLabel: 'KORAK 2/2 · OVERLAY EFEKAT (800 BURN)',
+              whatItDoes:
+                'Gagaga Cowboy skida 1 Overlay Unit (OU) da nanese 800 direktne efekat štete — pobeđuje bez napada na Blue-Eyes!',
+              doThis: 'Klikni zeleno dugme "Aktiviraj" za trenutnu POBEDU!',
+              highlightZone: 'ACTION_MENU',
+              highlightAction: 'ACTIVATE',
+            }
+          : {
+              stepLabel: 'KORAK 2/2 · OVERLAY EFEKAT',
+              whatItDoes:
+                'Ne možeš proći kroz 3000 ATK Blue-Eyes borbom, ali Gagaga Cowboy ima 800 Burn efekat!',
+              doThis: 'Dodirni Gagaga Cowboy na svojoj tabli!',
+              highlightCardId: 12014404,
+              highlightZone: 'FIELD',
+            };
+
       case 'puzzle_master_reborn':
-        if (inHand(12580477))
-          return {
-            instruction: 'Korak 1: Aktiviraj Raigeki da očistiš Summoned Skull!',
-            highlightCardId: 12580477,
-          };
-        if (inHand(83764718))
-          return {
-            instruction:
-              'Korak 2: Aktiviraj Monster Reborn i oživi Blue-Eyes iz GY!',
-            highlightCardId: 83764718,
-          };
+        if (inHand(12580477)) {
+          return isCardSelected(12580477)
+            ? {
+                stepLabel: 'KORAK 1/4 · ČIŠĆENJE TABLE',
+                whatItDoes: 'Raigeki uništava protivnikovog Summoned Skull!',
+                doThis: 'Klikni "Aktiviraj" ispod!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'ACTIVATE',
+              }
+            : {
+                stepLabel: 'KORAK 1/4 · ČIŠĆENJE TABLE',
+                whatItDoes: 'Prvo ukloni protivnikovog čuvara sa table pomoću Raigeki!',
+                doThis: 'Dodirni Raigeki u ruci!',
+                highlightCardId: 12580477,
+                highlightZone: 'HAND',
+              };
+        }
+        if (inHand(83764718)) {
+          return isCardSelected(83764718)
+            ? {
+                stepLabel: 'KORAK 2/4 · OŽIVLJAVANJE IZ GROBLJA',
+                whatItDoes:
+                  'Monster Reborn vraća najjače čudovište iz Groblja (Blue-Eyes 3000 ATK) direktno na tablu!',
+                doThis: 'Klikni "Aktiviraj" i izaberi Blue-Eyes White Dragon iz GY!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'ACTIVATE',
+              }
+            : {
+                stepLabel: 'KORAK 2/4 · OŽIVLJAVANJE IZ GROBLJA',
+                whatItDoes: 'U tvom Groblju (GY) čeka Blue-Eyes White Dragon (3000 ATK)!',
+                doThis: 'Dodirni Monster Reborn u ruci!',
+                highlightCardId: 83764718,
+                highlightZone: 'HAND',
+              };
+        }
         if (!inBattle)
           return {
-            instruction: 'Korak 3: Klikni Battle da zadaš 5500+ OTK!',
+            stepLabel: 'KORAK 3/4 · BATTLE FAZA',
+            whatItDoes: 'Dark Magician (2500) + Blue-Eyes (3000) = tačno 5500 štete!',
+            doThis: 'Klikni "Battle!" na sredini table!',
             highlightButton: 'BATTLE',
+            highlightZone: 'CENTER',
+          };
+        if (attackingCardId)
+          return {
+            stepLabel: 'KORAK 4/4 · DIREKTAN OTK!',
+            whatItDoes: 'Zadaj direktan udarac sa oba čudovišta za 5500 štete!',
+            doThis: 'Dodirni "DIREKTAN NAPAD!" na gornjoj tabli!',
+            highlightZone: 'OPP_FIELD',
           };
         return {
-          instruction:
-            'Korak 4: Napadni direktno sa Dark Magician (2500) i Blue-Eyes (3000)!',
+          stepLabel: 'KORAK 4/4 · DVOSTRUKI NAPAD',
+          whatItDoes: 'Napadni direktno sa oba čudovišta (2500 + 3000 = 5500 LP)!',
+          doThis: 'Dodirni Dark Magician ili Blue-Eyes na svojoj tabli!',
           highlightCardId: 89631139,
+          highlightZone: 'FIELD',
         };
       default:
         return null;
     }
   })();
+
+  const coachSpotlightActive = Boolean(
+    activePuzzle &&
+      coachEnabled &&
+      coachStep &&
+      !gameState.pendingPrompt &&
+      !gameState.winnerId,
+  );
   const equippedTargets = new Set(
     Object.values(gameState.cards)
       .filter((c) => c.zone === 'SPELL_TRAP' && c.faceUp && c.equippedToId)
@@ -829,55 +1022,85 @@ export function DuelBoard() {
           </div>
         )}
 
-        {/* Live Duel Academy Puzzle Mission & Guided Coach Banner */}
+        {/* Translucent Dimming Curtain during Interactive Tutorial Coach Spotlight */}
+        {coachSpotlightActive && (
+          <div className="pointer-events-none fixed inset-0 z-[22] bg-slate-950/60 transition-opacity" />
+        )}
+
+        {/* Live Duel Academy Mentor Coach Card (Always Bright Above Dimming Curtain!) */}
         {activePuzzle && !gameState.winnerId && (
-          <div className="relative z-10 px-3 py-1.5 bg-gradient-to-r from-indigo-950/95 via-violet-950/95 to-indigo-950/95 border-b border-amber-400/45 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <span className="rounded-md bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-black text-amber-300 shrink-0">
-                {coachStep ? 'TRENER' : 'PUZZLE'}
-              </span>
-              <span className="font-bold text-white truncate">
-                {coachStep ? coachStep.instruction : activePuzzle.objective}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  setCoachEnabled((v) => !v);
-                }}
-                className={`rounded-lg border px-2 py-0.5 text-[10px] font-black cursor-pointer ${
-                  coachEnabled
-                    ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                    : 'border-white/15 bg-white/5 text-slate-400'
-                }`}
-              >
-                Trener:{coachEnabled ? 'ON' : 'OFF'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  setPuzzleHintOpen((v) => !v);
-                }}
-                className="rounded-lg border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 text-[10px] font-black text-amber-200 cursor-pointer"
-              >
-                {puzzleHintOpen ? 'Sakrij' : '💡'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  rematch();
-                }}
-                className="rounded-lg border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200 cursor-pointer"
-              >
-                Reset
-              </button>
+          <div className="relative z-[38] px-3 py-2 bg-gradient-to-r from-indigo-950/98 via-violet-950/98 to-slate-950/98 border-b-2 border-amber-400/70 shadow-[0_6px_28px_rgba(0,0,0,0.7)] space-y-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <img
+                  src="/portraits/yugi.jpg"
+                  alt="Mentor"
+                  className="w-9 h-9 rounded-xl object-cover object-top border-2 border-amber-300 shrink-0 shadow"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-slate-950 uppercase">
+                      {coachStep ? coachStep.stepLabel : 'PUZZLE'}
+                    </span>
+                  </div>
+                  {coachStep ? (
+                    <div className="mt-1 space-y-0.5">
+                      <div className="text-[11px] text-slate-200 leading-snug">
+                        <strong className="text-sky-300">Šta radi:</strong>{' '}
+                        {coachStep.whatItDoes}
+                      </div>
+                      <div className="text-[11px] font-black text-amber-200 leading-snug">
+                        👉 {coachStep.doThis}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-[11px] font-bold text-white mt-0.5">
+                      {activePuzzle.objective}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    setCoachEnabled((v) => !v);
+                  }}
+                  className={`rounded-lg border px-2 py-0.5 text-[9px] font-black cursor-pointer ${
+                    coachEnabled
+                      ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                      : 'border-white/15 bg-white/5 text-slate-400'
+                  }`}
+                >
+                  Trener:{coachEnabled ? 'ON' : 'OFF'}
+                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setPuzzleHintOpen((v) => !v);
+                    }}
+                    className="rounded-lg border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 text-[9px] font-black text-amber-200 cursor-pointer"
+                  >
+                    {puzzleHintOpen ? 'Sakrij' : '💡'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      rematch();
+                    }}
+                    className="rounded-lg border border-white/15 bg-white/10 px-2 py-0.5 text-[9px] font-bold text-slate-200 cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </div>
             </div>
             {puzzleHintOpen && (
-              <div className="w-full rounded-xl bg-slate-950/85 border border-amber-400/30 px-2.5 py-1.5 text-[11px] text-amber-100 leading-snug">
+              <div className="w-full rounded-xl bg-slate-950/90 border border-amber-400/35 px-2.5 py-1.5 text-[11px] text-amber-100 leading-snug">
                 💡 {activePuzzle.hint}
               </div>
             )}
@@ -912,11 +1135,16 @@ export function DuelBoard() {
           </div>
         </section>
 
-        {/* Arena Playmat (Optional Master Duel 3D Perspective Tilt) */}
+        {/* Arena Playmat (Optional Master Duel 3D Perspective Tilt — elevated above dimming curtain when target is on field/center) */}
         <div
-          className={`relative z-10 flex-1 flex flex-col justify-center ${
-            board3dEnabled ? 'playmat-3d-wrapper' : ''
-          }`}
+          className={`relative flex-1 flex flex-col justify-center ${
+            coachSpotlightActive &&
+            (coachStep?.highlightZone === 'FIELD' ||
+              coachStep?.highlightZone === 'CENTER' ||
+              coachStep?.highlightZone === 'OPP_FIELD')
+              ? 'z-[30]'
+              : 'z-10'
+          } ${board3dEnabled ? 'playmat-3d-wrapper' : ''}`}
         >
         <main
           className={`flex-1 flex flex-col justify-center gap-2 px-2 sm:px-4 py-1 max-w-5xl w-full mx-auto transition-transform duration-300 ${
@@ -1567,7 +1795,11 @@ export function DuelBoard() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
-              className="relative z-20 mx-2.5 mb-2 max-w-4xl w-[calc(100%-1.25rem)] self-center rounded-2xl border-2 border-amber-400/55 bg-slate-900/98 px-3 py-2.5 shadow-[0_0_28px_rgba(251,191,36,0.22)] flex flex-wrap items-center justify-between gap-2.5"
+              className={`relative mx-2.5 mb-2 max-w-4xl w-[calc(100%-1.25rem)] self-center rounded-2xl border-2 border-amber-400/75 bg-slate-900/98 px-3 py-2.5 shadow-[0_0_36px_rgba(251,191,36,0.4)] flex flex-wrap items-center justify-between gap-2.5 ${
+                coachSpotlightActive && coachStep?.highlightZone === 'ACTION_MENU'
+                  ? 'z-[36] ring-2 ring-amber-300'
+                  : 'z-20'
+              }`}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <button
@@ -1627,8 +1859,13 @@ export function DuelBoard() {
                         faceUp: true,
                       })
                     }
-                    className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 cursor-pointer"
+                    className={`rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 cursor-pointer ${
+                      coachStep?.highlightAction === 'SUMMON'
+                        ? 'ring-2 ring-white shadow-[0_0_22px_rgba(251,191,36,0.95)] animate-bounce'
+                        : ''
+                    }`}
                   >
+                    {coachStep?.highlightAction === 'SUMMON' ? '👆 ' : ''}
                     {selectedActions.tributesNeeded > 0
                       ? `Tribute (${selectedActions.tributesNeeded}★)`
                       : 'Summon'}
@@ -1697,10 +1934,16 @@ export function DuelBoard() {
                         cardInstanceId: selectedInstance.instanceId,
                       })
                     }
-                    className="rounded-lg bg-emerald-400 hover:bg-emerald-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer"
+                    className={`rounded-lg bg-emerald-400 hover:bg-emerald-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer ${
+                      coachStep?.highlightAction === 'ACTIVATE'
+                        ? 'ring-2 ring-white shadow-[0_0_22px_rgba(52,211,153,0.95)] animate-bounce'
+                        : ''
+                    }`}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    Aktiviraj
+                    {coachStep?.highlightAction === 'ACTIVATE'
+                      ? '👆 Aktiviraj!'
+                      : 'Aktiviraj'}
                   </button>
                 )}
 
@@ -1745,8 +1988,14 @@ export function DuelBoard() {
           )}
         </AnimatePresence>
 
-        {/* Bottom Viewer Life Bar & Draggable Hand */}
-        <footer className="relative z-10 border-t border-amber-500/20 bg-slate-950/92 backdrop-blur-md px-3 py-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
+        {/* Bottom Viewer Life Bar & Draggable Hand (elevated above dimming curtain when target card is in hand!) */}
+        <footer
+          className={`relative border-t border-amber-500/20 bg-slate-950/92 backdrop-blur-md px-3 py-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] ${
+            coachSpotlightActive && coachStep?.highlightZone === 'HAND'
+              ? 'z-[34]'
+              : 'z-10'
+          }`}
+        >
           <div className="max-w-4xl mx-auto space-y-2">
             <PlayerLpBar
               name={viewer.name}

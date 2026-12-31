@@ -33,12 +33,6 @@ export function ThreeArenaCanvas({
   const graphicsQuality = useSettingsStore((s) => s.graphicsQuality);
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
-  const rotTarget = useRef({ y: 0.25, x: 0.08 });
-  const dragging = useRef<{ active: boolean; lastX: number; lastY: number }>({
-    active: false,
-    lastX: 0,
-    lastY: 0,
-  });
 
   useEffect(() => {
     const el = containerRef.current;
@@ -263,33 +257,26 @@ export function ThreeArenaCanvas({
     });
     ro.observe(el);
 
-    // Animation Loop
+    // Keep Home 3D showcase steady & front-facing (no rotation on medallion, monster, or card!)
+    stageGroup.rotation.set(0.05, 0, 0);
+    cardMesh.rotation.set(0, -0.22, 0);
+
+    // Animation Loop (calm breathing hover & ascending sparks — zero rotation!)
     const clock = new THREE.Clock();
     let rafId = 0;
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      // Gentle auto-orbit when user isn't dragging
-      if (!dragging.current.active) {
-        rotTarget.current.y += 0.0045;
-      }
-      stageGroup.rotation.y += (rotTarget.current.y - stageGroup.rotation.y) * 0.08;
-      stageGroup.rotation.x += (rotTarget.current.x - stageGroup.rotation.x) * 0.08;
-
       monsterRig.update(t);
 
-      pedestalOuter.rotation.z = t * 0.55;
-      pedestalInner.rotation.z = -t * 0.85;
-
-      // Floating 3D Ace Card hover & showcase tilt
-      cardMesh.position.y = -0.22 + Math.sin(t * 2.4 + 1.2) * 0.11;
-      cardMesh.rotation.y = -0.35 + Math.sin(t * 1.3) * 0.28;
+      // Gentle vertical hover only on 3D Ace Card (no spinning!)
+      cardMesh.position.y = -0.22 + Math.sin(t * 1.9 + 1.2) * 0.06;
 
       // Rise energy sparks continuously
       const attr = partGeom.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < particleCount; i++) {
-        let y = attr.getY(i) + 0.012;
+        let y = attr.getY(i) + 0.01;
         if (y > 2.8) y = -1.6;
         attr.setY(i, y);
       }
@@ -315,34 +302,5 @@ export function ThreeArenaCanvas({
     };
   }, [aceCardId, accentColor, graphicsQuality, cardSleeve, duelMatTheme]);
 
-  return (
-    <div
-      ref={containerRef}
-      onPointerDown={(e) => {
-        dragging.current = { active: true, lastX: e.clientX, lastY: e.clientY };
-      }}
-      onPointerMove={(e) => {
-        if (!dragging.current.active) return;
-        const dx = e.clientX - dragging.current.lastX;
-        const dy = e.clientY - dragging.current.lastY;
-        dragging.current.lastX = e.clientX;
-        dragging.current.lastY = e.clientY;
-        rotTarget.current.y += dx * 0.012;
-        rotTarget.current.x = Math.max(
-          -0.25,
-          Math.min(0.35, rotTarget.current.x + dy * 0.006),
-        );
-      }}
-      onPointerUp={() => {
-        dragging.current.active = false;
-      }}
-      onPointerCancel={() => {
-        dragging.current.active = false;
-      }}
-      onPointerLeave={() => {
-        dragging.current.active = false;
-      }}
-      className="w-full h-full touch-none cursor-grab active:cursor-grabbing"
-    />
-  );
+  return <div ref={containerRef} className="w-full h-full" />;
 }
