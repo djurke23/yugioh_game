@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Flame, Link2, Shield, Sparkles, Swords, Zap } from 'lucide-react';
+import { Flame, Shield, Sparkles, Swords, Zap } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
 import { hasDedicated3DHologram } from '../three/monsterModels';
 import { ThreeAttackBeam } from './ThreeAttackBeam';
@@ -136,7 +136,7 @@ export function DuelFxOverlay() {
                       animate={{ x: 0, opacity: 1 }}
                       src={portraitUrl}
                       alt="Duelist"
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.65)] shrink-0"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover object-top border-2 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.65)] shrink-0"
                     />
                   )}
                   {activeFx.cardId && (
@@ -204,6 +204,36 @@ export function DuelFxOverlay() {
                 </div>
               )}
             </motion.div>
+          ) : activeFx.kind === 'CHAIN_LINK' ? (
+            /* MASTER DUEL SIGNATURE SPINNING GOLDEN CHAIN LINK RING */
+            <motion.div
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 1.25, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+              className="relative flex items-center justify-center"
+            >
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+                className="w-36 h-36 rounded-full border-4 border-dashed border-amber-300/90 shadow-[0_0_45px_rgba(251,191,36,0.85)]"
+              />
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <div className="w-24 h-24 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-orange-700 border-2 border-yellow-100 shadow-2xl flex flex-col items-center justify-center">
+                  <span className="text-[9px] font-black uppercase tracking-widest text-amber-950">
+                    CHAIN LINK
+                  </span>
+                  <span className="font-mono text-3xl font-black text-slate-950 leading-none">
+                    {activeFx.linkNumber ?? 1}
+                  </span>
+                </div>
+                {activeFx.subtitle && (
+                  <div className="mt-2 rounded-full bg-slate-950/90 border border-amber-400/60 px-3 py-0.5 text-[11px] font-black text-amber-200 shadow-lg max-w-[240px] truncate">
+                    {activeFx.subtitle}
+                  </div>
+                )}
+              </div>
+            </motion.div>
           ) : (
             <motion.div
               initial={{ y: -24, scale: 0.88, opacity: 0 }}
@@ -217,11 +247,9 @@ export function DuelFxOverlay() {
                     ? 'border-fuchsia-400/80 bg-fuchsia-950/92'
                     : activeFx.kind === 'ATTACK_SLASH'
                       ? 'border-rose-400/80 bg-rose-950/92'
-                      : activeFx.kind === 'CHAIN_LINK'
-                        ? 'border-amber-400/90 bg-indigo-950/95'
-                        : activeFx.kind === 'LP_HEAL'
-                          ? 'border-emerald-300/80 bg-emerald-950/92'
-                          : 'border-amber-400/60 bg-slate-950/94'
+                      : activeFx.kind === 'LP_HEAL'
+                        ? 'border-emerald-300/80 bg-emerald-950/92'
+                        : 'border-amber-400/60 bg-slate-950/94'
               }`}
             >
               {activeFx.cardId && (
@@ -234,9 +262,6 @@ export function DuelFxOverlay() {
                   )}
                   {activeFx.kind === 'TRAP_ACTIVATE' && (
                     <Zap className="w-4 h-4 text-fuchsia-300" />
-                  )}
-                  {activeFx.kind === 'CHAIN_LINK' && (
-                    <Link2 className="w-4 h-4 text-amber-300" />
                   )}
                   {activeFx.kind === 'ATTACK_SLASH' && (
                     <Swords className="w-4 h-4 text-rose-300" />

@@ -209,9 +209,10 @@ export function HomeArenaStage({
                         : 'border-white/10 bg-slate-900/70'
                     }`}
                   >
-                    <span
-                      className="w-5 h-5 rounded-md border border-white/25 shrink-0"
-                      style={{ background: t.previewBg }}
+                    <img
+                      src={t.matImage}
+                      alt={t.name}
+                      className="w-7 h-7 rounded-md border border-white/25 object-cover shrink-0"
                     />
                     <span className="text-[10px] font-bold text-white truncate">
                       {t.name}
@@ -272,7 +273,7 @@ export function HomeArenaStage({
             <img
               src={activeChar.portraitUrl}
               alt={activeChar.name}
-              className="w-10 h-10 rounded-xl object-cover border-2 shrink-0"
+              className="w-10 h-10 rounded-xl object-cover object-top border-2 shrink-0"
               style={{ borderColor: activeChar.accentColor }}
             />
             <div className="min-w-0">
@@ -331,7 +332,7 @@ export function HomeArenaStage({
                 <img
                   src={ch.portraitUrl}
                   alt={ch.name}
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border-2"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover object-top border-2"
                   style={{ borderColor: ch.accentColor }}
                 />
                 {!unlocked && (

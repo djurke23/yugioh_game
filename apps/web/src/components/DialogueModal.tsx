@@ -56,7 +56,7 @@ export function DialogueModal({
           <img
             src={speaker.portraitUrl}
             alt={speaker.name}
-            className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 shrink-0 shadow-xl"
+            className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-2 shrink-0 shadow-xl"
             style={{ borderColor: speaker.accentColor }}
           />
           <div className="min-w-0 flex-1">

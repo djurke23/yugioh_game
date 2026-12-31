@@ -142,19 +142,30 @@ export function YugiohCard({
       }}
       animate={{
         rotate: isDef ? 90 : 0,
-        scale: highlighted === 'selected' ? 1.06 : 1,
+        rotateY: faceDown ? 0 : 0,
+        scale: highlighted === 'selected' ? 1.07 : 1,
       }}
-      whileHover={!disabled ? { scale: isDef ? 1.04 : 1.06, y: isDef ? 0 : -4 } : undefined}
-      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-      className={`relative select-none rounded-md overflow-hidden shrink-0 transition-shadow ${SIZE_CLASSES[size]} ${ringClass} ${
-        disabled && !canZoom ? 'cursor-default opacity-85' : 'cursor-pointer'
+      whileHover={!disabled ? { scale: isDef ? 1.05 : 1.07, y: isDef ? 0 : -4 } : undefined}
+      whileTap={!disabled ? { scale: 0.95 } : undefined}
+      transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+      style={{ transformStyle: 'preserve-3d' }}
+      className={`relative select-none rounded-[5px] overflow-hidden shrink-0 transition-shadow shadow-[0_6px_14px_rgba(0,0,0,0.65)] ${SIZE_CLASSES[size]} ${ringClass} ${
+        disabled && !canZoom ? 'cursor-default opacity-90' : 'cursor-pointer'
       }`}
     >
       {faceDown || !def ? (
         <CardBackArtwork sleeve={activeSleeve} badge={badge} />
       ) : (
         <div
-          className={`w-full h-full bg-gradient-to-b ${FRAME_STYLES[def.frameType]} p-[3px] flex flex-col justify-between text-left`}
+          className={`relative w-full h-full bg-gradient-to-b ${FRAME_STYLES[def.frameType]} p-[2.5px] flex flex-col justify-between text-left ${
+            def.frameType === 'fusion' ||
+            def.frameType === 'synchro' ||
+            def.frameType === 'xyz' ||
+            def.frameType === 'ritual' ||
+            (def.level ?? 0) >= 7
+              ? 'holo-sheen'
+              : ''
+          }`}
         >
           {def.imageUrl && !imgFailed ? (
             <div className="relative w-full h-full rounded-[3px] overflow-hidden bg-slate-900">

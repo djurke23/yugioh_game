@@ -21,6 +21,7 @@ export const DUEL_MAT_THEMES: Record<
     subtitle: string;
     cssClass: string;
     previewBg: string;
+    matImage: string;
     accentHex: string;
     borderClass: string;
   }
@@ -28,36 +29,40 @@ export const DUEL_MAT_THEMES: Record<
   millennium_gold: {
     id: 'millennium_gold',
     name: 'Millennium Gold',
-    subtitle: 'Klasična zlatna faraonska arena',
+    subtitle: 'Zlatna faraonska Exodia podloga',
     cssClass: 'duel-theme-millennium',
     previewBg: 'linear-gradient(135deg, #1e1b4b 0%, #451a03 55%, #020617 100%)',
+    matImage: '/assets/art_exodia.jpg',
     accentHex: '#fbbf24',
     borderClass: 'border-amber-500/25',
   },
   kaibacorp_blue: {
     id: 'kaibacorp_blue',
-    name: 'KaibaCorp Cyber',
-    subtitle: 'Holografski Battle City duel disk',
+    name: 'KaibaCorp Blue-Eyes',
+    subtitle: 'Blue-Eyes holografska Battle City podloga',
     cssClass: 'duel-theme-kaiba',
     previewBg: 'linear-gradient(135deg, #0c4a6e 0%, #0f172a 55%, #020617 100%)',
+    matImage: '/assets/art_blue_eyes.jpg',
     accentHex: '#38bdf8',
     borderClass: 'border-sky-400/25',
   },
   shadow_realm: {
     id: 'shadow_realm',
-    name: 'Shadow Realm',
-    subtitle: 'Mračna energija Milenijumskih predmeta',
+    name: 'Dark Magic Circle',
+    subtitle: 'Dark Magician mistična podloga',
     cssClass: 'duel-theme-shadow',
     previewBg: 'linear-gradient(135deg, #3b0764 0%, #1e1b4b 55%, #090312 100%)',
+    matImage: '/assets/art_dark_magician.jpg',
     accentHex: '#c084fc',
     borderClass: 'border-purple-400/25',
   },
   slifer_red: {
     id: 'slifer_red',
-    name: 'Duel Academy GX',
-    subtitle: 'Slifer Red vatrena arena akademije',
+    name: 'Slifer Crimson GX',
+    subtitle: 'Slifer the Sky Dragon vatrena podloga',
     cssClass: 'duel-theme-slifer',
     previewBg: 'linear-gradient(135deg, #7f1d1d 0%, #1c1917 55%, #090505 100%)',
+    matImage: '/assets/art_slifer.jpg',
     accentHex: '#f87171',
     borderClass: 'border-rose-500/25',
   },
@@ -510,37 +515,37 @@ export function CardBackArtwork({
 }) {
   const styles: Record<
     CardSleeveId,
-    { outer: string; border: string; inner: string; emblem: 'oval' | 'pyramid' | 'dragon' | 'circle' | 'crimson' }
+    { border: string; artUrl: string; overlay: string; frameGlow: string }
   > = {
     classic: {
-      outer: 'card-back-pattern',
-      border: 'border-amber-700/80',
-      inner: 'border-amber-500/45 bg-black/30',
-      emblem: 'oval',
+      border: 'border-amber-600/85',
+      artUrl: '/assets/card_back_classic.jpg',
+      overlay: 'from-transparent via-transparent to-black/20',
+      frameGlow: '',
     },
     millennium: {
-      outer: 'bg-gradient-to-br from-amber-950 via-yellow-900 to-slate-950',
-      border: 'border-amber-400/85',
-      inner: 'border-amber-300/60 bg-slate-950/45',
-      emblem: 'pyramid',
+      border: 'border-amber-300',
+      artUrl: '/assets/art_exodia.jpg',
+      overlay: 'from-amber-400/20 via-transparent to-amber-950/70',
+      frameGlow: 'inset 0 0 0 2px rgba(251,191,36,0.7)',
     },
     blue_eyes: {
-      outer: 'bg-gradient-to-br from-sky-950 via-blue-900 to-slate-950',
-      border: 'border-sky-300/85',
-      inner: 'border-cyan-300/50 bg-slate-950/40',
-      emblem: 'dragon',
+      border: 'border-sky-300',
+      artUrl: '/assets/art_blue_eyes.jpg',
+      overlay: 'from-sky-300/18 via-transparent to-slate-950/70',
+      frameGlow: 'inset 0 0 0 2px rgba(56,189,248,0.7)',
     },
     dark_magician: {
-      outer: 'bg-gradient-to-br from-purple-950 via-indigo-950 to-fuchsia-950',
-      border: 'border-purple-400/85',
-      inner: 'border-fuchsia-300/50 bg-black/40',
-      emblem: 'circle',
+      border: 'border-purple-300',
+      artUrl: '/assets/art_dark_magic_circle.jpg',
+      overlay: 'from-fuchsia-400/20 via-transparent to-indigo-950/70',
+      frameGlow: 'inset 0 0 0 2px rgba(192,132,252,0.7)',
     },
     slifer_red: {
-      outer: 'bg-gradient-to-br from-red-950 via-rose-900 to-stone-950',
-      border: 'border-rose-400/85',
-      inner: 'border-amber-300/50 bg-black/35',
-      emblem: 'crimson',
+      border: 'border-rose-400',
+      artUrl: '/assets/art_slifer.jpg',
+      overlay: 'from-rose-400/20 via-transparent to-black/70',
+      frameGlow: 'inset 0 0 0 2px rgba(248,113,113,0.7)',
     },
   };
 
@@ -548,40 +553,23 @@ export function CardBackArtwork({
 
   return (
     <div
-      className={`relative w-full h-full ${st.outer} border ${st.border} flex items-center justify-center p-1 ${className}`}
+      className={`relative w-full h-full bg-slate-950 border ${st.border} overflow-hidden ${className}`}
+      style={st.frameGlow ? { boxShadow: st.frameGlow } : undefined}
     >
+      <img
+        src={st.artUrl}
+        alt="Card Back"
+        draggable={false}
+        className="w-full h-full object-cover pointer-events-none select-none"
+      />
       <div
-        className={`w-full h-full rounded-[3px] border ${st.inner} flex items-center justify-center relative overflow-hidden`}
-      >
-        {st.emblem === 'oval' && (
-          <div className="w-2/3 h-3/5 rounded-full border-2 border-amber-500/55 bg-gradient-to-br from-indigo-950 via-black to-amber-950 shadow-inner" />
-        )}
-        {st.emblem === 'pyramid' && (
-          <MillenniumPuzzleIcon className="w-3/4 h-3/4 drop-shadow-[0_0_8px_rgba(251,191,36,0.65)]" />
-        )}
-        {st.emblem === 'dragon' && (
-          <svg viewBox="0 0 48 64" className="w-4/5 h-4/5" fill="none">
-            <polygon points="24,6 42,32 24,58 6,32" stroke="#7dd3fc" strokeWidth="2.2" fill="#0284c7" fillOpacity="0.22" />
-            <polygon points="24,14 35,32 24,50 13,32" stroke="#e0f2fe" strokeWidth="1.5" fill="none" />
-            <circle cx="24" cy="32" r="5" fill="#bae6fd" />
-          </svg>
-        )}
-        {st.emblem === 'circle' && (
-          <svg viewBox="0 0 48 64" className="w-4/5 h-4/5" fill="none">
-            <circle cx="24" cy="32" r="16" stroke="#d8b4fe" strokeWidth="2" strokeDasharray="3 2" />
-            <circle cx="24" cy="32" r="10" stroke="#f0abfc" strokeWidth="1.6" fill="#581c87" fillOpacity="0.35" />
-            <polygon points="24,18 34,39 14,39" stroke="#fef08a" strokeWidth="1.4" fill="none" />
-          </svg>
-        )}
-        {st.emblem === 'crimson' && (
-          <svg viewBox="0 0 48 64" className="w-4/5 h-4/5" fill="none">
-            <path d="M24 8 L40 24 L32 54 L16 54 L8 24 Z" stroke="#fca5a5" strokeWidth="2" fill="#b91c1c" fillOpacity="0.28" />
-            <path d="M24 16 L32 32 L24 48 L16 32 Z" stroke="#fde047" strokeWidth="1.6" fill="#fef08a" fillOpacity="0.18" />
-          </svg>
-        )}
-      </div>
+        className={`pointer-events-none absolute inset-0 bg-gradient-to-b ${st.overlay}`}
+      />
+      {sleeve !== 'classic' && (
+        <div className="pointer-events-none absolute inset-[3px] rounded-[2px] border border-white/40" />
+      )}
       {badge && (
-        <span className="absolute top-0.5 right-0.5 rounded bg-black/85 border border-amber-400/50 px-1 py-0.5 text-[8px] font-bold text-amber-300">
+        <span className="absolute top-0.5 right-0.5 rounded bg-black/85 border border-amber-400/60 px-1 py-0.5 text-[8px] font-bold text-amber-300">
           {badge}
         </span>
       )}

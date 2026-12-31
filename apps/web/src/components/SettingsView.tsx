@@ -285,9 +285,10 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
                         : 'border-white/10 bg-slate-950/60 hover:border-white/25'
                     }`}
                   >
-                    <span
-                      className="w-8 h-8 rounded-lg border border-white/20 shrink-0"
-                      style={{ background: t.previewBg }}
+                    <img
+                      src={t.matImage}
+                      alt={t.name}
+                      className="w-10 h-10 rounded-lg border border-white/25 object-cover shrink-0"
                     />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-white truncate">
@@ -647,7 +648,7 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
                   <img
                     src={ch.portraitUrl}
                     alt={ch.name}
-                    className="w-8 h-8 rounded-full object-cover border"
+                    className="w-8 h-8 rounded-full object-cover object-top border"
                     style={{ borderColor: ch.accentColor }}
                   />
                   <span className="text-[9px] font-bold text-white truncate w-full text-center">

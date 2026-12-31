@@ -161,7 +161,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
               <img
                 src={activeChar.portraitUrl}
                 alt={activeChar.name}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border-2 shadow-lg"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover object-top border-2 shadow-lg"
                 style={{ borderColor: activeChar.accentColor }}
               />
               <span className="absolute -bottom-1 -right-1 rounded-md bg-slate-950 border border-amber-400/80 px-1 text-[8px] font-mono font-black text-amber-300">

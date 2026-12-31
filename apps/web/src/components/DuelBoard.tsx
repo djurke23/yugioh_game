@@ -581,12 +581,17 @@ export function DuelBoard() {
         transition={{ duration: 0.36 }}
         className={`flex-1 min-w-0 flex flex-col relative overflow-hidden ${activeTheme.cssClass}`}
       >
-        {/* Live Three.js WebGL 3D Duel Stadium Backdrop (with Ace Holograms & Climax Lighting!) */}
-        {board3dEnabled && (
+        {/* Live Three.js WebGL 3D Duel Stadium Backdrop (or Illustrated 2D Playmat when 2D selected) */}
+        {board3dEnabled ? (
           <ThreeBattleStadium
             themeId={duelMatTheme}
             climax={isClimax}
             aceMonsters={activeBoardAces}
+          />
+        ) : (
+          <div
+            className="pointer-events-none absolute inset-0 z-0 opacity-22 bg-cover bg-center"
+            style={{ backgroundImage: `url(${activeTheme.matImage})` }}
           />
         )}
 
@@ -916,8 +921,8 @@ export function DuelBoard() {
             board3dEnabled ? 'playmat-3d-board' : ''
           }`}
         >
-          {/* OPPONENT SIDE */}
-          <div className="rounded-2xl border border-sky-500/20 bg-slate-900/55 p-2 sm:p-3 space-y-1.5 sm:space-y-2 shadow-inner">
+          {/* OPPONENT SIDE (Master Duel Translucent Hologram Field over 3D Playmat) */}
+          <div className="rounded-2xl border border-sky-400/25 bg-slate-950/28 backdrop-blur-[1px] p-1.5 sm:p-2.5 space-y-1.5 shadow-[inset_0_0_24px_rgba(14,165,233,0.12)]">
             {/* Opponent Spell/Trap + Deck/Extra */}
             <div className="flex items-center justify-between gap-1 sm:gap-2">
               <ZonePile
@@ -1081,8 +1086,8 @@ export function DuelBoard() {
             </div>
           </div>
 
-          {/* CENTER PHASE & BATTLE ACTION STRIP */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-amber-400/30 bg-slate-900/92 shadow-lg">
+          {/* CENTER PHASE & BATTLE ACTION STRIP (Master Duel Beveled Center Bar) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-amber-400/40 bg-slate-950/82 backdrop-blur-md shadow-[0_0_24px_rgba(0,0,0,0.65)]">
             <div className="flex items-center gap-2 text-xs">
               {attackingCardId ? (
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1304,13 +1309,13 @@ export function DuelBoard() {
             </div>
           </div>
 
-          {/* VIEWER SIDE (Drop Target when Dragging!) */}
+          {/* VIEWER SIDE (Translucent 3D Playmat Drop Target!) */}
           <div
             ref={viewerBoardRef}
-            className={`rounded-2xl border p-2 sm:p-3 space-y-1.5 sm:space-y-2 transition-all ${
+            className={`rounded-2xl border p-1.5 sm:p-2.5 space-y-1.5 transition-all backdrop-blur-[1px] ${
               draggingCardId
-                ? 'border-emerald-400 bg-emerald-950/30 shadow-[0_0_28px_rgba(52,211,153,0.3)]'
-                : 'border-amber-400/25 bg-slate-900/65'
+                ? 'border-emerald-400 bg-emerald-950/35 shadow-[0_0_32px_rgba(52,211,153,0.42)]'
+                : 'border-amber-400/30 bg-slate-950/28 shadow-[inset_0_0_24px_rgba(251,191,36,0.12)]'
             }`}
           >
             {/* Viewer Monster Row + Field + GY */}
@@ -1380,9 +1385,9 @@ export function DuelBoard() {
                       {card && (
                         <motion.div
                           key={card.instanceId}
-                          initial={{ scale: 1.4, y: 22, opacity: 0 }}
-                          animate={{ scale: 1, y: 0, opacity: 1 }}
-                          transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                          initial={{ scale: 1.55, y: 28, rotateX: -28, opacity: 0 }}
+                          animate={{ scale: 1, y: 0, rotateX: 0, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 320, damping: 20 }}
                           className="relative"
                         >
                           {coachStep?.highlightCardId === card.cardId && (
@@ -1740,8 +1745,8 @@ export function DuelBoard() {
               deltas={floatingDeltas.filter((d) => d.playerId === viewerId)}
             />
 
-            <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 overflow-x-auto pb-1 pt-2 px-1">
-              {viewerHand.map((card) => {
+            <div className="flex items-end justify-center -space-x-1.5 sm:space-x-1.5 overflow-x-auto no-scrollbar pb-1 pt-3 px-2">
+              {viewerHand.map((card, handIdx) => {
                 const acts = isViewerTurn
                   ? getCardActions(gameState, viewerId, card.instanceId)
                   : null;
@@ -1752,14 +1757,26 @@ export function DuelBoard() {
                     acts.canActivate ||
                     acts.canSetSpellTrap);
                 const canDrag = dragToPlayEnabled && playable;
+                const mid = (viewerHand.length - 1) / 2;
+                const fanAngle =
+                  viewerHand.length > 1
+                    ? Math.max(-7, Math.min(7, (handIdx - mid) * 2.4))
+                    : 0;
 
                 return (
                   <motion.div
                     key={card.instanceId}
+                    initial={{ y: 30, opacity: 0, scale: 0.85 }}
+                    animate={{
+                      y: 0,
+                      opacity: 1,
+                      scale: 1,
+                      rotate: selectedCardId === card.instanceId ? 0 : fanAngle,
+                    }}
                     drag={canDrag}
                     dragSnapToOrigin
                     dragElastic={0.18}
-                    whileDrag={{ scale: 1.15, zIndex: 50, rotate: 0 }}
+                    whileDrag={{ scale: 1.18, zIndex: 50, rotate: 0 }}
                     onDragStart={() => {
                       if (canDrag) {
                         setDraggingCardId(card.instanceId);
@@ -1770,11 +1787,13 @@ export function DuelBoard() {
                       handleHandCardDragEnd(card.instanceId, info)
                     }
                     className={`relative ${canDrag ? 'touch-none' : ''} transition-transform duration-200 ${
-                      coachStep?.highlightCardId === card.cardId
-                        ? '-translate-y-2.5 ring-2 ring-amber-300 rounded-xl shadow-[0_0_20px_rgba(251,191,36,0.85)]'
-                        : playable && selectedCardId !== card.instanceId
-                          ? '-translate-y-1.5'
-                          : ''
+                      selectedCardId === card.instanceId
+                        ? 'z-30 -translate-y-3'
+                        : coachStep?.highlightCardId === card.cardId
+                          ? 'z-20 -translate-y-2.5 ring-2 ring-amber-300 rounded-xl shadow-[0_0_20px_rgba(251,191,36,0.85)]'
+                          : playable
+                            ? 'z-10 -translate-y-1.5'
+                            : ''
                     }`}
                   >
                     {coachStep?.highlightCardId === card.cardId && (
@@ -2084,14 +2103,21 @@ function PlayerLpBar({
 }) {
   const pct = Math.max(0, Math.min(100, (lp / maxLp) * 100));
   return (
-    <div className="relative flex-1 min-w-[155px] max-w-sm flex items-center gap-2">
+    <div className="relative flex-1 min-w-[165px] max-w-sm md-lp-plate border border-white/15 px-2 py-1.5 flex items-center gap-2">
       {portraitUrl && (
-        <img
-          src={portraitUrl}
-          alt={name}
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 border-2 shadow-md"
-          style={{ borderColor: isTurn ? '#fbbf24' : accent }}
-        />
+        <div
+          className={`relative rounded-xl p-[1.5px] shrink-0 ${
+            isTurn
+              ? 'bg-gradient-to-b from-amber-200 via-amber-400 to-orange-600 shadow-[0_0_14px_rgba(251,191,36,0.65)]'
+              : 'bg-white/20'
+          }`}
+        >
+          <img
+            src={portraitUrl}
+            alt={name}
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] object-cover object-top"
+          />
+        </div>
       )}
       <div className="relative flex-1 min-w-0">
         {/* Floating LP Change Popups */}
@@ -2103,7 +2129,7 @@ function PlayerLpBar({
               animate={{ opacity: 0, y: -28, scale: 1.15 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 1.25, ease: 'easeOut' }}
-              className={`pointer-events-none absolute -top-4 right-0 z-30 font-mono font-black text-base drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${
+              className={`pointer-events-none absolute -top-5 right-0 z-30 font-mono font-black text-base drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${
                 d.delta < 0 ? 'text-rose-400' : 'text-emerald-300'
               }`}
             >
@@ -2112,39 +2138,34 @@ function PlayerLpBar({
           ))}
         </AnimatePresence>
 
-        <div className="flex items-center justify-between text-xs mb-1">
-          <span className="font-bold text-white flex items-center gap-1.5 truncate">
-            {!portraitUrl && (
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: accent }}
-              />
-            )}
+        <div className="flex items-baseline justify-between gap-1.5 mb-1">
+          <span className="font-black text-[11px] sm:text-xs text-white flex items-center gap-1 truncate">
             <span className="truncate">{name}</span>
             {isTurn && (
-              <span className="rounded bg-amber-400/20 border border-amber-400/40 px-1.5 text-[9px] text-amber-300 uppercase shrink-0">
-                Turn
+              <span className="rounded bg-amber-400 px-1 py-0.2 text-[8px] font-black text-slate-950 uppercase shrink-0">
+                TURN
               </span>
             )}
           </span>
           <span
-            className={`font-mono font-black text-sm shrink-0 ml-2 ${
-              pct <= 25 ? 'text-rose-400 animate-pulse' : 'text-amber-300'
+            className={`font-mono font-black text-sm sm:text-base tracking-tight leading-none shrink-0 ${
+              pct <= 25
+                ? 'text-rose-400 animate-pulse drop-shadow-[0_0_10px_rgba(244,63,94,0.8)]'
+                : 'text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.45)]'
             }`}
           >
-            <AnimatedLpNumber value={lp} />{' '}
-            <span className="text-[10px] text-slate-400">LP</span>
+            <AnimatedLpNumber value={lp} />
           </span>
         </div>
-        <div className="h-2.5 rounded-full bg-slate-900 overflow-hidden border border-white/15 shadow-inner">
+        <div className="h-2 rounded-sm bg-slate-950/90 overflow-hidden border border-white/15 shadow-inner -skew-x-12">
           <motion.div
             animate={{ width: `${pct}%` }}
             transition={{ duration: 0.45 }}
-            className="h-full rounded-full"
+            className="h-full"
             style={{
               background:
                 pct > 40
-                  ? 'linear-gradient(90deg, #059669, #34d399)'
+                  ? 'linear-gradient(90deg, #0284c7, #38bdf8, #34d399)'
                   : pct > 20
                     ? 'linear-gradient(90deg, #d97706, #fbbf24)'
                     : 'linear-gradient(90deg, #be123c, #fb7185)',
@@ -2169,16 +2190,16 @@ function ZoneSlot({
 }) {
   const accentBorder =
     label === 'MON'
-      ? 'border-amber-400/35 bg-gradient-to-b from-amber-500/8 to-slate-950/70'
+      ? 'border-amber-400/45 shadow-[inset_0_0_16px_rgba(251,191,36,0.14)]'
       : label === 'S/T'
-        ? 'border-sky-400/30 bg-gradient-to-b from-sky-500/8 to-slate-950/70'
-        : 'border-emerald-400/30 bg-gradient-to-b from-emerald-500/8 to-slate-950/70';
+        ? 'border-sky-400/40 shadow-[inset_0_0_16px_rgba(56,189,248,0.14)]'
+        : 'border-emerald-400/40 shadow-[inset_0_0_14px_rgba(52,211,153,0.14)]';
 
   return (
     <div
-      className={`relative rounded-lg border flex items-center justify-center transition-all shadow-inner ${
+      className={`relative rounded-md border md-zone-plate flex items-center justify-center transition-all ${
         dropGlow
-          ? 'border-emerald-400 bg-emerald-400/18 shadow-[0_0_16px_rgba(52,211,153,0.55)] scale-[1.03]'
+          ? 'border-emerald-400 bg-emerald-400/22 shadow-[0_0_20px_rgba(52,211,153,0.65)] scale-[1.04]'
           : accentBorder
       } ${
         compact
@@ -2186,9 +2207,11 @@ function ZoneSlot({
           : 'w-14 h-20 sm:w-18 sm:h-25'
       }`}
     >
-      {/* Subtle corner brackets (Master Duel holographic frame) */}
-      <span className="pointer-events-none absolute top-0.5 left-0.5 w-1.5 h-1.5 border-t border-l border-white/25 rounded-tl-[2px]" />
-      <span className="pointer-events-none absolute bottom-0.5 right-0.5 w-1.5 h-1.5 border-b border-r border-white/25 rounded-br-[2px]" />
+      {/* 4-Corner Master Duel Holographic Brackets */}
+      <span className="pointer-events-none absolute top-0.5 left-0.5 w-2 h-2 border-t-2 border-l-2 border-white/35" />
+      <span className="pointer-events-none absolute top-0.5 right-0.5 w-2 h-2 border-t-2 border-r-2 border-white/35" />
+      <span className="pointer-events-none absolute bottom-0.5 left-0.5 w-2 h-2 border-b-2 border-l-2 border-white/35" />
+      <span className="pointer-events-none absolute bottom-0.5 right-0.5 w-2 h-2 border-b-2 border-r-2 border-white/35" />
 
       {!children && (
         <span

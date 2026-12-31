@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useSettingsStore } from '../stores/settingsStore';
 import { createAdaptiveMonsterRig } from '../three/gltfMonsterLoader';
 import { hasDedicated3DHologram } from '../three/monsterModels';
-import type { DuelMatThemeId } from './YgoIcons';
+import { DUEL_MAT_THEMES, type DuelMatThemeId } from './YgoIcons';
 
 interface ActiveBoardMonster {
   side: 'VIEWER' | 'OPP';
@@ -84,12 +84,34 @@ export function ThreeBattleStadium({
     glow.position.set(0, 3.2, 0);
     scene.add(glow);
 
-    // 1. Perspective 3D Duel Stadium Floor Grid
+    // 1. Real Illustrated 3D Duel Playmat Floor + Perspective Hologram Grid
+    const matTheme = DUEL_MAT_THEMES[themeId] ?? DUEL_MAT_THEMES.millennium_gold;
+    const matPlaneMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.65,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.36,
+    });
+    const texLoader = new THREE.TextureLoader();
+    texLoader.load(matTheme.matImage, (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      matPlaneMat.map = tex;
+      matPlaneMat.needsUpdate = true;
+    });
+    const matPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(13.5, 9.2),
+      matPlaneMat,
+    );
+    matPlane.rotation.x = -Math.PI / 2;
+    matPlane.position.set(0, -1.24, -0.3);
+    scene.add(matPlane);
+
     const grid = new THREE.GridHelper(22, 24, baseAccent, 0x1e293b);
     grid.position.y = -1.2;
     const gridMat = grid.material as THREE.Material;
     gridMat.transparent = true;
-    gridMat.opacity = 0.42;
+    gridMat.opacity = 0.34;
     scene.add(grid);
 
     // 2. Central Glowing Holographic Duel Seal
@@ -216,6 +238,7 @@ export function ThreeBattleStadium({
       ro.disconnect();
       activeRigs.forEach((r) => r.dispose());
       renderer.dispose();
+      matPlaneMat.dispose();
       pGeom.dispose();
       pMat.dispose();
     };

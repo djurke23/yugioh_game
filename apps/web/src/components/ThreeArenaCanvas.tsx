@@ -3,6 +3,15 @@ import * as THREE from 'three';
 import { getCardDefinition } from '@yugioh/shared';
 import { useSettingsStore } from '../stores/settingsStore';
 import { createAdaptiveMonsterRig } from '../three/gltfMonsterLoader';
+import { DUEL_MAT_THEMES, type CardSleeveId } from './YgoIcons';
+
+const SLEEVE_TEX_URLS: Record<CardSleeveId, string> = {
+  classic: '/assets/card_back_classic.jpg',
+  millennium: '/assets/art_exodia.jpg',
+  blue_eyes: '/assets/art_blue_eyes.jpg',
+  dark_magician: '/assets/art_dark_magic_circle.jpg',
+  slifer_red: '/assets/art_slifer.jpg',
+};
 
 interface ThreeArenaCanvasProps {
   aceCardId: number;
@@ -22,6 +31,8 @@ export function ThreeArenaCanvas({
 }: ThreeArenaCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const graphicsQuality = useSettingsStore((s) => s.graphicsQuality);
+  const cardSleeve = useSettingsStore((s) => s.cardSleeve);
+  const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
   const rotTarget = useRef({ y: 0.25, x: 0.08 });
   const dragging = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
@@ -154,10 +165,8 @@ export function ThreeArenaCanvas({
       metalness: 0.15,
     });
     const backMat = new THREE.MeshStandardMaterial({
-      color: 0x3b1d0a,
-      emissive: 0x78350f,
-      emissiveIntensity: 0.35,
-      metalness: 0.5,
+      color: 0xffffff,
+      metalness: 0.25,
       roughness: 0.35,
     });
 
@@ -178,6 +187,29 @@ export function ThreeArenaCanvas({
         },
       );
     }
+    loader.load(SLEEVE_TEX_URLS[cardSleeve] ?? '/assets/card_back_classic.jpg', (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      backMat.map = tex;
+      backMat.needsUpdate = true;
+    });
+
+    // Illustrated Playmat Medallion Disc on the 3D Arena Floor!
+    const matTheme = DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
+    const discMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    });
+    loader.load(matTheme.matImage, (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      discMat.map = tex;
+      discMat.needsUpdate = true;
+    });
+    const floorDisc = new THREE.Mesh(new THREE.CircleGeometry(2.02, 48), discMat);
+    floorDisc.rotation.x = -Math.PI / 2;
+    floorDisc.position.y = -1.58;
+    stageGroup.add(floorDisc);
 
     const cardGeom = new THREE.BoxGeometry(1.05, 1.54, 0.045);
     const cardMesh = new THREE.Mesh(cardGeom, [
@@ -271,9 +303,10 @@ export function ThreeArenaCanvas({
       goldEdgeMat.dispose();
       frontMat.dispose();
       backMat.dispose();
+      discMat.dispose();
       coneMat.dispose();
     };
-  }, [aceCardId, accentColor, graphicsQuality]);
+  }, [aceCardId, accentColor, graphicsQuality, cardSleeve, duelMatTheme]);
 
   return (
     <div
