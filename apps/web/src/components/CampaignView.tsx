@@ -34,7 +34,7 @@ import { DialogueModal } from './DialogueModal';
 import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 
 type CampaignMode = 'ANIME_STORY' | 'CONQUEST';
-type FormatChoice = 'EPISODE_DEFAULT' | 'CLASSIC_DM' | 'SPEED_DUEL';
+type FormatChoice = 'EPISODE_DEFAULT' | 'CLASSIC_DM' | 'SPEED_DUEL' | 'RUSH_DUEL';
 
 interface WorldVisualMeta {
   shortName: string;
@@ -136,6 +136,19 @@ const WORLD_META: Record<string, WorldVisualMeta> = {
       'Link čudovišta (plavi okvir u Extra Deck-u) nemaju DEF i uvek su u ATK poziciji.',
       'Kada imaš dovoljno čudovišta na tabli (npr. 3 za LINK-3), na sredini table zasvetli plavo dugme "LINK"!',
       'Decode Talker dobija +500 ATK za svako drugo čudovište na tvojoj tabli (2300 → 2800+ ATK)!',
+    ],
+  },
+  rush_goha: {
+    shortName: 'Goha Rush Arena',
+    eraTag: 'RUSH ∞ · Rivali',
+    backdropImage: '/assets/worlds/rush_goha.jpg',
+    tutorialPuzzleId: 'puzzle_rush_blitz',
+    tutorialTitle: 'Tutorijal Sveta: RUSH DUEL (∞ Summons & Draw-to-5!)',
+    tutorialSubtitle: 'Prizovi SVA 3 čudovišta u istom potezu bez limita i savladaj 4 legendarna rivala!',
+    learnBullets: [
+      'U RUSH DUEL formatu NEMA limita od 1 Normal Summon-a po potezu — možeš prizvati i žrtvovati koliko god puta želiš!',
+      'Svakog poteza u Draw Fazi vučeš karte dok ponovo nemaš punih 5 karata u ruci!',
+      'Ovde te čekaju 4 legendarna rivala: Yami Bakura, Jack Atlas, Kite Tenjo i Revolver!',
     ],
   },
 };
@@ -427,6 +440,7 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                     ['EPISODE_DEFAULT', 'Auto'],
                     ['CLASSIC_DM', '8000'],
                     ['SPEED_DUEL', '4000'],
+                    ['RUSH_DUEL', 'RUSH'],
                   ] as [FormatChoice, string][]
                 ).map(([id, label]) => (
                   <button

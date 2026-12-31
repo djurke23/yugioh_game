@@ -1,4 +1,4 @@
-export type FormatId = 'CLASSIC_DM' | 'SPEED_DUEL';
+export type FormatId = 'CLASSIC_DM' | 'SPEED_DUEL' | 'RUSH_DUEL';
 
 export type SummonMechanicId =
   | 'NORMAL'
@@ -25,6 +25,10 @@ export interface FormatConfig {
   hasPendulumZones: boolean;
   firstTurnPlayerDraws: boolean;
   firstTurnCanAttack: boolean;
+  /** True in Rush Duel (SEVENS / GO RUSH!!): unlimited Normal/Tribute Summons per turn */
+  unlimitedNormalSummons?: boolean;
+  /** True in Rush Duel: draw until 5 cards in hand every Draw Phase (min 1) */
+  rushDrawToFive?: boolean;
   enabledSummons: SummonMechanicId[];
 }
 
@@ -43,7 +47,7 @@ export const FORMAT_CONFIGS: Record<FormatId, FormatConfig> = {
     hasPendulumZones: false,
     firstTurnPlayerDraws: false,
     firstTurnCanAttack: false,
-    enabledSummons: ['NORMAL', 'TRIBUTE', 'FLIP', 'FUSION'],
+    enabledSummons: ['NORMAL', 'TRIBUTE', 'FLIP', 'FUSION', 'RITUAL', 'SYNCHRO', 'XYZ', 'PENDULUM', 'LINK'],
   },
   SPEED_DUEL: {
     id: 'SPEED_DUEL',
@@ -59,6 +63,24 @@ export const FORMAT_CONFIGS: Record<FormatId, FormatConfig> = {
     hasPendulumZones: false,
     firstTurnPlayerDraws: false,
     firstTurnCanAttack: false,
-    enabledSummons: ['NORMAL', 'TRIBUTE', 'FLIP', 'FUSION'],
+    enabledSummons: ['NORMAL', 'TRIBUTE', 'FLIP', 'FUSION', 'RITUAL', 'SYNCHRO', 'XYZ', 'PENDULUM', 'LINK'],
+  },
+  RUSH_DUEL: {
+    id: 'RUSH_DUEL',
+    name: 'Rush Duel (SEVENS / GO RUSH)',
+    description: '8000 LP · 3+3 Zone · Neograničeni Summons · Vučeš do 5 karata svakog poteza!',
+    startingLP: 8000,
+    startingHandSize: 4,
+    maxHandSize: 9,
+    monsterZoneCount: 3,
+    spellTrapZoneCount: 3,
+    hasMainPhase2: false,
+    hasExtraMonsterZones: false,
+    hasPendulumZones: false,
+    firstTurnPlayerDraws: true,
+    firstTurnCanAttack: false,
+    unlimitedNormalSummons: true,
+    rushDrawToFive: true,
+    enabledSummons: ['NORMAL', 'TRIBUTE', 'FLIP', 'FUSION', 'SYNCHRO', 'XYZ', 'PENDULUM', 'LINK'],
   },
 };

@@ -14,6 +14,7 @@ import {
   getCampaignStage,
   getCardDefinition,
   getCharacter,
+  getCharacterDeckForFormat,
   getDuelPuzzle,
   type CharacterId,
   type CustomDeck,
@@ -782,19 +783,14 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       const p1SkillId = opts.p1SkillId ?? p1Char.skills[0].id;
       const p2SkillId = opts.p2SkillId ?? p2Char.skills[0].id;
 
-      const p1Main = customDeck
-        ? customDeck.mainDeck
-        : p1Char.decks[formatId].mainDeck;
-      const p1Extra = customDeck
-        ? customDeck.extraDeck
-        : p1Char.decks[formatId].extraDeck;
+      const p1Preset = getCharacterDeckForFormat(p1Char, formatId);
+      const p2Preset = getCharacterDeckForFormat(p2Char, formatId);
 
-      const p2Main = p2CustomDeck
-        ? p2CustomDeck.mainDeck
-        : p2Char.decks[formatId].mainDeck;
-      const p2Extra = p2CustomDeck
-        ? p2CustomDeck.extraDeck
-        : p2Char.decks[formatId].extraDeck;
+      const p1Main = customDeck ? customDeck.mainDeck : p1Preset.mainDeck;
+      const p1Extra = customDeck ? customDeck.extraDeck : p1Preset.extraDeck;
+
+      const p2Main = p2CustomDeck ? p2CustomDeck.mainDeck : p2Preset.mainDeck;
+      const p2Extra = p2CustomDeck ? p2CustomDeck.extraDeck : p2Preset.extraDeck;
 
       const p1Name = customDeck
         ? `${p1Char.name} (${customDeck.name})`

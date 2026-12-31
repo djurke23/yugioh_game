@@ -3,6 +3,7 @@ import {
   DECK_LIMITS,
   DM_CARDS,
   getCharacter,
+  getCharacterDeckForFormat,
   getStarterDecks,
   isExtraDeckCard,
   type CharacterId,
@@ -67,6 +68,10 @@ export function parseDeckCode(
         'yusaku',
         'yuga',
         'yudias',
+        'jack',
+        'kite',
+        'revolver',
+        'bakura',
       ];
       const charId = validChars.includes(parsed.c as CharacterId)
         ? (parsed.c as CharacterId)
@@ -202,10 +207,10 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
 
   createFromCharacter: (characterId, formatId) => {
     const profile = getCharacter(characterId);
-    const preset = profile.decks[formatId];
+    const preset = getCharacterDeckForFormat(profile, formatId);
     const newDeck: CustomDeck = {
       id: `deck_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-      name: `${profile.name.split(' ')[0]} ${formatId === 'SPEED_DUEL' ? 'Speed' : 'Classic'}`,
+      name: `${profile.name.split(' ')[0]} ${formatId === 'RUSH_DUEL' ? 'Rush' : formatId === 'SPEED_DUEL' ? 'Speed' : 'Classic'}`,
       formatId,
       character: characterId === 'kaiba' ? 'KAIBA' : 'YUGI',
       characterId,

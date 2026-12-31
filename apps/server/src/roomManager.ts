@@ -84,6 +84,7 @@ export class RoomManager {
   private quickQueue: Record<FormatId, QueueEntry[]> = {
     CLASSIC_DM: [],
     SPEED_DUEL: [],
+    RUSH_DUEL: [],
   };
 
   getRoomByCode(code: string): RoomRecord | undefined {

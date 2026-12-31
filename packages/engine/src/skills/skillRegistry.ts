@@ -704,6 +704,142 @@ export const SKILL_REGISTRY: Record<SkillId, SkillDefinition> = {
       });
     },
   },
+
+  // === JACK ATLAS (5D's) ===
+  resonator_tuning: {
+    id: 'resonator_tuning',
+    name: 'Resonator Tuning!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 97021916, events);
+      events.push({ type: 'LOG', message: 'Resonator Tuning! Dark Resonator (★3 Tuner) dodat u ruku!' });
+    },
+  },
+
+  king_crimson_burn: {
+    id: 'king_crimson_burn',
+    name: 'King Crimson (+500 ATK)',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => getCardsInZone(state, playerId, 'MONSTER').some((c) => c.faceUp),
+    execute: (state, playerId, events) => {
+      const best = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((c) => c.faceUp)
+        .sort((a, b) => getEffectiveStats(state, b.instanceId).atk - getEffectiveStats(state, a.instanceId).atk)[0];
+      if (best) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: best.instanceId,
+          atkDelta: 500,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      changeLP(state, getOpponent(playerId), -400, 'EFFECT', events);
+      events.push({ type: 'LOG', message: 'King Crimson! +500 ATK i -400 Burn štete protivniku!' });
+    },
+  },
+
+  // === KITE TENJO (ZEXAL) ===
+  photon_shift: {
+    id: 'photon_shift',
+    name: 'Photon Shift!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 93717133, events);
+      events.push({ type: 'LOG', message: 'Photon Shift! Galaxy-Eyes Photon Dragon dodat u ruku!' });
+    },
+  },
+
+  galaxy_photon_burst: {
+    id: 'galaxy_photon_burst',
+    name: 'Photon Stream (+700)',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => getCardsInZone(state, playerId, 'MONSTER').some((c) => c.faceUp),
+    execute: (state, playerId, events) => {
+      const best = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((c) => c.faceUp)
+        .sort((a, b) => getEffectiveStats(state, b.instanceId).atk - getEffectiveStats(state, a.instanceId).atk)[0];
+      if (best) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: best.instanceId,
+          atkDelta: 700,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      events.push({ type: 'LOG', message: 'Photon Stream! Najjače čudovište dobija +700 ATK!' });
+    },
+  },
+
+  // === REVOLVER / VARIS (VRAINS) ===
+  rokket_launch: {
+    id: 'rokket_launch',
+    name: 'Rokket Launch!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 73915051, events); // Scapegoat
+      events.push({ type: 'LOG', message: 'Rokket Launch! Scapegoat dodat u ruku za brzi Link-4 Summon!' });
+    },
+  },
+
+  borrel_overclock: {
+    id: 'borrel_overclock',
+    name: 'Borrel Overclock (-500)',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => getCardsInZone(state, getOpponent(playerId), 'MONSTER').length > 0,
+    execute: (state, playerId, events) => {
+      for (const em of getCardsInZone(state, getOpponent(playerId), 'MONSTER')) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: em.instanceId,
+          atkDelta: -500,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      events.push({ type: 'LOG', message: 'Borrel Overclock! Sva protivnička čudovišta gube -500 ATK!' });
+    },
+  },
+
+  // === YAMI BAKURA (DM) ===
+  destiny_board_curse: {
+    id: 'destiny_board_curse',
+    name: 'Destiny Board Curse',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      changeLP(state, getOpponent(playerId), -600, 'EFFECT', events);
+      spawnCardToHand(state, playerId, 4031928, events); // Change of Heart
+      events.push({ type: 'LOG', message: 'Destiny Board Curse! -600 LP protivniku i Change of Heart u ruku!' });
+    },
+  },
+
+  dark_sanctuary_boost: {
+    id: 'dark_sanctuary_boost',
+    name: 'Dark Sanctuary (+400)',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => getCardsInZone(state, playerId, 'MONSTER').some((c) => c.faceUp),
+    execute: (state, playerId, events) => {
+      for (const m of getCardsInZone(state, playerId, 'MONSTER').filter((c) => c.faceUp)) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: m.instanceId,
+          atkDelta: 400,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      events.push({ type: 'LOG', message: 'Dark Sanctuary! Sva tvoja čudovišta dobijaju +400 ATK!' });
+    },
+  },
 };
 
 export function getSkillDefinition(skillId: SkillId): SkillDefinition {

@@ -296,6 +296,32 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
       { cardId: 56120475, rarity: 'COMMON' },
     ],
   },
+  {
+    id: 'rush_rivals',
+    name: 'Rivals & Rush Legends',
+    code: 'RUSH1',
+    era: 'VRAINS',
+    description:
+      'Legendarni Rivali svih era! Red Dragon Archfiend (Jack), Neo Galaxy-Eyes (Kite), Borreload Dragon (Revolver), Dark Necrofear (Bakura) & Dark Resonator!',
+    priceGold: 520,
+    priceGems: 80,
+    cardsPerPack: 5,
+    gradient: 'from-red-600 via-amber-700 to-slate-950',
+    spotlightCardId: 70902743,
+    pool: [
+      { cardId: 70902743, rarity: 'ULTRA_RARE' }, // Red Dragon Archfiend
+      { cardId: 39272762, rarity: 'ULTRA_RARE' }, // Neo Galaxy-Eyes Photon Dragon
+      { cardId: 31833038, rarity: 'ULTRA_RARE' }, // Borreload Dragon
+      { cardId: 31829185, rarity: 'SUPER_RARE' }, // Dark Necrofear
+      { cardId: 97021916, rarity: 'SUPER_RARE' }, // Dark Resonator
+      { cardId: 93717133, rarity: 'RARE' },       // Galaxy-Eyes Photon Dragon
+      { cardId: 73915051, rarity: 'RARE' },       // Scapegoat
+      { cardId: 65367484, rarity: 'RARE' },       // Photon Thrasher
+      { cardId: 14898066, rarity: 'COMMON' },     // Vorse Raider
+      { cardId: 97590747, rarity: 'COMMON' },     // La Jinn
+      { cardId: 56120475, rarity: 'COMMON' },     // Sakuretsu Armor
+    ],
+  },
 ];
 
 export function rollBoosterPack(pack: BoosterPackDefinition): BoosterPackPoolItem[] {

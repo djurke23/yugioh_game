@@ -3,6 +3,7 @@ import {
   CHARACTER_LIST,
   FORMAT_CONFIGS,
   getCharacter,
+  getCharacterDeckForFormat,
   validateDeck,
   type CharacterId,
   type FormatId,
@@ -24,6 +25,7 @@ import { useDeckStore } from '../stores/deckStore';
 import { useMultiplayerStore } from '../stores/multiplayerStore';
 import {
   getCharacterLevel,
+  getRankInfo,
   useProgressionStore,
 } from '../stores/progressionStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -54,6 +56,9 @@ export function PvpLobbyView() {
   const customDecks = useDeckStore((s) => s.decks);
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
+  const myWins = useProgressionStore((s) => s.wins);
+  const myLosses = useProgressionStore((s) => s.losses);
+  const myRank = getRankInfo(myWins);
   const defaultDuelistName = useSettingsStore((s) => s.duelistName);
   const defaultCharacter = useSettingsStore((s) => s.preferredCharacter);
 
@@ -113,12 +118,13 @@ export function PvpLobbyView() {
   ) => {
     const ch = getCharacter(nextCharId);
     const custom = validCustomDecks.find((d) => d.id === nextDeckId);
+    const preset = getCharacterDeckForFormat(ch, effectiveFormat);
     return {
       characterId: nextCharId,
       skillId: nextSkillId,
       deckName: custom ? custom.name : `${ch.name} Starter`,
-      mainDeck: custom ? custom.mainDeck : ch.decks[effectiveFormat].mainDeck,
-      extraDeck: custom ? custom.extraDeck : ch.decks[effectiveFormat].extraDeck,
+      mainDeck: custom ? custom.mainDeck : preset.mainDeck,
+      extraDeck: custom ? custom.extraDeck : preset.extraDeck,
     };
   };
 
@@ -676,15 +682,98 @@ export function PvpLobbyView() {
                   playSfx('ace_summon');
                   startMatch();
                 }}
-                className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 disabled:opacity-35 px-6 py-2.5 text-sm font-black text-slate-950 flex items-center gap-1.5 cursor-pointer shadow"
+                className="ygo-btn-gold disabled:opacity-35 px-6 py-2.5 text-sm font-hud font-black text-slate-950 flex items-center gap-1.5 cursor-pointer shadow"
               >
                 <Play className="w-4 h-4 fill-slate-950" />
-                Započni Online Duel!
+                ZAPOČNI ONLINE DUEL!
               </button>
             )}
           </div>
         </div>
       )}
+
+      {/* Global Duel Arena Leaderboard & Friends Invite Strip */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="md-panel-gold p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-hud font-bold uppercase tracking-widest text-amber-300">
+              🏆 GLOBAL LEADERBOARD
+            </div>
+            <span className="text-[10px] font-hud text-slate-300">
+              TVOJ SKOR: {myWins}W / {myLosses}L · {myRank.label}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {[
+              { name: 'PharaohYugi', rank: 'King of Games', wins: 42, char: 'yugi' as CharacterId },
+              { name: 'KaibaCorp_CEO', rank: 'King of Games', wins: 37, char: 'kaiba' as CharacterId },
+              { name: 'MasterOfFaster', rank: 'Legend', wins: 24, char: 'jack' as CharacterId },
+              { name: 'LinkPlaymaker', rank: 'Platinum', wins: 17, char: 'yusaku' as CharacterId },
+              { name: `${playerName} (TI)`, rank: myRank.label, wins: myWins, char: charId, isMe: true },
+            ]
+              .sort((a, b) => b.wins - a.wins)
+              .map((row, idx) => (
+                <div
+                  key={`${row.name}_${idx}`}
+                  className={`flex items-center justify-between px-2.5 py-1.5 border text-xs ${
+                    row.isMe
+                      ? 'border-amber-400/70 bg-amber-400/15 text-amber-100 font-bold'
+                      : 'border-white/10 bg-slate-950/75 text-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-hud text-[10px] text-amber-300 w-5">
+                      #{idx + 1}
+                    </span>
+                    <img
+                      src={getCharacter(row.char).portraitUrl}
+                      alt={row.name}
+                      className="w-6 h-6 object-cover object-top border border-white/25 shrink-0"
+                    />
+                    <span className="truncate font-display font-bold">{row.name}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[10px] text-sky-300">{row.rank}</span>
+                    <span className="font-hud text-[10px] text-emerald-300">{row.wins}W</span>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+
+        <div className="md-panel-cyan p-4 flex flex-col justify-between gap-3">
+          <div className="space-y-1.5">
+            <div className="text-xs font-hud font-bold uppercase tracking-widest text-sky-300">
+              🤝 POZOVI PRIJATELJA (4G / 5G / WI-FI)
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Napravi privatnu sobu i pošalji drugaru 6-cifreni kod ili podeli direktan poziv. Sve partije sinhronizuju špilove, rank i reprize na oblaku (Podešavanja → Cloud Sync).
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const msg = room
+                  ? `Uđi u moj Yu-Gi-Oh! Duel Arena meč! Kod sobe: ${room.code} | Server: ${serverUrl}`
+                  : `Hajde na Yu-Gi-Oh! Duel Arena PvP! Server: ${serverUrl}`;
+                if (navigator.share) {
+                  void navigator.share({ title: 'Yu-Gi-Oh! Duel Arena PvP', text: msg });
+                } else {
+                  void navigator.clipboard?.writeText(msg);
+                }
+                playSfx('click');
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1800);
+              }}
+              className="ygo-btn-cyan px-4 py-2 text-xs font-hud font-black text-slate-950 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              {copied ? 'POZIV KOPIRAN ✓' : 'PODELI POZIV ZA DUEL'}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

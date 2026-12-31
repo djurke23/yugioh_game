@@ -158,12 +158,24 @@ export function HomeArenaStage({
             onClick={() => {
               playSfx('click');
               setDefaultFormat(
-                defaultFormat === 'CLASSIC_DM' ? 'SPEED_DUEL' : 'CLASSIC_DM',
+                defaultFormat === 'CLASSIC_DM'
+                  ? 'SPEED_DUEL'
+                  : defaultFormat === 'SPEED_DUEL'
+                    ? 'RUSH_DUEL'
+                    : 'CLASSIC_DM',
               );
             }}
-            className="ygo-btn-metal border border-sky-400/50 px-2.5 py-1 text-[10px] font-hud font-bold text-sky-200 cursor-pointer"
+            className={`ygo-btn-metal border px-2.5 py-1 text-[10px] font-hud font-bold cursor-pointer ${
+              defaultFormat === 'RUSH_DUEL'
+                ? 'border-amber-300 text-amber-300'
+                : 'border-sky-400/50 text-sky-200'
+            }`}
           >
-            {defaultFormat === 'CLASSIC_DM' ? '8000 LP' : '4000 LP'}
+            {defaultFormat === 'CLASSIC_DM'
+              ? '8000 LP'
+              : defaultFormat === 'SPEED_DUEL'
+                ? '4000 LP'
+                : 'RUSH ∞'}
           </button>
 
           <button

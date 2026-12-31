@@ -15,7 +15,8 @@ export interface CampaignStage {
     | 'five_ds_neo_domino'
     | 'zexal_heartland'
     | 'arcv_miami'
-    | 'vrains_nexus';
+    | 'vrains_nexus'
+    | 'rush_goha';
   order: number;
   episodeLabel: string;
   title: string;
@@ -44,9 +45,10 @@ export interface CampaignChapter {
     | 'five_ds_neo_domino'
     | 'zexal_heartland'
     | 'arcv_miami'
-    | 'vrains_nexus';
+    | 'vrains_nexus'
+    | 'rush_goha';
   title: string;
-  era: 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS';
+  era: 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS' | 'SEVENS' | 'GORUSH';
   description: string;
   accentColor: string;
   stages: CampaignStage[];
@@ -892,6 +894,108 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           },
         ],
         rewards: { gold: 2000, gems: 300, xp: 700 },
+      },
+    ],
+  },
+  {
+    id: 'rush_goha',
+    title: 'Poglavlje 8: Goha & Mutsuba Rush Arena + Rivali',
+    era: 'SEVENS',
+    description:
+      'Prava RUSH DUEL pravila (neograničeni Summons + vučeš do 5 karata svakog poteza!) + obračun protiv 4 legendarna rivala: Bakura, Jack Atlas, Kite i Revolver!',
+    accentColor: '#fbbf24',
+    stages: [
+      {
+        id: 'rush_1_yuga_bakura',
+        chapterId: 'rush_goha',
+        order: 21,
+        episodeLabel: 'RUSH 01 · Okultni Rush',
+        title: 'Rush protiv Millennium Prstena',
+        subtitle: 'Yuga Ohdo vs Yami Bakura',
+        formatId: 'RUSH_DUEL',
+        aiDifficulty: 'NORMAL',
+        canonPlayerCharacterId: 'yuga',
+        canonPlayerSkillId: 'sevens_road_rush',
+        opponentCharacterId: 'bakura',
+        opponentSkillId: 'destiny_board_curse',
+        preDuelDialogue: [
+          { speakerId: 'bakura', text: 'Hehehe... Misliš da tvoj brzi Rush stil može da pobedi mog Dark Necrofear-a?' },
+          { speakerId: 'yuga', text: 'U Rush Duelu vučemo do 5 karata i prizivamo bez ograničenja — gledaj ovo!' },
+        ],
+        postDuelDialogue: [
+          { speakerId: 'bakura', text: 'Prokletstvo! Prebrz si sa tim beskonačnim prizivanjima!' },
+          { speakerId: 'yuga', text: 'To je čar Rush Duela! Idemo dalje!' },
+        ],
+        rewards: { gold: 1500, gems: 200, xp: 480 },
+      },
+      {
+        id: 'rush_2_yusei_jack',
+        chapterId: 'rush_goha',
+        order: 22,
+        episodeLabel: 'RUSH 02 · Kraljevi Synchro-a',
+        title: 'Stardust vs Red Dragon Archfiend',
+        subtitle: 'Yusei Fudo vs Jack Atlas',
+        formatId: 'RUSH_DUEL',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yusei',
+        canonPlayerSkillId: 'mark_of_the_dragon',
+        opponentCharacterId: 'jack',
+        opponentSkillId: 'resonator_tuning',
+        preDuelDialogue: [
+          { speakerId: 'jack', text: 'Yusei! Pokazaću ti apsolutnu moć Red Dragon Archfiend-a u turbo Rush formatu!' },
+          { speakerId: 'yusei', text: 'Hajde Jack! Neka naši zmajevi odluče ko je brži!' },
+        ],
+        postDuelDialogue: [
+          { speakerId: 'jack', text: 'Tch... Opet si pronašao izlaz, Yusei. Sledeći put nećeš!' },
+          { speakerId: 'yusei', text: 'Uvek sjajan duel, Jack!' },
+        ],
+        rewards: { gold: 1800, gems: 250, xp: 560 },
+      },
+      {
+        id: 'rush_3_yudias_kite',
+        chapterId: 'rush_goha',
+        order: 23,
+        episodeLabel: 'RUSH 03 · Sudar Galaksija',
+        title: 'Galaxy-Eyes vs Neo Galaxy-Eyes',
+        subtitle: 'Yudias Velgear vs Kite Tenjo',
+        formatId: 'RUSH_DUEL',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yudias',
+        canonPlayerSkillId: 'galactica_force',
+        opponentCharacterId: 'kite',
+        opponentSkillId: 'photon_shift',
+        preDuelDialogue: [
+          { speakerId: 'kite', text: 'I ti koristiš Galaxy-Eyes? Videćemo kako stojiš protiv 4500 ATK Neo Galaxy-Eyes-a!' },
+          { speakerId: 'yudias', text: 'Za čast moje galaksije — GO RUSH!!' },
+        ],
+        postDuelDialogue: [
+          { speakerId: 'kite', text: 'Impresivno... Dostojan si moći Galaksije.' },
+          { speakerId: 'yudias', text: 'Hvala na veličanstvenoj borbi, Kite!' },
+        ],
+        rewards: { gold: 2100, gems: 280, xp: 640 },
+      },
+      {
+        id: 'rush_4_playmaker_revolver',
+        chapterId: 'rush_goha',
+        order: 24,
+        episodeLabel: 'RUSH 04 · Finale Rivala',
+        title: 'Decode Talker vs Borreload Dragon',
+        subtitle: 'Playmaker vs Revolver (Varis)',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yusaku',
+        canonPlayerSkillId: 'storm_access',
+        opponentCharacterId: 'revolver',
+        opponentSkillId: 'rokket_launch',
+        preDuelDialogue: [
+          { speakerId: 'revolver', text: 'Playmaker! Moj Link-4 Borreload Dragon staviće tačku na tvoju mrežu!' },
+          { speakerId: 'yusaku', text: 'Neću dozvoliti da Hanoi pobedi. Into the VRAINS!' },
+        ],
+        postDuelDialogue: [
+          { speakerId: 'revolver', text: 'Izvanredno, Playmaker... Zaista si najjači duelist ove arene.' },
+          { speakerId: 'yusaku', text: 'Svi svetovi i rivali su pobeđeni. Duel Arena je naša!' },
+        ],
+        rewards: { gold: 2500, gems: 400, xp: 850 },
       },
     ],
   },

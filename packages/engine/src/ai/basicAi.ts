@@ -5,6 +5,7 @@ import {
   getCardsInZone,
   getEffectiveStats,
   getOpponent,
+  getSummonableLinkMonsters,
   getSummonableSynchroMonsters,
   getSummonableXyzMonsters,
   getTributeRequirement,
@@ -64,10 +65,25 @@ export function chooseAiAction(
         skillId === 'mark_of_the_dragon' ||
         skillId === 'miracle_draw' ||
         skillId === 'overlay_network' ||
+        skillId === 'pendulum_showtime' ||
+        skillId === 'swing_of_pendulum' ||
+        skillId === 'storm_access' ||
+        skillId === 'sevens_road_rush' ||
+        skillId === 'velgear_photon_surge' ||
+        skillId === 'resonator_tuning' ||
+        skillId === 'photon_shift' ||
+        skillId === 'rokket_launch' ||
+        skillId === 'destiny_board_curse' ||
         ((skillId === 'beatdown' ||
           skillId === 'power_of_tributed' ||
           skillId === 'tuning_accel' ||
-          skillId === 'zexal_weapon') &&
+          skillId === 'zexal_weapon' ||
+          skillId === 'rush_draw_spirit' ||
+          skillId === 'galactica_force' ||
+          skillId === 'king_crimson_burn' ||
+          skillId === 'galaxy_photon_burst' ||
+          skillId === 'borrel_overclock' ||
+          skillId === 'dark_sanctuary_boost') &&
           myMonsters.some((m) => m.faceUp && m.position === 'ATK') &&
           state.turnNumber > 1) ||
         (skillId === 'last_gamble' &&
@@ -93,7 +109,7 @@ export function chooseAiAction(
       };
     }
 
-    // 0b2. Xyz Summon (Number 39: Utopia / Gagaga Cowboy) when 2 Lv4 monsters are on field!
+    // 0b2. Xyz Summon (Number 39: Utopia / Gagaga Cowboy / Neo Galaxy-Eyes) when materials ready!
     const xyzs = getSummonableXyzMonsters(state, aiPlayerId);
     if (xyzs.length > 0) {
       const bestXyz = [...xyzs].sort(
@@ -108,8 +124,43 @@ export function chooseAiAction(
       };
     }
 
-    // 0c. Hand Special Summons & Power Bond & Ritual Spells & Swords of Revealing Light!
-    for (const specialId of [70095154, 37630732, 55761792, 41426869, 72302403]) {
+    // 0b3. Pro AI 2.0 Link Summon (Decode Talker / Firewall Dragon / Borreload Dragon) when Link-2+ ready!
+    if (difficulty === 'PRO') {
+      const links = getSummonableLinkMonsters(state, aiPlayerId).filter(
+        (c) => (getCardDefinition(c.cardId).linkVal ?? 1) >= 2,
+      );
+      if (links.length > 0) {
+        const bestLink = [...links].sort(
+          (a, b) =>
+            (getCardDefinition(b.cardId).atk ?? 0) -
+            (getCardDefinition(a.cardId).atk ?? 0),
+        )[0];
+        const totalCurAtk = myMonsters.reduce(
+          (sum, m) => sum + getEffectiveStats(state, m.instanceId).atk,
+          0,
+        );
+        if ((getCardDefinition(bestLink.cardId).atk ?? 0) >= totalCurAtk * 0.55) {
+          return {
+            type: 'LINK_SUMMON',
+            playerId: aiPlayerId,
+            linkInstanceId: bestLink.instanceId,
+          };
+        }
+      }
+    }
+
+    // 0c. Hand Special Summons, Pendulum Call, Cynet Universe, Photon Thrasher & Ritual/Fusion Spells!
+    for (const specialId of [
+      53208660, // Pendulum Call
+      65367484, // Photon Thrasher
+      70095154, // Cyber Dragon
+      37630732, // Power Bond
+      55761792, // Black Luster Ritual
+      41426869, // Black Illusion Ritual
+      72302403, // Swords of Revealing Light
+      61583217, // Cynet Universe
+      73915051, // Scapegoat (Link fodder!)
+    ]) {
       const card = hand.find(
         (c) =>
           c.cardId === specialId &&
@@ -121,6 +172,22 @@ export function chooseAiAction(
           playerId: aiPlayerId,
           cardInstanceId: card.instanceId,
         };
+      }
+    }
+
+    // 0d. Pro AI 2.0 Field Monster Ignition Effects (Odd-Eyes, Galaxy-Eyes, Firewall, Borreload, Red Dragon, Necrofear)
+    if (difficulty === 'PRO') {
+      for (const fieldMon of myMonsters) {
+        if (
+          fieldMon.faceUp &&
+          getCardActions(state, aiPlayerId, fieldMon.instanceId).canActivate
+        ) {
+          return {
+            type: 'ACTIVATE_CARD',
+            playerId: aiPlayerId,
+            cardInstanceId: fieldMon.instanceId,
+          };
+        }
       }
     }
 

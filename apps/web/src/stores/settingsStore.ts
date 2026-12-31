@@ -25,6 +25,10 @@ function normalizeCharacter(val: unknown): CharacterId {
     'yusaku',
     'yuga',
     'yudias',
+    'jack',
+    'kite',
+    'revolver',
+    'bakura',
   ];
   return (valid.includes(lower as CharacterId) ? lower : 'yugi') as CharacterId;
 }

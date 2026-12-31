@@ -53,6 +53,11 @@ const MONSTER_PROFILES: Record<number, MonsterHologramProfile> = {
   // SEVENS & GO RUSH!!
   41721210: { accentHex: 0xa855f7, secondaryHex: 0xf59e0b, orbCount: 5, style: 'ARCANE' }, // Dark Magician the Dragon Knight
   93717133: { accentHex: 0x38bdf8, secondaryHex: 0xe0f2fe, orbCount: 6, style: 'DRAGON' }, // Galaxy-Eyes Photon Dragon
+  // 4 Legendary Rivals
+  70902743: { accentHex: 0xef4444, secondaryHex: 0xfbbf24, orbCount: 6, style: 'SYNCHRO' },// Red Dragon Archfiend (Jack)
+  39272762: { accentHex: 0x38bdf8, secondaryHex: 0xc084fc, orbCount: 6, style: 'XYZ' },    // Neo Galaxy-Eyes (Kite)
+  31833038: { accentHex: 0x6366f1, secondaryHex: 0xf43f5e, orbCount: 6, style: 'CYBER' },  // Borreload Dragon (Revolver)
+  31829185: { accentHex: 0xa855f7, secondaryHex: 0x10b981, orbCount: 5, style: 'ARCANE' }, // Dark Necrofear (Bakura)
 };
 
 const BUNDLED_LOCAL_IDS = new Set(Object.keys(MONSTER_PROFILES).map(Number));

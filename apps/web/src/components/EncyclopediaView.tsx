@@ -6,6 +6,7 @@ import {
   DM_CARDS,
   getCardDefinition,
   getCharacter,
+  getCharacterDeckForFormat,
   type CardDefinition,
   type CharacterId,
   type FormatId,
@@ -75,7 +76,7 @@ export function EncyclopediaView() {
   }, [allCards, eraFilter, filter, query, sortBy]);
 
   const charProfile = getCharacter(deckCharId);
-  const activeDeck = charProfile.decks[deckFormat];
+  const activeDeck = getCharacterDeckForFormat(charProfile, deckFormat);
 
   const groupedMainDeck = useMemo(() => {
     const counts = new Map<number, number>();

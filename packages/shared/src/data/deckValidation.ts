@@ -21,6 +21,12 @@ export const DECK_LIMITS: Record<FormatId, DeckLimits> = {
     maxExtra: 5,
     maxCopies: 3,
   },
+  RUSH_DUEL: {
+    minMain: 20,
+    maxMain: 40,
+    maxExtra: 10,
+    maxCopies: 3,
+  },
 };
 
 export interface DeckValidationResult {

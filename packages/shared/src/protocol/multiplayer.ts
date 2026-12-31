@@ -49,6 +49,10 @@ const CharacterEnum = z.enum([
   'yusaku',
   'yuga',
   'yudias',
+  'jack',
+  'kite',
+  'revolver',
+  'bakura',
 ]);
 
 const SkillEnum = z.enum([
@@ -80,12 +84,20 @@ const SkillEnum = z.enum([
   'rush_draw_spirit',
   'galactica_force',
   'velgear_photon_surge',
+  'resonator_tuning',
+  'king_crimson_burn',
+  'photon_shift',
+  'galaxy_photon_burst',
+  'rokket_launch',
+  'borrel_overclock',
+  'destiny_board_curse',
+  'dark_sanctuary_boost',
 ]);
 
 export const CreateRoomSchema = z.object({
   sessionToken: z.string().min(6).max(64).optional(),
   playerName: z.string().trim().min(1).max(24),
-  formatId: z.enum(['CLASSIC_DM', 'SPEED_DUEL']),
+  formatId: z.enum(['CLASSIC_DM', 'SPEED_DUEL', 'RUSH_DUEL']),
   characterId: CharacterEnum,
   skillId: SkillEnum,
   deckName: z.string().trim().min(1).max(40),

@@ -24,9 +24,9 @@ import {
 const FILLER = [91152256, 91152256, 91152256, 91152256, 91152256, 91152256, 91152256];
 
 describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () => {
-  it('validates all 14 DM+GX+5DS+ZEXAL+ARCV+VRAINS+SEVENS+GORUSH character decks, 20 campaign stages, and ZERO unscripted cards in catalog', () => {
-    expect(CHARACTER_LIST).toHaveLength(14);
-    expect(ALL_CAMPAIGN_STAGES).toHaveLength(20);
+  it('validates all 18 character decks across all 8 eras, 24 campaign stages, and ZERO unscripted cards in catalog', () => {
+    expect(CHARACTER_LIST).toHaveLength(18);
+    expect(ALL_CAMPAIGN_STAGES).toHaveLength(24);
 
     // Bug Bash Guarantee: every single card in catalog is either Normal, Fusion with recipe, or scripted/passive!
     const scriptedSet = new Set([
@@ -249,8 +249,8 @@ describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () 
     expect(r2.state.players.P2.lp).toBe(3200);
   });
 
-  it('loads all 8 Learn Retro+ Duel Academy puzzles cleanly and solves ZEXAL Xyz & VRAINS Link OTK puzzles', () => {
-    expect(DUEL_PUZZLES).toHaveLength(8);
+  it('loads all 9 Learn Retro+ Duel Academy puzzles cleanly and solves ZEXAL Xyz, VRAINS Link & Rush Duel Blitz puzzles', () => {
+    expect(DUEL_PUZZLES).toHaveLength(9);
     for (const pz of DUEL_PUZZLES) {
       const { state } = createPuzzleGame(pz);
       expect(state.turnNumber).toBe(2);
@@ -305,6 +305,25 @@ describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () 
     });
     expect(vr3.error).toBeUndefined();
     expect(vr3.state.winnerId).toBe('P1');
+
+    // Solve Puzzle #9 (RUSH DUEL Unlimited Normal Summons — summon 3 monsters in 1 turn!)
+    const rushPz = DUEL_PUZZLES.find((p) => p.id === 'puzzle_rush_blitz')!;
+    let { state: rs } = createPuzzleGame(rushPz);
+    expect(rs.format.id).toBe('RUSH_DUEL');
+    expect(rs.format.unlimitedNormalSummons).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      const h = getCardsInZone(rs, 'P1', 'HAND')[0];
+      const res = dispatchAction(rs, {
+        type: 'NORMAL_SUMMON',
+        playerId: 'P1',
+        cardInstanceId: h.instanceId,
+        position: 'ATK',
+        faceUp: true,
+      });
+      expect(res.error).toBeUndefined();
+      rs = res.state;
+    }
+    expect(getCardsInZone(rs, 'P1', 'MONSTER')).toHaveLength(3);
   });
 
   it('validates GOAT 2005 / Edison 2010 banlists and rolls playable 6-pack Sealed Draft pools', () => {

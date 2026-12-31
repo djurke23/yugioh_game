@@ -3756,5 +3756,105 @@
     "subtypes": [
       "Effect"
     ]
+  },
+  {
+    "id": 70902743,
+    "name": "Red Dragon Archfiend",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "attribute": "DARK",
+    "race": "Dragon",
+    "level": 8,
+    "atk": 3000,
+    "def": 2000,
+    "subtypes": [
+      "Synchro"
+    ],
+    "description": "1 Tuner + 1 or more non-Tuner monsters\nAfter damage calculation, if this card attacks a Defense Position monster your opponent controls: Destroy all Defense Position monsters your opponent controls. During your End Phase: Destroy all other monsters you control that did not declare an attack this turn. This card must be face-up on the field to activate and to resolve this effect.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/70902743.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/70902743.jpg",
+    "accentColor": "#ef4444"
+  },
+  {
+    "id": 97021916,
+    "name": "Dark Resonator",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Fiend",
+    "level": 3,
+    "atk": 1300,
+    "def": 300,
+    "subtypes": [
+      "Tuner"
+    ],
+    "description": "The first time this card would be destroyed by battle each turn, it is not destroyed.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/97021916.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/97021916.jpg",
+    "accentColor": "#f97316"
+  },
+  {
+    "id": 39272762,
+    "name": "Neo Galaxy-Eyes Photon Dragon",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "level": 8,
+    "atk": 4500,
+    "def": 3000,
+    "subtypes": [],
+    "description": "3 Level 8 monsters\r\nIf this card is Xyz Summoned using \"Galaxy-Eyes Photon Dragon\" as any of its materials: All other face-up cards currently on the field have their effects negated. Once per turn: You can detach 1 material from this card; detach all materials from monsters your opponent controls, then this card gains 500 ATK for each, also it can attack up to that many times during each Battle Phase this turn.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/39272762.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/39272762.jpg",
+    "accentColor": "#38bdf8"
+  },
+  {
+    "id": 31833038,
+    "name": "Borreload Dragon",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "link",
+    "attribute": "DARK",
+    "race": "Dragon",
+    "level": null,
+    "atk": 3000,
+    "def": 0,
+    "subtypes": [
+      "Link"
+    ],
+    "description": "3+ Effect Monsters\r\nNeither player can target this card with monster effects. Once per turn (Quick Effect): You can target 1 face-up monster on the field; it loses 500 ATK/DEF. Your opponent cannot activate cards or effects in response to this effect's activation. At the start of the Damage Step, if this card attacks an opponent's monster: You can place that opponent's monster in a zone this card points to and take control of it, but send it to the GY during the End Phase of the next turn.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/31833038.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/31833038.jpg",
+    "accentColor": "#6366f1",
+    "linkVal": 4,
+    "linkMarkers": [
+      "Left",
+      "Right",
+      "Bottom-Left",
+      "Bottom-Right"
+    ]
+  },
+  {
+    "id": 31829185,
+    "name": "Dark Necrofear",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Fiend",
+    "level": 8,
+    "atk": 2200,
+    "def": 2800,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) by banishing 3 Fiend monsters from your GY. During the End Phase, if this card is in your GY because it was destroyed in your Monster Zone by an opponent's card and sent there this turn: Target 1 face-up monster your opponent controls; equip this card to that target. While this card is equipped to a monster by this effect, take control of that monster.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/31829185.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/31829185.jpg",
+    "accentColor": "#a855f7"
   }
 ]

@@ -711,6 +711,55 @@ export function DuelBoard() {
           highlightCardId: 1861629,
           highlightZone: 'FIELD',
         };
+
+      case 'puzzle_rush_blitz': {
+        const myMonCount = getCardsInZone(gameState, viewerId, 'MONSTER').length;
+        if (myMonCount < 3 && viewerHand.length > 0) {
+          const nextHand = viewerHand[0];
+          return isCardSelected(nextHand.cardId)
+            ? {
+                stepLabel: `RUSH SUMMON ${myMonCount + 1}/3`,
+                whatItDoes:
+                  'U Rush Duelu NEMA ograničenja na 1 Normal Summon po potezu — prizovi sva 3 čudovišta u istom potezu!',
+                doThis: 'Klikni "Prizovi (ATK)" ispod!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'SUMMON',
+              }
+            : {
+                stepLabel: `RUSH SUMMON ${myMonCount + 1}/3`,
+                whatItDoes:
+                  'Prizovi sva 3 čudovišta iz ruke odjednom za 5500 ukupnog ATK-a!',
+                doThis: `Dodirni ${getCardDefinition(nextHand.cardId).name} u svojoj ruci!`,
+                highlightCardId: nextHand.cardId,
+                highlightZone: 'HAND',
+              };
+        }
+        if (!inBattle)
+          return {
+            stepLabel: 'RUSH BATTLE!',
+            whatItDoes: 'Sva 3 čudovišta su na tabli (1900 + 1800 + 1800 = 5500 ATK)!',
+            doThis: 'Klikni "BATTLE!" na sredini table!',
+            highlightButton: 'BATTLE',
+            highlightZone: 'CENTER',
+          };
+        if (attackingCardId)
+          return {
+            stepLabel: 'DIREKTAN RUSH UDAR!',
+            whatItDoes: 'Zadaj direktan napad za Rush OTK!',
+            doThis: 'Dodirni crveno polje "DIREKTAN NAPAD!" na gornjoj tabli!',
+            highlightZone: 'OPP_FIELD',
+          };
+        const readyMon = getCardsInZone(gameState, viewerId, 'MONSTER').find(
+          (m) => !m.hasAttacked,
+        );
+        return {
+          stepLabel: 'RUSH NAPAD!',
+          whatItDoes: 'Napadni direktno sa svim svojim čudovištima!',
+          doThis: 'Dodirni ili prevuci čudovište na gore za napad!',
+          highlightCardId: readyMon?.cardId,
+          highlightZone: 'FIELD',
+        };
+      }
       default:
         return null;
     }
@@ -1109,8 +1158,12 @@ export function DuelBoard() {
             >
               <ScrollText className="w-4 h-4" />
             </button>
-            <span className="hidden sm:inline-block rounded-md bg-amber-400/15 border border-amber-400/30 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-              {gameState.format.id === 'CLASSIC_DM' ? 'Classic 5+5' : 'Speed 3+3'}
+            <span className="hidden sm:inline-block rounded-md bg-amber-400/15 border border-amber-400/30 px-2 py-0.5 text-[10px] font-hud font-bold text-amber-300">
+              {gameState.format.id === 'CLASSIC_DM'
+                ? 'CLASSIC 5+5'
+                : gameState.format.id === 'RUSH_DUEL'
+                  ? 'RUSH ∞ · DRAW 5'
+                  : 'SPEED 3+3'}
             </span>
           </div>
 

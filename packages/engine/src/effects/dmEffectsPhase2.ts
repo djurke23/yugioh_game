@@ -2310,4 +2310,184 @@ export function registerDmPhase2Effects(): void {
       },
     ],
   });
+
+  // 70902743: Red Dragon Archfiend (5D's Jack Atlas Synchro Ace) — Destroy all opponent DEF monsters!
+  registerCardScript(70902743, {
+    effects: [
+      {
+        id: 'rda_crimson_nova',
+        label: 'Red Dragon Archfiend (Uništi sva protivnička DEF čudovišta!)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          if (!src || src.zone !== 'MONSTER' || !src.faceUp) return false;
+          if (src.counters.rdaUsedTurn === state.turnNumber) return false;
+          return getCardsInZone(state, getOpponent(playerId), 'MONSTER').some(
+            (c) => c.position === 'DEF',
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.rdaUsedTurn = state.turnNumber;
+          const defs = getCardsInZone(state, getOpponent(playerId), 'MONSTER').filter(
+            (c) => c.position === 'DEF',
+          );
+          for (const d of defs) sendToGY(state, d.instanceId, events, 'EFFECT');
+          events.push({
+            type: 'LOG',
+            message: `Red Dragon Archfiend spaljuje sva protivnička DEF čudovišta (${defs.length} uništeno)!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 97021916: Dark Resonator (5D's Jack Atlas ★3 Tuner) — Boost +300 ATK once per turn
+  registerCardScript(97021916, {
+    effects: [
+      {
+        id: 'dark_resonator_tune',
+        label: 'Dark Resonator (Zaštitna rezonanca +300 DEF/ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(src && src.zone === 'MONSTER' && src.faceUp && src.counters.drUsedTurn !== state.turnNumber);
+        },
+        resolve: ({ state, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.drUsedTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'mod'),
+            targetInstanceId: sourceId,
+            atkDelta: 300,
+            defDelta: 300,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({ type: 'LOG', message: 'Dark Resonator rezonuje (+300 ATK/DEF)!' });
+        },
+      },
+    ],
+  });
+
+  // 39272762: Neo Galaxy-Eyes Photon Dragon (ZEXAL Kite Rank 8 Xyz) — Detach 1 OU: +500 ATK & -500 enemy ATK!
+  registerCardScript(39272762, {
+    effects: [
+      {
+        id: 'neo_galaxy_photon_howl',
+        label: 'Neo Galaxy-Eyes (Skini 1 OU: +500 ATK i -500 svim protivnicima)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src &&
+              src.zone === 'MONSTER' &&
+              src.faceUp &&
+              src.attachedMaterialIds.length > 0 &&
+              src.counters.neoUsedTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (!src || src.attachedMaterialIds.length === 0) return;
+          src.counters.neoUsedTurn = state.turnNumber;
+          const detached = src.attachedMaterialIds.pop();
+          if (detached) sendToGY(state, detached, events);
+          state.continuousModifiers.push({
+            id: nextId(state, 'mod'),
+            targetInstanceId: sourceId,
+            atkDelta: 500,
+            expiresAt: 'END_OF_TURN',
+          });
+          for (const em of getCardsInZone(state, getOpponent(playerId), 'MONSTER')) {
+            state.continuousModifiers.push({
+              id: nextId(state, 'mod'),
+              targetInstanceId: em.instanceId,
+              atkDelta: -500,
+              expiresAt: 'END_OF_TURN',
+            });
+          }
+          events.push({
+            type: 'LOG',
+            message: 'Neo Galaxy-Eyes Photon Dragon skida Overlay jedinicu (+500 ATK -> 5000 ATK)!',
+          });
+        },
+      },
+    ],
+  });
+
+  // 31833038: Borreload Dragon (VRAINS Revolver Link-4) — Lower 1 enemy monster by -500 ATK/DEF!
+  registerCardScript(31833038, {
+    effects: [
+      {
+        id: 'borreload_weaken',
+        label: 'Borreload Dragon (-500 ATK/DEF protivničkom čudovištu)',
+        kind: 'ACTIVATION',
+        spellSpeed: 2,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          if (!src || src.zone !== 'MONSTER' || !src.faceUp) return false;
+          if (src.counters.borrelUsedTurn === state.turnNumber) return false;
+          return getCardsInZone(state, getOpponent(playerId), 'MONSTER').some((c) => c.faceUp);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.borrelUsedTurn = state.turnNumber;
+          const strongest = getCardsInZone(state, getOpponent(playerId), 'MONSTER')
+            .filter((c) => c.faceUp)
+            .sort((a, b) => getEffectiveStats(state, b.instanceId).atk - getEffectiveStats(state, a.instanceId).atk)[0];
+          if (!strongest) return;
+          state.continuousModifiers.push({
+            id: nextId(state, 'mod'),
+            targetInstanceId: strongest.instanceId,
+            atkDelta: -500,
+            defDelta: -500,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({
+            type: 'LOG',
+            message: `Borreload Dragon puca: ${getCardDefinition(strongest.cardId).name} gubi -500 ATK/DEF!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 31829185: Dark Necrofear (DM Bakura Ace) — Special Summon from hand if >=1 Fiend in GY, or steal/weaken!
+  registerCardScript(31829185, {
+    effects: [
+      {
+        id: 'dark_necrofear_curse',
+        label: 'Dark Necrofear (Okultna kletva: -600 ATK protivniku & +600 LP)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src && src.zone === 'MONSTER' && src.faceUp && src.counters.necroUsedTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.necroUsedTurn = state.turnNumber;
+          changeLP(state, playerId, 600, 'EFFECT', events);
+          const enemy = getCardsInZone(state, getOpponent(playerId), 'MONSTER').find((c) => c.faceUp);
+          if (enemy) {
+            state.continuousModifiers.push({
+              id: nextId(state, 'mod'),
+              targetInstanceId: enemy.instanceId,
+              atkDelta: -600,
+              expiresAt: 'END_OF_TURN',
+            });
+          }
+          events.push({
+            type: 'LOG',
+            message: 'Dark Necrofear isisava životnu energiju (+600 LP, -600 ATK protivniku)!',
+          });
+        },
+      },
+    ],
+  });
 }

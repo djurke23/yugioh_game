@@ -206,7 +206,7 @@ export function createPuzzleGame(puzzle: DuelPuzzleDefinition): {
 
   const p1Char = getCharacter(puzzle.playerCharacterId);
   const p2Char = getCharacter(puzzle.opponentCharacterId);
-  const format = FORMAT_CONFIGS.CLASSIC_DM;
+  const format = FORMAT_CONFIGS[puzzle.formatId ?? 'CLASSIC_DM'];
 
   const state: GameState = {
     matchId: `puzzle_${puzzle.id}_${Date.now()}`,
@@ -688,7 +688,7 @@ function handleNormalSummon(
     return 'Normal Summon / Set je moguć samo u Main Phase.';
   }
   const player = state.players[action.playerId];
-  if (player.normalSummonUsed) {
+  if (player.normalSummonUsed && !state.format.unlimitedNormalSummons) {
     return 'Već si iskoristio Normal Summon / Set u ovom potezu.';
   }
 
@@ -758,7 +758,9 @@ function completeNormalSummon(
   wasTribute: boolean,
   events: GameEvent[],
 ): void {
-  state.players[playerId].normalSummonUsed = true;
+  if (!state.format.unlimitedNormalSummons) {
+    state.players[playerId].normalSummonUsed = true;
+  }
   card.zone = 'MONSTER';
   card.controllerId = playerId;
   card.slotIndex = slot;
@@ -1234,10 +1236,19 @@ function startNextTurn(state: GameState, events: GameEvent[]): void {
     playerId: nextPlayer,
   });
 
-  // Draw Phase
+  // Draw Phase (Rush Duel draws up to 5 cards every turn, min 1!)
   state.phase = 'DRAW';
   events.push({ type: 'PHASE_CHANGED', phase: 'DRAW', playerId: nextPlayer });
-  drawCards(state, nextPlayer, 1, events);
+  const drawCount = state.format.rushDrawToFive
+    ? Math.max(1, 5 - getCardsInZone(state, nextPlayer, 'HAND').length)
+    : 1;
+  drawCards(state, nextPlayer, drawCount, events);
+  if (state.format.rushDrawToFive && drawCount > 1) {
+    events.push({
+      type: 'LOG',
+      message: `⚡ RUSH DRAW! ${state.players[nextPlayer].name} vuče ${drawCount} karata do pune ruke (5)!`,
+    });
+  }
   runStateBasedChecks(state, events);
   if (state.winnerId) return;
 
@@ -2291,7 +2302,7 @@ export function getCardActions(
       const myMonsters = getCardsInZone(state, playerId, 'MONSTER');
       const hasSpace =
         !isRitual &&
-        !player.normalSummonUsed &&
+        (!player.normalSummonUsed || Boolean(state.format.unlimitedNormalSummons)) &&
         (tributes > 0
           ? myMonsters.length >= tributes
           : getFreeSlot(state, playerId, 'MONSTER') !== null);

@@ -1,3 +1,4 @@
+import type { FormatId } from '../types/formats.js';
 import type { CharacterId } from './characters.js';
 
 export type PuzzleDifficulty = 'LAKO' | 'SREDNJE' | 'TEŠKO';
@@ -9,6 +10,7 @@ export type PuzzleFormatBadge =
   | 'ZEXAL Xyz'
   | 'ARC-V Pendulum'
   | 'VRAINS Link'
+  | 'Rush Duel ∞'
   | 'Master';
 
 export interface PuzzleFieldMonster {
@@ -27,6 +29,7 @@ export interface DuelPuzzleDefinition {
   order: number;
   title: string;
   formatBadge: PuzzleFormatBadge;
+  formatId?: FormatId;
   difficulty: PuzzleDifficulty;
   playerCharacterId: CharacterId;
   opponentCharacterId: CharacterId;
@@ -244,6 +247,30 @@ export const DUEL_PUZZLES: DuelPuzzleDefinition[] = [
     p2SpellTraps: [],
     p2Gy: [],
     rewards: { gold: 280, gems: 60 },
+  },
+  {
+    id: 'puzzle_rush_blitz',
+    order: 9,
+    title: '9. RUSH DUEL: Neograničeni Summon Blitz!',
+    formatBadge: 'Rush Duel ∞',
+    formatId: 'RUSH_DUEL',
+    difficulty: 'LAKO',
+    playerCharacterId: 'yuga',
+    opponentCharacterId: 'jack',
+    summary: 'U Rush Duelu NEMA limita od 1 Normal Summon-a po potezu! Prizovi SVA 3 čudovišta u istom potezu za 5500 OTK!',
+    objective: 'Prizovi 3 čudovišta odjednom i završi meč u jednom Rush naletu!',
+    hint: 'Prizovi Vorse Raider (1900), La Jinn (1800) i Cyberse Wizard (1800) — sva 3 u istom potezu — pa uđi u Battle i napadni sa svima!',
+    p1Lp: 2000,
+    p2Lp: 5400,
+    p1Hand: [14898066, 97590747, 36033786],
+    p1FieldMonsters: [],
+    p1SpellTraps: [],
+    p1ExtraDeck: [],
+    p1Gy: [],
+    p2FieldMonsters: [],
+    p2SpellTraps: [],
+    p2Gy: [],
+    rewards: { gold: 320, gems: 70 },
   },
 ];
 

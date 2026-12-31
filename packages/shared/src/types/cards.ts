@@ -84,7 +84,7 @@ export interface CardDefinition {
 export interface CustomDeck {
   id: string;
   name: string;
-  formatId: 'CLASSIC_DM' | 'SPEED_DUEL';
+  formatId: 'CLASSIC_DM' | 'SPEED_DUEL' | 'RUSH_DUEL';
   character: 'YUGI' | 'KAIBA';
   characterId?: string;
   coverCardId?: number;

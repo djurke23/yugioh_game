@@ -20,7 +20,11 @@ export type CharacterId =
   | 'yuya'
   | 'yusaku'
   | 'yuga'
-  | 'yudias';
+  | 'yudias'
+  | 'jack'
+  | 'kite'
+  | 'revolver'
+  | 'bakura';
 
 export type SkillId =
   | 'destiny_draw'
@@ -50,7 +54,15 @@ export type SkillId =
   | 'sevens_road_rush'
   | 'rush_draw_spirit'
   | 'galactica_force'
-  | 'velgear_photon_surge';
+  | 'velgear_photon_surge'
+  | 'resonator_tuning'
+  | 'king_crimson_burn'
+  | 'photon_shift'
+  | 'galaxy_photon_burst'
+  | 'rokket_launch'
+  | 'borrel_overclock'
+  | 'destiny_board_curse'
+  | 'dark_sanctuary_boost';
 
 export interface CharacterSkillMeta {
   id: SkillId;
@@ -76,7 +88,7 @@ export interface CharacterProfile {
   unlockCostGold: number;
   unlockHint: string;
   skills: CharacterSkillMeta[];
-  decks: Record<FormatId, { mainDeck: number[]; extraDeck: number[] }>;
+  decks: Record<'CLASSIC_DM' | 'SPEED_DUEL', { mainDeck: number[]; extraDeck: number[] }>;
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
@@ -1046,7 +1058,267 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
       },
     },
   },
+  jack: {
+    id: 'jack',
+    name: 'Jack Atlas',
+    title: 'Master of Faster · 5D\'s King',
+    era: '5DS',
+    portraitUrl: '/portraits/jack.jpg',
+    accentColor: '#ef4444',
+    aceCardId: 70902743,
+    aceDialogue: 'Duša vladara drhti! Neka grmljavina pokori arenu — Red Dragon Archfiend!',
+    skillDialogue: 'Postoji samo jedan Kralj! Aktiviram moć grimiznog zmaja!',
+    victoryDialogue: 'Apsolutna moć uvek pobeđuje. Pokloni se Kralju!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Legendarni 5D\'s Rival',
+    skills: [
+      {
+        id: 'resonator_tuning',
+        name: 'Resonator Tuning!',
+        description: 'Jednom po duelu: Dodaje "Dark Resonator" (★3 Tuner) direktno u ruku za brzi Synchro Summon!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'king_crimson_burn',
+        name: 'King Crimson (+500 ATK)',
+        description: 'Jednom po duelu: Tvoj najjači Dragon/Synchro dobija +500 ATK i nanosi 400 Burn štete!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          97021916, 97021916, 97021916, // 3x Dark Resonator (Lv3 Tuner)
+          70781052, 70781052, // 2x Summoned Skull (Lv6 -> +Lv3 = Lv9, or Lv5+Lv3=Lv8!)
+          30113682, 30113682, // 2x Judge Man (Lv6)
+          14898066, 14898066, 14898066, // 3x Vorse Raider (Lv4)
+          97590747, 97590747, // 2x La Jinn (Lv4)
+          55144522, 83764718, 70046172, 5318639, 44095762, 56120475, 97077563, 12580477,
+        ],
+        extraDeck: [70902743, 70902743, 73580471, 60800381],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          97021916, 97021916, 97021916,
+          63977008, 63977008,
+          62125438, 62125438, 62125438,
+          70781052, 70781052, 70781052,
+          14898066, 14898066, 14898066,
+          97590747, 97590747, 97590747,
+          50930991, 50930991, 50930991,
+          26202165, 26202165, 50913601, 50913601,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563, 62279055,
+        ],
+        extraDeck: [70902743, 70902743, 44508094, 73580471, 60800381],
+      },
+    },
+  },
+  kite: {
+    id: 'kite',
+    name: 'Kite Tenjo',
+    title: 'ZEXAL Number Hunter',
+    era: 'ZEXAL',
+    portraitUrl: '/portraits/kite.jpg',
+    accentColor: '#38bdf8',
+    aceCardId: 39272762,
+    aceDialogue: 'Učiniću da zadrhti galaksija! Xyz Summon — Neo Galaxy-Eyes Photon Dragon (4500 ATK)!',
+    skillDialogue: 'Spremi se za Photon Transformaciju!',
+    victoryDialogue: 'Tvoj Number je sada moj. Lov je završen.',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Legendarni ZEXAL Rival',
+    skills: [
+      {
+        id: 'photon_shift',
+        name: 'Photon Shift!',
+        description: 'Jednom po duelu: Dodaje "Galaxy-Eyes Photon Dragon" direktno u tvoju ruku!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'galaxy_photon_burst',
+        name: 'Photon Stream (+700)',
+        description: 'Jednom po duelu: Tvoje najjače LIGHT/Dragon čudovište dobija +700 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          93717133, 93717133, 93717133, // 3x Galaxy-Eyes Photon Dragon (Lv8 -> Rank 8 Neo!)
+          65367484, 65367484, 65367484, // 3x Photon Thrasher
+          98555327, 98555327, 98555327, // 3x Galaxy Wizard
+          14898066, 14898066, 50930991,
+          55144522, 83764718, 70046172, 5318639, 44095762, 56120475, 97077563, 12580477,
+        ],
+        extraDeck: [39272762, 39272762, 84013237, 12014404],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          93717133, 93717133, 93717133,
+          65367484, 65367484, 65367484,
+          98555327, 98555327, 98555327,
+          89631139, 89631139,
+          14898066, 14898066, 14898066,
+          50930991, 50930991, 50930991,
+          97590747, 97590747, 97590747,
+          26202165, 26202165, 50913601, 50913601,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563, 62279055,
+        ],
+        extraDeck: [39272762, 39272762, 84013237, 12014404],
+      },
+    },
+  },
+  revolver: {
+    id: 'revolver',
+    name: 'Revolver (Varis)',
+    title: 'Knight of Hanoi · Link-4',
+    era: 'VRAINS',
+    portraitUrl: '/portraits/revolver.jpg',
+    accentColor: '#6366f1',
+    aceCardId: 31833038,
+    aceDialogue: 'Zatvoreno kolo se spaja! Link-4 Summon — Borreload Dragon (3000 ATK)!',
+    skillDialogue: 'Hanoi protokol aktiviran! Pripremi se za udar!',
+    victoryDialogue: 'Taktička nadmoć Vitezova Hanoja je neosporna.',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Legendarni VRAINS Rival',
+    skills: [
+      {
+        id: 'rokket_launch',
+        name: 'Rokket Launch!',
+        description: 'Jednom po duelu: Dodaje "Scapegoat" u ruku za trenutni Link-4 Borreload Summon!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'borrel_overclock',
+        name: 'Borrel Overclock (-500)',
+        description: 'Jednom po duelu: Smanjuje ATK svih protivničkih čudovišta za -500 do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          36033786, 36033786, 36033786,
+          14898066, 14898066, 14898066,
+          97590747, 97590747, 97590747,
+          73915051, 73915051, // 2x Scapegoat -> instant Link-4 Borreload Dragon!
+          61583217,
+          55144522, 83764718, 70046172, 5318639, 44095762, 56120475, 97077563, 12580477,
+        ],
+        extraDeck: [31833038, 31833038, 1861629, 98978921],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          36033786, 36033786, 36033786,
+          14898066, 14898066, 14898066,
+          97590747, 97590747, 97590747,
+          91152256, 91152256, 91152256,
+          50930991, 50930991, 50930991,
+          26202165, 26202165, 78010363, 78010363,
+          73915051, 73915051, 73915051,
+          61583217, 61583217,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563, 62279055,
+        ],
+        extraDeck: [31833038, 31833038, 1861629, 5043010, 98978921],
+      },
+    },
+  },
+  bakura: {
+    id: 'bakura',
+    name: 'Yami Bakura',
+    title: 'Millennium Ring Occultist',
+    era: 'DM',
+    portraitUrl: '/portraits/bakura.jpg',
+    accentColor: '#a855f7',
+    aceCardId: 31829185,
+    aceDialogue: 'Iz tame groblja ustaje moj okultni gospodar — Dark Necrofear!',
+    skillDialogue: 'Millennium Prsten bira tvoju sudbinu!',
+    victoryDialogue: 'Hehehe... Još jedna duša pripada Igri Senki!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Legendarni DM Rival',
+    skills: [
+      {
+        id: 'destiny_board_curse',
+        name: 'Destiny Board Curse',
+        description: 'Jednom po duelu: Nanosi 600 direktne okultne štete protivniku i dodaje "Change of Heart" u ruku!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'dark_sanctuary_boost',
+        name: 'Dark Sanctuary (+400)',
+        description: 'Jednom po duelu: Svi tvoji Fiend/DARK čudovišta dobijaju +400 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          31829185, 31829185, // 2x Dark Necrofear
+          70781052, 70781052, // 2x Summoned Skull
+          97590747, 97590747, 97590747, // 3x La Jinn (Fiend)
+          24611934, 24611934, // 2x Ryu-Kishin Powered (Fiend)
+          26202165, 26202165, // 2x Sangan (Fiend)
+          59197169, // Yami
+          4031928, // Change of Heart
+          55144522, 83764718, 5318639, 44095762, 56120475, 97077563, 12580477,
+        ],
+        extraDeck: [],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          31829185, 31829185, 31829185,
+          70781052, 70781052, 70781052,
+          97590747, 97590747, 97590747,
+          24611934, 24611934, 24611934,
+          14898066, 14898066, 14898066,
+          26202165, 26202165, 78010363, 78010363,
+          54652250, 54652250,
+          59197169, 59197169,
+          4031928, 55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563, 62279055,
+        ],
+        extraDeck: [],
+      },
+    },
+  },
 };
+
+export function getCharacterDeckForFormat(
+  char: CharacterProfile,
+  formatId: FormatId,
+): { mainDeck: number[]; extraDeck: number[] } {
+  return formatId === 'CLASSIC_DM' ? char.decks.CLASSIC_DM : char.decks.SPEED_DUEL;
+}
 
 export const CHARACTER_LIST: CharacterProfile[] = Object.values(CHARACTERS);
 
