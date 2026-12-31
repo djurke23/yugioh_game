@@ -10,14 +10,12 @@ import { useSettingsStore } from './stores/settingsStore';
 
 export function App() {
   const gameState = useDuelStore((s) => s.gameState);
-  const hasCompletedOnboarding = useSettingsStore(
-    (s) => s.hasCompletedOnboarding,
-  );
-  const [showSplash, setShowSplash] = useState(true);
+  const completeOnboarding = useSettingsStore((s) => s.completeOnboarding);
+  const [showTitle, setShowTitle] = useState(true);
   const [forceOnboarding, setForceOnboarding] = useState(false);
 
   const handleReplayOnboarding = () => {
-    setShowSplash(true);
+    setShowTitle(false);
     setForceOnboarding(true);
   };
 
@@ -28,10 +26,17 @@ export function App() {
       ) : (
         <>
           <AnimatePresence>
-            {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
+            {showTitle && (
+              <SplashScreen
+                onPlay={() => {
+                  completeOnboarding();
+                  setShowTitle(false);
+                }}
+              />
+            )}
           </AnimatePresence>
 
-          {!showSplash && (!hasCompletedOnboarding || forceOnboarding) ? (
+          {!showTitle && forceOnboarding ? (
             <OnboardingFlow onComplete={() => setForceOnboarding(false)} />
           ) : (
             <MainShell onReplayOnboarding={handleReplayOnboarding} />
