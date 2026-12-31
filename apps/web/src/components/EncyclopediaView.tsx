@@ -40,7 +40,7 @@ export function EncyclopediaView() {
   const [tab, setTab] = useState<CodexTab>('CARDS');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CardFilter>('ALL');
-  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL'>('ALL');
+  const [eraFilter, setEraFilter] = useState<'ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS' | 'SEVENS' | 'GORUSH'>('ALL');
   const [sortBy, setSortBy] = useState<SortMode>('ATK');
   const [deckCharId, setDeckCharId] = useState<CharacterId>('yugi');
   const [deckFormat, setDeckFormat] = useState<FormatId>('CLASSIC_DM');
@@ -201,7 +201,11 @@ export function EncyclopediaView() {
                 ['GX', 'GX'],
                 ['5DS', "5D's"],
                 ['ZEXAL', 'ZEXAL'],
-              ] as ['ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL', string][]
+                ['ARCV', 'ARC-V'],
+                ['VRAINS', 'VRAINS'],
+                ['SEVENS', 'SEVENS'],
+                ['GORUSH', 'GO RUSH'],
+              ] as ['ALL' | 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS' | 'SEVENS' | 'GORUSH', string][]
             ).map(([k, label]) => (
               <button
                 key={k}

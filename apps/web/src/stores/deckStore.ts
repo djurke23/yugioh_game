@@ -63,6 +63,10 @@ export function parseDeckCode(
         'zane',
         'yusei',
         'yuma',
+        'yuya',
+        'yusaku',
+        'yuga',
+        'yudias',
       ];
       const charId = validChars.includes(parsed.c as CharacterId)
         ? (parsed.c as CharacterId)

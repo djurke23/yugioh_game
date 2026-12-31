@@ -8,6 +8,7 @@ import {
   getEffectiveStats,
   getOpponent,
   getSkillDefinition,
+  getSummonableLinkMonsters,
   getSummonableSynchroMonsters,
   getSummonableXyzMonsters,
   projectStateForPlayer,
@@ -49,9 +50,11 @@ import { useMultiplayerStore } from '../stores/multiplayerStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import {
   setDuelBgmClimax,
+  startBgmMode,
   startDuelBgm,
   stopDuelBgm,
 } from '../utils/bgmEngine';
+import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { CardInspector } from './CardInspector';
 import { DialogueModal } from './DialogueModal';
@@ -124,6 +127,13 @@ export function DuelBoard() {
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
   const [puzzleHintOpen, setPuzzleHintOpen] = useState(false);
   const [coachEnabled, setCoachEnabled] = useState(true);
+  const [dragAttack, setDragAttack] = useState<{
+    attackerId: string;
+    startX: number;
+    startY: number;
+    currX: number;
+    currY: number;
+  } | null>(null);
 
   const PVP_EMOTES = [
     'Vreme je za duel!',
@@ -187,8 +197,62 @@ export function DuelBoard() {
   }, [bgmEnabled, hasWinner, Boolean(gameState)]);
 
   useEffect(() => {
+    if (hasWinner) {
+      startBgmMode('VICTORY');
+      return;
+    }
     setDuelBgmClimax(isClimax);
-  }, [isClimax]);
+  }, [isClimax, hasWinner]);
+
+  // Master Duel Drag-to-Attack Global Pointer Listeners
+  useEffect(() => {
+    if (!dragAttack) return;
+    const onMove = (e: PointerEvent) => {
+      setDragAttack((prev) =>
+        prev ? { ...prev, currX: e.clientX, currY: e.clientY } : null,
+      );
+    };
+    const onUp = (e: PointerEvent) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const monsterEl = el?.closest?.('[data-opp-monster]') as HTMLElement | null;
+      const directEl = el?.closest?.('[data-direct-attack]') as HTMLElement | null;
+      const state = useDuelStore.getState();
+      const gs = state.gameState;
+      if (gs && !gs.winnerId && gs.phase === 'BATTLE') {
+        const viewerPid = state.perspective;
+        const oppPid = getOpponent(viewerPid);
+        const enemyCount = getCardsInZone(gs, oppPid, 'MONSTER').length;
+        if (monsterEl?.dataset.oppMonster) {
+          playSfx('attack');
+          triggerHaptic('heavy');
+          state.performAction({
+            type: 'DECLARE_ATTACK',
+            playerId: viewerPid,
+            attackerId: dragAttack.attackerId,
+            targetId: monsterEl.dataset.oppMonster,
+          });
+        } else if (directEl && enemyCount === 0) {
+          playSfx('direct_attack_boom');
+          triggerHaptic('heavy');
+          state.performAction({
+            type: 'DECLARE_ATTACK',
+            playerId: viewerPid,
+            attackerId: dragAttack.attackerId,
+            targetId: null,
+          });
+        }
+      }
+      setDragAttack(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [dragAttack]);
 
   // Duel Links AUTO-DUEL Runner (takes over P1 using Pro AI in VS_AI matches!)
   useEffect(() => {
@@ -241,6 +305,22 @@ export function DuelBoard() {
   const summonableXyz = isViewerTurn
     ? getSummonableXyzMonsters(gameState, viewerId)
     : [];
+  const summonableLinks = isViewerTurn
+    ? getSummonableLinkMonsters(gameState, viewerId)
+    : [];
+
+  const chainLinkMap = new Map<string, number>();
+  for (const link of gameState.chain) {
+    chainLinkMap.set(link.cardInstanceId, link.linkNumber);
+  }
+
+  const selectedInstance = selectedCardId
+    ? gameState.cards[selectedCardId]
+    : null;
+  const selectedActions =
+    selectedInstance && isViewerTurn
+      ? getCardActions(gameState, viewerId, selectedInstance.instanceId)
+      : null;
 
   // Live Dimmed-Spotlight Step-by-Step Interactive Tutorial Coach!
   const coachStep: {
@@ -250,7 +330,7 @@ export function DuelBoard() {
     highlightCardId?: number;
     highlightZone?: 'HAND' | 'FIELD' | 'CENTER' | 'ACTION_MENU' | 'OPP_FIELD';
     highlightAction?: 'ACTIVATE' | 'SUMMON';
-    highlightButton?: 'BATTLE' | 'SYNCHRO' | 'XYZ';
+    highlightButton?: 'BATTLE' | 'SYNCHRO' | 'XYZ' | 'LINK';
   } | null = (() => {
     if (!activePuzzle || !coachEnabled || gameState.winnerId || !isViewerTurn) {
       return null;
@@ -555,6 +635,82 @@ export function DuelBoard() {
           highlightCardId: 89631139,
           highlightZone: 'FIELD',
         };
+
+      case 'puzzle_arcv_pendulum':
+        if (inHand(53208660)) {
+          return isCardSelected(53208660)
+            ? {
+                stepLabel: 'KORAK 1/3 · PENDULUM CALL',
+                whatItDoes:
+                  'Pendulum Call direktno specijalno priziva Odd-Eyes Pendulum Dragon (2500 ATK) bez žrtvovanja!',
+                doThis: 'Klikni zeleno dugme "Aktiviraj" ispod!',
+                highlightZone: 'ACTION_MENU',
+                highlightAction: 'ACTIVATE',
+              }
+            : {
+                stepLabel: 'KORAK 1/3 · PENDULUM CALL',
+                whatItDoes:
+                  'Prizovi Odd-Eyes Pendulum Dragon direktno pomoću Pendulum Call magije!',
+                doThis: 'Dodirni Pendulum Call u svojoj ruci!',
+                highlightCardId: 53208660,
+                highlightZone: 'HAND',
+              };
+        }
+        if (!inBattle)
+          return {
+            stepLabel: 'KORAK 2/3 · BATTLE FAZA',
+            whatItDoes: 'Odd-Eyes Pendulum Dragon (2500 ATK) je na tabli!',
+            doThis: 'Klikni "Battle!" na sredini table!',
+            highlightButton: 'BATTLE',
+            highlightZone: 'CENTER',
+          };
+        if (attackingCardId)
+          return {
+            stepLabel: 'KORAK 3/3 · DIREKTAN NAPAD',
+            whatItDoes: '2500 ATK direktno završava duel!',
+            doThis: 'Dodirni crveno polje "DIREKTAN NAPAD!" na gornjoj tabli!',
+            highlightZone: 'OPP_FIELD',
+          };
+        return {
+          stepLabel: 'KORAK 3/3 · NAPAD',
+          whatItDoes: 'Napadni direktno sa Odd-Eyes Pendulum Dragon!',
+          doThis: 'Dodirni (ili prevuci na gore) Odd-Eyes Pendulum Dragon!',
+          highlightCardId: 16178681,
+          highlightZone: 'FIELD',
+        };
+
+      case 'puzzle_vrains_link':
+        if (!onField(1861629))
+          return {
+            stepLabel: 'KORAK 1/3 · LINK SUMMON',
+            whatItDoes:
+              'Poveži 3 čudovišta u LINK-3 Decode Talker! Četvrto čudovište ostaje na tabli i daje mu +500 ATK (2800 ATK)!',
+            doThis: 'Klikni plavo dugme "LINK: Decode Talker" na sredini table!',
+            highlightButton: 'LINK',
+            highlightZone: 'CENTER',
+          };
+        if (!inBattle)
+          return {
+            stepLabel: 'KORAK 2/3 · BATTLE FAZA',
+            whatItDoes: 'Decode Talker sada ima 2800 ATK — više nego dovoljno za 2600 LP protivnika!',
+            doThis: 'Klikni "Battle!" na sredini table!',
+            highlightButton: 'BATTLE',
+            highlightZone: 'CENTER',
+          };
+        if (attackingCardId)
+          return {
+            stepLabel: 'KORAK 3/3 · DIREKTAN NAPAD',
+            whatItDoes: 'Decode Talker (2800 ATK) direktno rešava duel!',
+            doThis: 'Dodirni crveno polje "DIREKTAN NAPAD!" na gornjoj tabli!',
+            highlightZone: 'OPP_FIELD',
+          };
+        return {
+          stepLabel: 'KORAK 3/3 · NAPAD',
+          whatItDoes: 'Napadni sa LINK-3 Decode Talker!',
+          doThis: 'Dodirni (ili prevuci na gore) Decode Talker na svojoj tabli!',
+          highlightCardId: 1861629,
+          highlightZone: 'FIELD',
+        };
       default:
         return null;
     }
@@ -597,14 +753,6 @@ export function DuelBoard() {
     Object.values(projected.cards).find(
       (c) => c.controllerId === pId && c.zone === zone && c.slotIndex === slot,
     );
-
-  const selectedInstance = selectedCardId
-    ? gameState.cards[selectedCardId]
-    : null;
-  const selectedActions =
-    selectedInstance && isViewerTurn
-      ? getCardActions(gameState, viewerId, selectedInstance.instanceId)
-      : null;
 
   const draggingCard = draggingCardId ? gameState.cards[draggingCardId] : null;
   const draggingDef = draggingCard ? getCardDefinition(draggingCard.cardId) : null;
@@ -1239,40 +1387,48 @@ export function DuelBoard() {
                 style={{ gridTemplateColumns: `repeat(${slotCount}, minmax(0, 1fr))` }}
               >
                 {/* Direct Attack Target Overlay on empty enemy monster zone */}
-                {attackingCardId && oppMonsters.length === 0 && attackerStats && (
+                {(attackingCardId || dragAttack) && oppMonsters.length === 0 && (
                   <button
                     type="button"
-                    onClick={() =>
+                    data-direct-attack="true"
+                    onClick={() => {
+                      if (!attackingCardId) return;
+                      playSfx('direct_attack_boom');
+                      triggerHaptic('heavy');
                       performAction({
                         type: 'DECLARE_ATTACK',
                         playerId: viewerId,
                         attackerId: attackingCardId,
                         targetId: null,
-                      })
-                    }
-                    className="absolute inset-0 z-20 rounded-xl border-2 border-rose-400 bg-rose-600/35 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 shadow-[0_0_28px_rgba(244,63,94,0.75)] animate-pulse cursor-pointer"
+                      });
+                    }}
+                    className="absolute inset-0 z-20 border-2 border-rose-400 bg-rose-600/38 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 shadow-[0_0_32px_rgba(244,63,94,0.85)] animate-pulse cursor-pointer"
                   >
-                    <span className="text-xs sm:text-sm font-black tracking-wider text-white flex items-center gap-1.5 drop-shadow">
+                    <span className="text-xs sm:text-sm font-hud font-black tracking-wider text-white flex items-center gap-1.5 drop-shadow">
                       <Swords className="w-4 h-4 text-amber-300" />
                       DIREKTAN NAPAD!
                     </span>
-                    <span className="font-mono text-[11px] font-black text-amber-200">
-                      -{attackerStats.atk} LP
-                    </span>
+                    {attackerStats && (
+                      <span className="font-hud text-[11px] font-black text-amber-200">
+                        -{attackerStats.atk} LP
+                      </span>
+                    )}
                   </button>
                 )}
 
                 {slots.map((slot) => {
                   const card = getSlotCard(oppId, 'MONSTER', slot);
                   const pred =
-                    card && attackingCardId
+                    card && (attackingCardId || dragAttack)
                       ? getBattlePrediction(card.instanceId)
                       : null;
+                  const chainNo = card ? chainLinkMap.get(card.instanceId) : undefined;
                   return (
                     <ZoneSlot key={slot} label="MON">
                       {card && (
                         <motion.div
                           key={card.instanceId}
+                          data-opp-monster={card.instanceId}
                           initial={{ scale: 1.4, y: -20, opacity: 0 }}
                           animate={{
                             scale: lungingCardId === card.instanceId ? 1.22 : 1,
@@ -1283,6 +1439,7 @@ export function DuelBoard() {
                           transition={{ type: 'spring', stiffness: 320, damping: 18 }}
                           className="relative"
                         >
+                          {chainNo && <ChainLinkSeal linkNumber={chainNo} />}
                           <YugiohCard
                             cardId={card.cardId}
                             faceDown={card.hidden || !card.faceUp}
@@ -1449,6 +1606,38 @@ export function DuelBoard() {
                 );
               })}
 
+              {/* VRAINS 1-Tap Link Summon Buttons! */}
+              {summonableLinks.map((lnk) => {
+                const lDef = getCardDefinition(lnk.cardId);
+                return (
+                  <button
+                    key={lnk.instanceId}
+                    type="button"
+                    onClick={() => {
+                      playSfx('link_summon');
+                      triggerHaptic('heavy');
+                      performAction({
+                        type: 'LINK_SUMMON',
+                        playerId: viewerId,
+                        linkInstanceId: lnk.instanceId,
+                      });
+                    }}
+                    className={`ygo-btn-cyan px-2.5 py-1.5 text-[10.5px] font-hud font-black text-slate-950 shadow-[0_0_20px_rgba(56,189,248,0.85)] animate-pulse flex items-center gap-1 cursor-pointer ${
+                      coachStep?.highlightButton === 'LINK'
+                        ? 'ring-2 ring-amber-300 scale-105'
+                        : ''
+                    }`}
+                    title={`Link Summon: ${lDef.name}`}
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>
+                      {coachStep?.highlightButton === 'LINK' ? '👆 ' : ''}
+                      LINK: {lDef.name}
+                    </span>
+                  </button>
+                );
+              })}
+
               {/* Duel Links Character Skill Button */}
               {viewer.skillId &&
                 getSkillDefinition(viewer.skillId).kind ===
@@ -1484,21 +1673,22 @@ export function DuelBoard() {
                 <button
                   type="button"
                   onClick={() => {
-                    playSfx('click');
+                    playSfx('phase_change');
+                    triggerHaptic('medium');
                     performAction({
                       type: 'CHANGE_PHASE',
                       playerId: viewerId,
                       nextPhase: 'BATTLE',
                     });
                   }}
-                  className={`rounded-lg bg-rose-500/95 hover:bg-rose-400 px-3 py-1.5 text-xs font-black text-white flex items-center gap-1 cursor-pointer shadow ${
+                  className={`ygo-btn-crimson px-3 py-1.5 text-xs font-hud font-black text-white flex items-center gap-1 cursor-pointer shadow ${
                     coachStep?.highlightButton === 'BATTLE'
-                      ? 'ring-2 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.9)] animate-bounce'
+                      ? 'ring-2 ring-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.95)] animate-bounce'
                       : ''
                   }`}
                 >
                   <Swords className="w-3.5 h-3.5" />
-                  {coachStep?.highlightButton === 'BATTLE' ? '👆 Battle!' : 'Battle'}
+                  {coachStep?.highlightButton === 'BATTLE' ? '👆 BATTLE!' : 'BATTLE'}
                 </button>
               )}
               {canEnterMain2 && (
@@ -1631,6 +1821,24 @@ export function DuelBoard() {
                       {card && (
                         <motion.div
                           key={card.instanceId}
+                          onPointerDown={(e) => {
+                            if (
+                              isViewerTurn &&
+                              gameState.phase === 'BATTLE' &&
+                              acts?.canAttack
+                            ) {
+                              const rect = (
+                                e.currentTarget as HTMLElement
+                              ).getBoundingClientRect();
+                              setDragAttack({
+                                attackerId: card.instanceId,
+                                startX: rect.left + rect.width / 2,
+                                startY: rect.top + rect.height / 2,
+                                currX: e.clientX,
+                                currY: e.clientY,
+                              });
+                            }
+                          }}
                           initial={{ scale: 1.55, y: 28, rotateX: -28, opacity: 0 }}
                           animate={{
                             scale: lungingCardId === card.instanceId ? 1.22 : 1,
@@ -1640,8 +1848,13 @@ export function DuelBoard() {
                             zIndex: lungingCardId === card.instanceId ? 45 : 1,
                           }}
                           transition={{ type: 'spring', stiffness: 340, damping: 18 }}
-                          className="relative"
+                          className="relative touch-none"
                         >
+                          {chainLinkMap.get(card.instanceId) && (
+                            <ChainLinkSeal
+                              linkNumber={chainLinkMap.get(card.instanceId)!}
+                            />
+                          )}
                           {coachStep?.highlightCardId === card.cardId && (
                             <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-amber-300 px-1.5 py-0.5 text-[9px] font-black text-slate-950 shadow-lg animate-bounce whitespace-nowrap">
                               👆 DODIRNI
@@ -1752,7 +1965,13 @@ export function DuelBoard() {
                           initial={{ scale: 1.35, y: 18, opacity: 0 }}
                           animate={{ scale: 1, y: 0, opacity: 1 }}
                           transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                          className="relative"
                         >
+                          {chainLinkMap.get(card.instanceId) && (
+                            <ChainLinkSeal
+                              linkNumber={chainLinkMap.get(card.instanceId)!}
+                            />
+                          )}
                           <YugiohCard
                             cardId={card.cardId}
                             faceDown={!card.faceUp}
@@ -2386,6 +2605,70 @@ export function DuelBoard() {
         </AnimatePresence>
       </motion.div>
 
+      {/* Master Duel Glowing Drag-to-Attack SVG Targeting Arrow */}
+      {dragAttack &&
+        Math.hypot(
+          dragAttack.currX - dragAttack.startX,
+          dragAttack.currY - dragAttack.startY,
+        ) > 22 && (
+          <svg
+            className="pointer-events-none fixed inset-0 z-[70] w-screen h-screen"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient
+                id="mdAttackArrowGrad"
+                x1="0%"
+                y1="100%"
+                x2="0%"
+                y2="0%"
+              >
+                <stop offset="0%" stopColor="#fbbf24" />
+                <stop offset="55%" stopColor="#f97316" />
+                <stop offset="100%" stopColor="#f43f5e" />
+              </linearGradient>
+              <marker
+                id="mdAttackHead"
+                markerWidth="10"
+                markerHeight="10"
+                refX="6"
+                refY="5"
+                orient="auto"
+              >
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#f43f5e" />
+              </marker>
+            </defs>
+            <line
+              x1={dragAttack.startX}
+              y1={dragAttack.startY}
+              x2={dragAttack.currX}
+              y2={dragAttack.currY}
+              stroke="rgba(244,63,94,0.35)"
+              strokeWidth="16"
+              strokeLinecap="round"
+            />
+            <line
+              x1={dragAttack.startX}
+              y1={dragAttack.startY}
+              x2={dragAttack.currX}
+              y2={dragAttack.currY}
+              stroke="url(#mdAttackArrowGrad)"
+              strokeWidth="6"
+              strokeDasharray="12 6"
+              strokeLinecap="round"
+              markerEnd="url(#mdAttackHead)"
+            />
+            <circle
+              cx={dragAttack.currX}
+              cy={dragAttack.currY}
+              r="14"
+              fill="rgba(244,63,94,0.22)"
+              stroke="#fbbf24"
+              strokeWidth="2.5"
+            />
+          </svg>
+        )}
+
       {/* Right Desktop Inspector & Log */}
       <CardInspector />
 
@@ -2393,6 +2676,25 @@ export function DuelBoard() {
       <PromptModal />
       <ZoneModal />
     </div>
+  );
+}
+
+function ChainLinkSeal({ linkNumber }: { linkNumber: number }) {
+  return (
+    <motion.div
+      initial={{ scale: 0, rotate: -90 }}
+      animate={{ scale: 1, rotate: 0 }}
+      className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+    >
+      <div className="w-10 h-10 rounded-full border-2 border-amber-300 bg-slate-950/90 shadow-[0_0_24px_rgba(251,191,36,0.95)] flex flex-col items-center justify-center animate-pulse">
+        <span className="text-[7px] font-hud font-bold text-amber-200 leading-none">
+          CHAIN
+        </span>
+        <span className="text-xs font-hud font-black text-amber-300 leading-none">
+          CL{linkNumber}
+        </span>
+      </div>
+    </motion.div>
   );
 }
 

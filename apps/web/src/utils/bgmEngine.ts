@@ -1,17 +1,22 @@
 import { useSettingsStore } from '../stores/settingsStore';
 
-/**
- * Lightweight Web Audio Duel Arena BGM Sequencer:
- * - Normal Mode (~124 BPM): dramatic D-minor driving duel rhythm & arpeggio
- * - Climax Mode (~150 BPM): high-energy heroic motif when either player <= 25% LP!
- */
+export type BgmMode = 'LOBBY' | 'DUEL' | 'CLIMAX' | 'VICTORY';
+
 let ctx: AudioContext | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let running = false;
-let isClimax = false;
+let currentMode: BgmMode = 'DUEL';
 let step = 0;
 
-// D minor / heroic duel progression (Hz)
+const LOBBY_PAD = [
+  146.83, 146.83, 174.61, 174.61, 130.81, 130.81, 164.81, 164.81,
+  116.54, 116.54, 130.81, 130.81, 146.83, 146.83, 220.0, 196.0,
+];
+const LOBBY_ARP = [
+  440.0, 523.25, 587.33, 440.0, 392.0, 440.0, 523.25, 392.0,
+  349.23, 440.0, 523.25, 587.33, 659.25, 587.33, 523.25, 440.0,
+];
+
 const NORMAL_BASS = [
   146.83, 146.83, 146.83, 174.61, 130.81, 130.81, 116.54, 130.81,
   146.83, 146.83, 164.81, 174.61, 196.0, 174.61, 164.81, 130.81,
@@ -28,6 +33,11 @@ const CLIMAX_BASS = [
 const CLIMAX_LEAD = [
   587.33, 523.25, 440.0, 523.25, 587.33, 659.25, 698.46, 659.25,
   587.33, 698.46, 880.0, 783.99, 698.46, 659.25, 587.33, 523.25,
+];
+
+const VICTORY_LEAD = [
+  523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 587.33, 783.99,
+  659.25, 783.99, 880.0, 1046.5, 1174.66, 1046.5, 783.99, 659.25,
 ];
 
 function ensureCtx(): AudioContext | null {
@@ -61,7 +71,7 @@ function playNote(
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
   g.gain.setValueAtTime(0.0001, now);
-  g.gain.linearRampToValueAtTime(Math.max(0.0002, gainVal), now + 0.015);
+  g.gain.linearRampToValueAtTime(Math.max(0.0002, gainVal), now + 0.018);
   g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   osc.connect(g);
   g.connect(audio.destination);
@@ -78,12 +88,22 @@ function tick() {
   const vol = Math.max(0.05, Math.min(1, settings.bgmVolume ?? 0.35));
   const idx = step % 16;
 
-  if (isClimax) {
+  if (currentMode === 'LOBBY') {
+    if (idx % 2 === 0) {
+      playNote(audio, LOBBY_PAD[idx], 0.52, 'sine', 0.042 * vol);
+    }
+    playNote(audio, LOBBY_ARP[idx], 0.28, 'triangle', 0.026 * vol);
+  } else if (currentMode === 'CLIMAX') {
     playNote(audio, CLIMAX_BASS[idx], 0.16, 'sawtooth', 0.045 * vol);
     playNote(audio, CLIMAX_LEAD[idx], 0.18, 'triangle', 0.055 * vol);
     if (idx % 2 === 0) {
       playNote(audio, 92, 0.06, 'square', 0.03 * vol);
     }
+  } else if (currentMode === 'VICTORY') {
+    if (idx % 2 === 0) {
+      playNote(audio, 261.63, 0.34, 'triangle', 0.038 * vol);
+    }
+    playNote(audio, VICTORY_LEAD[idx], 0.24, 'sine', 0.048 * vol);
   } else {
     if (idx % 2 === 0) {
       playNote(audio, NORMAL_BASS[idx], 0.28, 'triangle', 0.05 * vol);
@@ -95,13 +115,20 @@ function tick() {
 
 function restartInterval() {
   if (timer) clearInterval(timer);
-  const stepMs = isClimax ? 195 : 245;
+  const stepMs =
+    currentMode === 'CLIMAX'
+      ? 192
+      : currentMode === 'LOBBY'
+        ? 330
+        : currentMode === 'VICTORY'
+          ? 250
+          : 245;
   timer = setInterval(tick, stepMs);
 }
 
-export function startDuelBgm(climax = false): void {
+export function startBgmMode(mode: BgmMode): void {
   const settings = useSettingsStore.getState();
-  isClimax = climax;
+  currentMode = mode;
   if (!settings.bgmEnabled) {
     stopDuelBgm();
     return;
@@ -116,9 +143,14 @@ export function startDuelBgm(climax = false): void {
   restartInterval();
 }
 
+export function startDuelBgm(climax = false): void {
+  startBgmMode(climax ? 'CLIMAX' : 'DUEL');
+}
+
 export function setDuelBgmClimax(climax: boolean): void {
-  if (isClimax === climax) return;
-  isClimax = climax;
+  const next: BgmMode = climax ? 'CLIMAX' : 'DUEL';
+  if (currentMode === next) return;
+  currentMode = next;
   if (running) {
     restartInterval();
   }

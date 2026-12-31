@@ -3474,5 +3474,287 @@
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/12607053.jpg",
     "accentColor": "#be185d",
     "trapType": "Normal"
+  },
+  {
+    "id": 16178681,
+    "name": "Odd-Eyes Pendulum Dragon",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "pendulum",
+    "race": "Dragon",
+    "description": "[ Pendulum Effect ] \nYou can reduce the battle damage you take from an attack involving a Pendulum Monster you control to 0. During your End Phase: You can destroy this card, and if you do, add 1 Pendulum Monster with 1500 or less ATK from your Deck to your hand. You can only use each Pendulum Effect of \"Odd-Eyes Pendulum Dragon\" once per turn.\n\n[ Monster Effect ] \nIf this card battles an opponent's monster, any battle damage this card inflicts to your opponent is doubled.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/16178681.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/16178681.jpg",
+    "accentColor": "#ef4444",
+    "attribute": "DARK",
+    "level": 7,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Effect",
+      "Pendulum"
+    ],
+    "pendulumScale": 4
+  },
+  {
+    "id": 40318957,
+    "name": "Performapal Skullcrobat Joker",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "pendulum",
+    "race": "Spellcaster",
+    "description": "[ Pendulum Effect ] \nYou cannot Pendulum Summon monsters, except \"Performapal\" monsters, \"Magician\" Pendulum Monsters, and \"Odd-Eyes\" monsters. This effect cannot be negated.\n\n[ Monster Effect ] \nWhen this card is Normal Summoned: You can add 1 \"Performapal\" monster, \"Magician\" Pendulum Monster, or \"Odd-Eyes\" monster from your Deck to your hand, except \"Performapal Skullcrobat Joker\".",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/40318957.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/40318957.jpg",
+    "accentColor": "#f97316",
+    "attribute": "DARK",
+    "level": 4,
+    "atk": 1800,
+    "def": 100,
+    "subtypes": [
+      "Effect",
+      "Pendulum"
+    ],
+    "pendulumScale": 8
+  },
+  {
+    "id": 94415058,
+    "name": "Stargazer Magician",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "pendulum",
+    "race": "Spellcaster",
+    "description": "[ Pendulum Effect ] \nIf a Pendulum Monster you control battles, your opponent cannot activate Spell Cards until the end of the Damage Step. Unless you have a \"Magician\" card or \"Odd-Eyes\" card in your other Pendulum Zone, this card's Pendulum Scale becomes 4.\n\n[ Monster Effect ] \nOnce per turn, when exactly 1 other Pendulum Monster you control (and no other cards) is returned to your hand by an opponent's card effect (except during the Damage Step): You can Special Summon 1 monster from your hand with the same name as that returned to the hand.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/94415058.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/94415058.jpg",
+    "accentColor": "#38bdf8",
+    "attribute": "DARK",
+    "level": 5,
+    "atk": 1200,
+    "def": 2400,
+    "subtypes": [
+      "Effect",
+      "Pendulum"
+    ],
+    "pendulumScale": 1
+  },
+  {
+    "id": 20409757,
+    "name": "Timegazer Magician",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "pendulum",
+    "race": "Spellcaster",
+    "description": "[ Pendulum Effect ] \nYou must control no monsters to activate this card. If a Pendulum Monster you control battles, your opponent cannot activate Trap Cards until the end of the Damage Step. Unless you have a \"Magician\" card or \"Odd-Eyes\" card in your other Pendulum Zone, this card's Pendulum Scale becomes 4.\n\n[ Monster Effect ] \nEach turn, the first card(s) in your Pendulum Zone that would be destroyed by an opponent's card effect, is not destroyed.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/20409757.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/20409757.jpg",
+    "accentColor": "#a855f7",
+    "attribute": "DARK",
+    "level": 3,
+    "atk": 1200,
+    "def": 600,
+    "subtypes": [
+      "Effect",
+      "Pendulum"
+    ],
+    "pendulumScale": 8
+  },
+  {
+    "id": 53208660,
+    "name": "Pendulum Call",
+    "era": "ARCV",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "description": "Discard 1 card; add 2 \"Magician\" Pendulum Monsters with different names from your Deck to your hand, also, until the end of your opponent's next turn after this card resolves, \"Magician\" cards in your Pendulum Zones cannot be destroyed by card effects. You can only activate 1 \"Pendulum Call\" per turn. You cannot activate this card if you activated a \"Magician\" monster's Pendulum Effect this turn.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/53208660.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/53208660.jpg",
+    "accentColor": "#10b981",
+    "spellType": "Normal"
+  },
+  {
+    "id": 1861629,
+    "name": "Decode Talker",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "link",
+    "race": "Cyberse",
+    "description": "2+ Effect Monsters\r\nGains 500 ATK for each monster it points to. When your opponent activates a card or effect that targets a card(s) you control (Quick Effect): You can Tribute 1 monster this card points to; negate the activation, and if you do, destroy that card.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/1861629.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/1861629.jpg",
+    "accentColor": "#0ea5e9",
+    "attribute": "DARK",
+    "level": 0,
+    "atk": 2300,
+    "def": 0,
+    "subtypes": [
+      "Link"
+    ],
+    "linkVal": 3,
+    "linkMarkers": [
+      "Top",
+      "Bottom-Left",
+      "Bottom-Right"
+    ]
+  },
+  {
+    "id": 5043010,
+    "name": "Firewall Dragon",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "link",
+    "race": "Cyberse",
+    "description": "2+ monsters\r\nOnce while face-up on the field (Quick Effect): You can target monsters on the field and/or GY up to the number of monsters co-linked to this card; return them to the hand. If a monster this card points to is destroyed by battle or sent to the GY: You can Special Summon 1 Cyberse monster from your hand. You can only use each effect of \"Firewall Dragon\" once per turn.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/5043010.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/5043010.jpg",
+    "accentColor": "#38bdf8",
+    "attribute": "LIGHT",
+    "atk": 2500,
+    "def": 0,
+    "subtypes": [
+      "Link"
+    ],
+    "linkVal": 4,
+    "linkMarkers": [
+      "Top",
+      "Left",
+      "Right",
+      "Bottom"
+    ]
+  },
+  {
+    "id": 98978921,
+    "name": "Link Spider",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "link",
+    "race": "Cyberse",
+    "description": "1 Normal Monster\r\nOnce per turn: You can Special Summon 1 Level 4 or lower Normal Monster from your hand to your zone this card points to.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/98978921.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/98978921.jpg",
+    "accentColor": "#22c55e",
+    "attribute": "EARTH",
+    "level": 0,
+    "atk": 1000,
+    "def": 0,
+    "subtypes": [
+      "Link"
+    ],
+    "linkVal": 1,
+    "linkMarkers": [
+      "Bottom"
+    ]
+  },
+  {
+    "id": 36033786,
+    "name": "Cyberse Wizard",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Cyberse",
+    "description": "Once per turn: You can target 1 Attack Position opponent's monster; change it to Defense Position, and if you do, for the rest of this turn, your monsters cannot attack, except to attack that monster, and if your Cyberse monster attacks a Defense Position monster, inflict piercing battle damage to your opponent.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/36033786.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/36033786.jpg",
+    "accentColor": "#60a5fa",
+    "attribute": "LIGHT",
+    "level": 4,
+    "atk": 1800,
+    "def": 800,
+    "subtypes": [
+      "Effect"
+    ]
+  },
+  {
+    "id": 61583217,
+    "name": "Cynet Universe",
+    "era": "VRAINS",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Field",
+    "description": "All Link Monsters you control gain 300 ATK. Once per turn: You can target 1 monster in the GY; shuffle it into the Deck. If this card on the field is destroyed by a card effect: Send all monsters in the Extra Monster Zones to the GY.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/61583217.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/61583217.jpg",
+    "accentColor": "#06b6d4",
+    "spellType": "Field"
+  },
+  {
+    "id": 41721210,
+    "name": "Dark Magician the Dragon Knight",
+    "era": "SEVENS",
+    "cardType": "MONSTER",
+    "frameType": "fusion",
+    "race": "Dragon",
+    "description": "\"Dark Magician\" + 1 Dragon monster\r\nThis card's name becomes \"Dark Magician\" while on the field or in the GY. Your opponent cannot target Spells/Traps you control with card effects, also they cannot be destroyed by your opponent's card effects.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/41721210.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/41721210.jpg",
+    "accentColor": "#a855f7",
+    "attribute": "DARK",
+    "level": 8,
+    "atk": 3000,
+    "def": 2500,
+    "subtypes": [
+      "Fusion"
+    ],
+    "fusionMaterials": [
+      46986414,
+      28279543
+    ]
+  },
+  {
+    "id": 93717133,
+    "name": "Galaxy-Eyes Photon Dragon",
+    "era": "GORUSH",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Dragon",
+    "description": "You can Special Summon this card (from your hand) by Tributing 2 monsters with 2000 or more ATK. During the Battle Step, if this card battles an opponent's monster (Quick Effect): You can target that opponent's monster; banish both this card from the field and that target. Return those banished monsters to the field at the end of the Battle Phase, and if you banished an Xyz Monster, this card gains 500 ATK for each material it had when it was banished.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/93717133.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/93717133.jpg",
+    "accentColor": "#38bdf8",
+    "attribute": "LIGHT",
+    "level": 8,
+    "atk": 3000,
+    "def": 2500,
+    "subtypes": [
+      "Effect"
+    ]
+  },
+  {
+    "id": 65367484,
+    "name": "Photon Thrasher",
+    "era": "GORUSH",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Warrior",
+    "description": "Cannot be Normal Summoned/Set. Must first be Special Summoned (from your hand) while you control no monsters. Cannot attack if you control another monster.",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/65367484.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/65367484.jpg",
+    "accentColor": "#60a5fa",
+    "attribute": "LIGHT",
+    "level": 4,
+    "atk": 2100,
+    "def": 0,
+    "subtypes": [
+      "Effect"
+    ]
+  },
+  {
+    "id": 98555327,
+    "name": "Galaxy Wizard",
+    "era": "GORUSH",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "race": "Spellcaster",
+    "description": "Once per turn: You can increase this card's Level by 4 until the end of this turn. You can Tribute this card; add 1 \"Galaxy\" card from your Deck to your hand, except \"Galaxy Wizard\".",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/98555327.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/98555327.jpg",
+    "accentColor": "#818cf8",
+    "attribute": "LIGHT",
+    "level": 4,
+    "atk": 0,
+    "def": 1800,
+    "subtypes": [
+      "Effect"
+    ]
   }
 ]

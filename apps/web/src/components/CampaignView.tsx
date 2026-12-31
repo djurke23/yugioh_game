@@ -112,6 +112,32 @@ const WORLD_META: Record<string, WorldVisualMeta> = {
       'Odvajanjem Overlay jedinica aktiviraš specijalne efekte (Utopia poništava napad, Gagaga Cowboy radi 800 Burn!).',
     ],
   },
+  arcv_miami: {
+    shortName: 'Maiami City',
+    eraTag: 'ARC-V · Pendulum',
+    backdropImage: '/assets/worlds/arcv_miami.jpg',
+    tutorialPuzzleId: 'puzzle_arcv_pendulum',
+    tutorialTitle: 'Tutorijal Sveta: Pendulum Summon',
+    tutorialSubtitle: 'Aktiviraj Pendulum Call da prizoveš Odd-Eyes Pendulum Dragon (2500 ATK) bez žrtvovanja!',
+    learnBullets: [
+      'Pendulum čudovišta (Odd-Eyes, Skullcrobat Joker, Stargazer & Timegazer) imaju specijalnu Pendulum energiju.',
+      'Pendulum Call direktno specijalno priziva najjače Pendulum čudovište iz ruke ili špila!',
+      'Yuyina veština Pendulum Showtime daje +300 ATK i dodaje Pendulum Call u ruku.',
+    ],
+  },
+  vrains_nexus: {
+    shortName: 'LINK VRAINS',
+    eraTag: 'VRAINS · Link',
+    backdropImage: '/assets/worlds/vrains_nexus.jpg',
+    tutorialPuzzleId: 'puzzle_vrains_link',
+    tutorialTitle: 'Tutorijal Sveta: Link Summon Mreža',
+    tutorialSubtitle: 'Poveži 3 čudovišta u LINK-3 Decode Talker (+500 ATK za svako povezano čudovište)!',
+    learnBullets: [
+      'Link čudovišta (plavi okvir u Extra Deck-u) nemaju DEF i uvek su u ATK poziciji.',
+      'Kada imaš dovoljno čudovišta na tabli (npr. 3 za LINK-3), na sredini table zasvetli plavo dugme "LINK"!',
+      'Decode Talker dobija +500 ATK za svako drugo čudovište na tvojoj tabli (2300 → 2800+ ATK)!',
+    ],
+  },
 };
 
 interface CampaignViewProps {

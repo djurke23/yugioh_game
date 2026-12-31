@@ -7,6 +7,8 @@ export type PuzzleFormatBadge =
   | 'GX Fusion'
   | 'Edison 2010'
   | 'ZEXAL Xyz'
+  | 'ARC-V Pendulum'
+  | 'VRAINS Link'
   | 'Master';
 
 export interface PuzzleFieldMonster {
@@ -191,6 +193,57 @@ export const DUEL_PUZZLES: DuelPuzzleDefinition[] = [
     p2SpellTraps: [],
     p2Gy: [],
     rewards: { gold: 300, gems: 60 },
+  },
+  {
+    id: 'puzzle_arcv_pendulum',
+    order: 7,
+    title: '7. ARC-V: Pendulum Call & Odd-Eyes OTK!',
+    formatBadge: 'ARC-V Pendulum',
+    difficulty: 'SREDNJE',
+    playerCharacterId: 'yuya',
+    opponentCharacterId: 'kaiba',
+    summary: 'Aktiviraj Pendulum Call da prizoveš Odd-Eyes Pendulum Dragon direktno na tablu i pobediš u 1 napadu!',
+    objective: 'Prizovi Odd-Eyes Pendulum Dragon pomoću Pendulum Call i završi duel!',
+    hint: 'Dodirni Pendulum Call u ruci → Aktiviraj (specijalno priziva Odd-Eyes 2500 ATK) → uđi u Battle i napadni direktno!',
+    p1Lp: 1500,
+    p2Lp: 2400,
+    p1Hand: [53208660, 16178681],
+    p1FieldMonsters: [],
+    p1SpellTraps: [],
+    p1ExtraDeck: [],
+    p1Gy: [],
+    p2FieldMonsters: [],
+    p2SpellTraps: [],
+    p2Gy: [],
+    rewards: { gold: 260, gems: 55 },
+  },
+  {
+    id: 'puzzle_vrains_link',
+    order: 8,
+    title: '8. VRAINS: Link Summon Decode Talker!',
+    formatBadge: 'VRAINS Link',
+    difficulty: 'TEŠKO',
+    playerCharacterId: 'yusaku',
+    opponentCharacterId: 'yudias',
+    summary: 'Spoji 3 čudovišta u Link-3 mrežu za Decode Talker (2300 ATK + 500 za svako drugo čudovište = 2800 ATK)!',
+    objective: 'Izvedi Link Summon za Decode Talker i sruši protivnika u ovom potezu!',
+    hint: 'Klikni plavo dugme "LINK: Decode Talker" na sredini table (spaja 3 čudovišta), pa uđi u Battle i napadni direktno!',
+    p1Lp: 1200,
+    p2Lp: 2600,
+    p1Hand: [],
+    p1FieldMonsters: [
+      { cardId: 36033786, position: 'ATK', faceUp: true },
+      { cardId: 14898066, position: 'ATK', faceUp: true },
+      { cardId: 91152256, position: 'ATK', faceUp: true },
+      { cardId: 50930991, position: 'ATK', faceUp: true },
+    ],
+    p1SpellTraps: [],
+    p1ExtraDeck: [1861629],
+    p1Gy: [],
+    p2FieldMonsters: [],
+    p2SpellTraps: [],
+    p2Gy: [],
+    rewards: { gold: 280, gems: 60 },
   },
 ];
 

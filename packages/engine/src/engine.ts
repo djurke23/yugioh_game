@@ -12,6 +12,7 @@ import {
   getEffectiveStats,
   getFreeSlot,
   getFusionMaterialMatches,
+  getLinkMaterialCombo,
   getOpponent,
   getSummonableFusionMonsters,
   getSynchroMaterialCombo,
@@ -408,6 +409,9 @@ export function dispatchAction(
     case 'XYZ_SUMMON':
       error = handleXyzSummon(state, action, events);
       break;
+    case 'LINK_SUMMON':
+      error = handleLinkSummon(state, action, events);
+      break;
     case 'SUBMIT_CHOICE':
       error = 'Trenutno nema aktivnog izbora.';
       break;
@@ -592,6 +596,74 @@ function handleXyzSummon(
   events.push({
     type: 'LOG',
     message: `XYZ SUMMON! ${state.players[action.playerId].name} preklapa 2 čudovišta i priziva ${getCardDefinition(xyz.cardId).name} (2 Overlay Units)!`,
+  });
+
+  openChainWindow(
+    state,
+    getOpponent(action.playerId),
+    {
+      windowType: 'POST_SUMMON',
+      triggerEvent: summonEvent,
+      passedPlayers: [],
+    },
+    events,
+  );
+  return undefined;
+}
+
+function handleLinkSummon(
+  state: GameState,
+  action: Extract<GameAction, { type: 'LINK_SUMMON' }>,
+  events: GameEvent[],
+): string | undefined {
+  if (!isMainPhase(state.phase)) {
+    return 'Link Summon je moguć samo u Main Phase.';
+  }
+  const linkCard = state.cards[action.linkInstanceId];
+  if (
+    !linkCard ||
+    linkCard.controllerId !== action.playerId ||
+    linkCard.zone !== 'EXTRA'
+  ) {
+    return 'Link čudovište mora biti u tvom Extra Deck-u.';
+  }
+  const materials = getLinkMaterialCombo(state, action.playerId, linkCard.cardId);
+  if (!materials) {
+    return 'Nemaš dovoljno čudovišta na tabli za Link Summon!';
+  }
+
+  for (const mId of materials) {
+    sendToGY(state, mId, events, 'EFFECT');
+  }
+
+  const slot = getFreeSlot(state, action.playerId, 'MONSTER');
+  if (slot === null) {
+    return 'Nema slobodne Monster zone.';
+  }
+
+  linkCard.zone = 'MONSTER';
+  linkCard.slotIndex = slot;
+  linkCard.position = 'ATK';
+  linkCard.faceUp = true;
+  linkCard.turnSummoned = state.turnNumber;
+  linkCard.turnPlaced = state.turnNumber;
+  linkCard.hasAttacked = false;
+  linkCard.hasChangedPosition = false;
+  linkCard.attachedMaterialIds = [];
+
+  const def = getCardDefinition(linkCard.cardId);
+  const summonEvent: GameEvent = {
+    type: 'MONSTER_SUMMONED',
+    playerId: action.playerId,
+    cardInstanceId: linkCard.instanceId,
+    cardId: linkCard.cardId,
+    summonType: 'LINK',
+    position: 'ATK',
+  };
+  events.push(summonEvent);
+  events.push({
+    type: 'LOG',
+    message: `LINK SUMMON! ${state.players[action.playerId].name} povezuje ${materials.length} čudovišta u LINK-${def.linkVal ?? materials.length}: ${def.name}!`,
   });
 
   openChainWindow(

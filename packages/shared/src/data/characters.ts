@@ -16,7 +16,11 @@ export type CharacterId =
   | 'jaden'
   | 'zane'
   | 'yusei'
-  | 'yuma';
+  | 'yuma'
+  | 'yuya'
+  | 'yusaku'
+  | 'yuga'
+  | 'yudias';
 
 export type SkillId =
   | 'destiny_draw'
@@ -38,7 +42,15 @@ export type SkillId =
   | 'mark_of_the_dragon'
   | 'tuning_accel'
   | 'zexal_weapon'
-  | 'overlay_network';
+  | 'overlay_network'
+  | 'pendulum_showtime'
+  | 'swing_of_pendulum'
+  | 'storm_access'
+  | 'cynet_field'
+  | 'sevens_road_rush'
+  | 'rush_draw_spirit'
+  | 'galactica_force'
+  | 'velgear_photon_surge';
 
 export interface CharacterSkillMeta {
   id: SkillId;
@@ -53,7 +65,7 @@ export interface CharacterProfile {
   id: CharacterId;
   name: string;
   title: string;
-  era: 'DM' | 'GX' | '5DS' | 'ZEXAL';
+  era: 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS' | 'SEVENS' | 'GORUSH';
   portraitUrl: string;
   accentColor: string;
   aceCardId: number;
@@ -765,6 +777,272 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
           62279055, 29401950,
         ],
         extraDeck: [84013237, 84013237, 12014404, 12014404],
+      },
+    },
+  },
+  yuya: {
+    id: 'yuya',
+    name: 'Yuya Sakaki',
+    title: 'ARC-V Pendulum Entertainer',
+    era: 'ARCV',
+    portraitUrl: '/portraits/yuya.jpg',
+    accentColor: '#ef4444',
+    aceCardId: 16178681,
+    aceDialogue: 'Dame i gospodo! Njihaj se, klatno duše — Odd-Eyes Pendulum Dragon!',
+    skillDialogue: 'Šou tek počinje! Pendulum Energija se pali!',
+    victoryDialogue: 'Osmeh za publiku — to je pravi Entertainment Duel!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Otključan za ARC-V dimenziju',
+    skills: [
+      {
+        id: 'pendulum_showtime',
+        name: 'Pendulum Showtime!',
+        description:
+          'Jednom po duelu u Main Phase: Dodaje "Pendulum Call" u ruku i daje svim tvojim čudovištima +300 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'swing_of_pendulum',
+        name: 'Swing of Pendulum',
+        description:
+          'Jednom po duelu (kada imaš ≤ 70% LP): Specijalno prizovi "Odd-Eyes Pendulum Dragon" pravo na tablu!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          16178681, 16178681,
+          40318957, 40318957, 40318957,
+          94415058, 94415058,
+          20409757, 20409757,
+          14898066, 14898066,
+          53208660, 53208660,
+          55144522, 83764718, 70046172, 5318639, 44095762, 56120475, 97077563,
+        ],
+        extraDeck: [84013237, 12014404],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          16178681, 16178681, 16178681,
+          40318957, 40318957, 40318957,
+          94415058, 94415058, 94415058,
+          20409757, 20409757, 20409757,
+          14898066, 14898066, 14898066,
+          97590747, 97590747, 97590747,
+          26202165, 26202165,
+          53208660, 53208660, 53208660,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563,
+          62279055, 29401950,
+        ],
+        extraDeck: [84013237, 12014404],
+      },
+    },
+  },
+  yusaku: {
+    id: 'yusaku',
+    name: 'Playmaker (Yusaku)',
+    title: 'VRAINS Cyberse Link Master',
+    era: 'VRAINS',
+    portraitUrl: '/portraits/yusaku.jpg',
+    accentColor: '#0ea5e9',
+    aceCardId: 1861629,
+    aceDialogue: 'Pojavi se, kolo koje vodi u budućnost! Link Summon — Decode Talker!',
+    skillDialogue: 'Into the VRAINS! Aktiviram Storm Access!',
+    victoryDialogue: 'Tri razloga zašto si izgubio — moja Link mreža je nepobediva.',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Otključan za VRAINS Link mrežu',
+    skills: [
+      {
+        id: 'cynet_field',
+        name: 'Cynet Universe',
+        description:
+          'Početak duela: Automatski aktivira Field Spell "Cynet Universe" (+300 ATK za sve Cyberse čudovišta)!',
+        kind: 'PASSIVE_START_OF_DUEL',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'storm_access',
+        name: 'Storm Access!',
+        description:
+          'Jednom po duelu (kada imaš ≤ 70% LP): Dodaje "Cyberse Wizard" u ruku i daje svim Cyberse čudovištima +500 ATK!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          36033786, 36033786, 36033786,
+          14898066, 14898066, 14898066,
+          91152256, 91152256,
+          97590747, 97590747,
+          61583217, 61583217,
+          55144522, 83764718, 70046172, 5318639, 44095762, 56120475, 97077563, 73915051,
+        ],
+        extraDeck: [1861629, 1861629, 5043010, 98978921],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          36033786, 36033786, 36033786,
+          14898066, 14898066, 14898066,
+          97590747, 97590747, 97590747,
+          91152256, 91152256, 91152256,
+          50930991, 50930991, 50930991,
+          26202165, 26202165, 78010363, 78010363,
+          61583217, 61583217, 61583217,
+          73915051, 73915051,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563,
+          62279055,
+        ],
+        extraDeck: [1861629, 1861629, 5043010, 98978921],
+      },
+    },
+  },
+  yuga: {
+    id: 'yuga',
+    name: 'Yuga Ohdo',
+    title: 'SEVENS Rush Duel Inventor',
+    era: 'SEVENS',
+    portraitUrl: '/portraits/yuga.jpg',
+    accentColor: '#f59e0b',
+    aceCardId: 41721210,
+    aceDialogue: 'Vreme je za moj put! Rush Road Fusion — Dark Magician the Dragon Knight!',
+    skillDialogue: 'Hajde da ubrzamo ritam! Rush Road aktivacija!',
+    victoryDialogue: 'To je bio pravi Rush Duel — brzo, zabavno i nezaboravno!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Otključan za SEVENS Rush stil',
+    skills: [
+      {
+        id: 'sevens_road_rush',
+        name: 'Sevens Road Rush!',
+        description:
+          'Jednom po duelu u Main Phase: Vučeš 1 dodatnu kartu i svi tvoji Spellcaster/Dragon dobijaju +300 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'rush_draw_spirit',
+        name: 'Road of Magic (+600)',
+        description:
+          'Jednom po duelu u Main Phase: Tvoje najjače čudovište dobija +600 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          46986414, 46986414,
+          28279543, 28279543,
+          38033121, 38033121,
+          50930991, 50930991, 50930991,
+          97590747, 97590747,
+          24094653, 24094653,
+          55144522, 83764718, 70046172, 5318639, 44095762, 56120475, 97077563,
+        ],
+        extraDeck: [41721210, 41721210],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          46986414, 46986414, 46986414,
+          28279543, 28279543, 28279543,
+          38033121, 38033121,
+          50930991, 50930991, 50930991,
+          97590747, 97590747, 97590747,
+          15025844, 15025844, 15025844,
+          26202165, 26202165, 78010363,
+          24094653, 24094653, 24094653,
+          59197169, 59197169,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 97077563,
+        ],
+        extraDeck: [41721210, 41721210],
+      },
+    },
+  },
+  yudias: {
+    id: 'yudias',
+    name: 'Yudias Velgear',
+    title: 'GO RUSH!! Galaxy Commander',
+    era: 'GORUSH',
+    portraitUrl: '/portraits/yudias.jpg',
+    accentColor: '#38bdf8',
+    aceCardId: 93717133,
+    aceDialogue: 'Svetlosti svemira, spusti se na ovu arenu — Galaxy-Eyes Photon Dragon!',
+    skillDialogue: 'Za mir moje galaksije! Aktiviram Galactica Force!',
+    victoryDialogue: 'Čast mi je bila da se borim protiv tebe, zemaljski duelisto!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Otključan za GO RUSH!! Galaksiju',
+    skills: [
+      {
+        id: 'galactica_force',
+        name: 'Galactica Force (+400)',
+        description:
+          'Jednom po duelu u Main Phase: Sva tvoja LIGHT i Dragon čudovišta dobijaju +400 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'velgear_photon_surge',
+        name: 'Velgear Photon Surge',
+        description:
+          'Jednom po duelu u Main Phase: Dodaje "Photon Thrasher" (2100 ATK) direktno u tvoju ruku!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 3,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          93717133, 93717133,
+          65367484, 65367484, 65367484,
+          98555327, 98555327,
+          14898066, 14898066,
+          50930991, 50930991,
+          50913601, 55144522, 83764718, 70046172, 5318639, 44095762, 56120475, 97077563, 12580477,
+        ],
+        extraDeck: [84013237, 12014404],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          93717133, 93717133, 93717133,
+          65367484, 65367484, 65367484,
+          98555327, 98555327, 98555327,
+          14898066, 14898066, 14898066,
+          50930991, 50930991, 50930991,
+          97590747, 97590747, 97590747,
+          26202165, 26202165,
+          50913601, 50913601,
+          55144522, 79571449, 83764718, 12580477,
+          53129443, 5318639, 5318639, 14087893,
+          70046172, 70046172, 40619825, 40619825,
+          44095762, 56120475, 56120475, 97077563,
+          62279055, 29401950,
+        ],
+        extraDeck: [84013237, 12014404],
       },
     },
   },

@@ -1828,4 +1828,486 @@ export function registerDmPhase2Effects(): void {
       },
     ],
   });
+
+  // 53208660: Pendulum Call (ARC-V) — Special Summon 1 Pendulum Monster from hand or Deck!
+  registerCardScript(53208660, {
+    effects: [
+      {
+        id: 'pendulum_call_summon',
+        label: 'Pendulum Call (Specijalno prizovi Pendulum čudovište!)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId }) => {
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          const handPend = getCardsInZone(state, playerId, 'HAND').some(
+            (c) => getCardDefinition(c.cardId).frameType === 'pendulum',
+          );
+          const deckPend = state.deckOrder[playerId].some((id) => {
+            const c = state.cards[id];
+            return c && getCardDefinition(c.cardId).frameType === 'pendulum';
+          });
+          return handPend || deckPend;
+        },
+        resolve: ({ state, playerId, events }) => {
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          const handPends = getCardsInZone(state, playerId, 'HAND')
+            .filter((c) => getCardDefinition(c.cardId).frameType === 'pendulum')
+            .sort(
+              (a, b) =>
+                (getCardDefinition(b.cardId).atk ?? 0) -
+                (getCardDefinition(a.cardId).atk ?? 0),
+            );
+          let chosen = handPends[0];
+          if (!chosen) {
+            const deckId = state.deckOrder[playerId].find((id) => {
+              const c = state.cards[id];
+              return c && getCardDefinition(c.cardId).frameType === 'pendulum';
+            });
+            if (deckId) {
+              chosen = state.cards[deckId];
+              state.deckOrder[playerId] = state.deckOrder[playerId].filter(
+                (id) => id !== deckId,
+              );
+            }
+          }
+          if (!chosen) return;
+          chosen.zone = 'MONSTER';
+          chosen.slotIndex = slot;
+          chosen.position = 'ATK';
+          chosen.faceUp = true;
+          chosen.turnSummoned = state.turnNumber;
+          chosen.turnPlaced = state.turnNumber;
+          chosen.hasAttacked = false;
+          chosen.hasChangedPosition = false;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: chosen.instanceId,
+            cardId: chosen.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+          events.push({
+            type: 'LOG',
+            message: `PENDULUM CALL! Specijalno prizvano: ${getCardDefinition(chosen.cardId).name}!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 5043010: Firewall Dragon (VRAINS Link-4) — Bounce 1 opponent monster to hand once per turn!
+  registerCardScript(5043010, {
+    effects: [
+      {
+        id: 'firewall_bounce',
+        label: 'Firewall Dragon (Vrati 1 protivničko čudovište u ruku)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          if (!src || src.zone !== 'MONSTER' || !src.faceUp) return false;
+          if (src.counters.firewallUsedTurn === state.turnNumber) return false;
+          return getCardsInZone(state, getOpponent(playerId), 'MONSTER').length > 0;
+        },
+        selectTargets: ({ state, playerId }) => ({
+          title: 'Firewall Dragon — Vrati čudovište u ruku',
+          description: 'Izaberi 1 protivničko čudovište koje vraćaš u ruku.',
+          min: 1,
+          max: 1,
+          validCardIds: getCardsInZone(state, getOpponent(playerId), 'MONSTER').map(
+            (c) => c.instanceId,
+          ),
+        }),
+        resolve: ({ state, sourceId, targetIds, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.firewallUsedTurn = state.turnNumber;
+          for (const tid of targetIds) {
+            returnToHand(state, tid, events);
+          }
+          events.push({
+            type: 'LOG',
+            message: 'Firewall Dragon vraća protivničko čudovište u ruku!',
+          });
+        },
+      },
+    ],
+  });
+
+  // 61583217: Cynet Universe (VRAINS Field Spell)
+  registerCardScript(61583217, {
+    effects: [
+      {
+        id: 'cynet_universe_field',
+        label: 'Aktiviraj Field Spell: Cynet Universe (+300 ATK Cyberse)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: () => true,
+        resolve: ({ events }) => {
+          events.push({
+            type: 'LOG',
+            message: 'Field Spell "Cynet Universe" je aktivan! Cyberse čudovišta dobijaju +300 ATK!',
+          });
+        },
+      },
+    ],
+  });
+
+  // 98555327: Galaxy Wizard (GO RUSH!!)
+  registerCardScript(98555327, {
+    effects: [
+      {
+        id: 'galaxy_wizard_search',
+        label: 'Galaxy Wizard (Žrtvuj da dodaš Galaxy-Eyes u ruku)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src &&
+              src.zone === 'MONSTER' &&
+              src.faceUp &&
+              state.deckOrder[playerId].some((id) => state.cards[id]?.cardId === 93717133),
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          sendToGY(state, sourceId, events);
+          const geId = state.deckOrder[playerId].find(
+            (id) => state.cards[id]?.cardId === 93717133,
+          );
+          if (!geId) return;
+          state.deckOrder[playerId] = state.deckOrder[playerId].filter(
+            (id) => id !== geId,
+          );
+          const ge = state.cards[geId];
+          if (ge) {
+            ge.zone = 'HAND';
+            ge.faceUp = true;
+            events.push({
+              type: 'CARD_DRAWN',
+              playerId,
+              cardInstanceId: ge.instanceId,
+              cardId: ge.cardId,
+            });
+            events.push({
+              type: 'LOG',
+              message: 'Galaxy Wizard dodaje Galaxy-Eyes Photon Dragon direktno u ruku!',
+            });
+          }
+        },
+      },
+    ],
+  });
+
+  // 65367484: Photon Thrasher (GO RUSH!!)
+  registerCardScript(65367484, {
+    effects: [
+      {
+        id: 'photon_thrasher_ss',
+        label: 'Photon Thrasher (Specijalno prizovi ako nemaš čudovišta)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src &&
+              src.zone === 'HAND' &&
+              getCardsInZone(state, playerId, 'MONSTER').length === 0,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (!src || slot === null) return;
+          src.zone = 'MONSTER';
+          src.slotIndex = slot;
+          src.position = 'ATK';
+          src.faceUp = true;
+          src.turnSummoned = state.turnNumber;
+          src.turnPlaced = state.turnNumber;
+          src.hasAttacked = false;
+          src.hasChangedPosition = false;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: src.instanceId,
+            cardId: src.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+          events.push({
+            type: 'LOG',
+            message: 'Photon Thrasher (2100 ATK) se specijalno priziva na praznu tablu!',
+          });
+        },
+      },
+    ],
+  });
+
+  // 16178681: Odd-Eyes Pendulum Dragon (ARC-V) — Pendulum Surge (+500 ATK once per turn)
+  registerCardScript(16178681, {
+    effects: [
+      {
+        id: 'oddeyes_surge',
+        label: 'Odd-Eyes Pendulum Surge (+500 ATK do kraja poteza)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src &&
+              src.zone === 'MONSTER' &&
+              src.faceUp &&
+              src.counters.oddeyesUsedTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (!src) return;
+          src.counters.oddeyesUsedTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'mod'),
+            targetInstanceId: sourceId,
+            atkDelta: 500,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({
+            type: 'LOG',
+            message: 'Odd-Eyes Pendulum Dragon pali Pendulum energiju (+500 ATK)!',
+          });
+        },
+      },
+    ],
+  });
+
+  // 40318957: Performapal Skullcrobat Joker (ARC-V) — Search 1 Pendulum monster from Deck!
+  registerCardScript(40318957, {
+    effects: [
+      {
+        id: 'joker_search',
+        label: 'Skullcrobat Joker (Dodaj Pendulum čudovište iz špila)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src &&
+              src.zone === 'MONSTER' &&
+              src.faceUp &&
+              !src.counters.jokerSearched &&
+              state.deckOrder[playerId].some((id) => {
+                const c = state.cards[id];
+                return c && getCardDefinition(c.cardId).frameType === 'pendulum';
+              }),
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.jokerSearched = 1;
+          const foundId = state.deckOrder[playerId].find((id) => {
+            const c = state.cards[id];
+            return c && getCardDefinition(c.cardId).frameType === 'pendulum';
+          });
+          if (!foundId) return;
+          state.deckOrder[playerId] = state.deckOrder[playerId].filter((id) => id !== foundId);
+          const card = state.cards[foundId];
+          if (card) {
+            card.zone = 'HAND';
+            card.faceUp = true;
+            events.push({ type: 'CARD_DRAWN', playerId, cardInstanceId: card.instanceId, cardId: card.cardId });
+            events.push({
+              type: 'LOG',
+              message: `Skullcrobat Joker dodaje ${getCardDefinition(card.cardId).name} u ruku!`,
+            });
+          }
+        },
+      },
+    ],
+  });
+
+  // 94415058: Stargazer Magician (ARC-V) — Boost +400 ATK to all face-up monsters once per turn
+  registerCardScript(94415058, {
+    effects: [
+      {
+        id: 'stargazer_boost',
+        label: 'Stargazer Scale (+400 ATK svim tvojim čudovištima)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src && src.zone === 'MONSTER' && src.faceUp && src.counters.sgUsedTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.sgUsedTurn = state.turnNumber;
+          for (const m of getCardsInZone(state, playerId, 'MONSTER').filter((c) => c.faceUp)) {
+            state.continuousModifiers.push({
+              id: nextId(state, 'mod'),
+              targetInstanceId: m.instanceId,
+              atkDelta: 400,
+              expiresAt: 'END_OF_TURN',
+            });
+          }
+          events.push({ type: 'LOG', message: 'Stargazer Magician pojačava tvoja čudovišta (+400 ATK)!' });
+        },
+      },
+    ],
+  });
+
+  // 20409757: Timegazer Magician (ARC-V) — Draw 1 card once while face-up
+  registerCardScript(20409757, {
+    effects: [
+      {
+        id: 'timegazer_draw',
+        label: 'Timegazer Scale (Vuci 1 kartu)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src && src.zone === 'MONSTER' && src.faceUp && !src.counters.tgUsed && state.deckOrder[playerId].length > 0,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.tgUsed = 1;
+          drawCards(state, playerId, 1, events);
+          events.push({ type: 'LOG', message: 'Timegazer Magician ti daje 1 dodatnu kartu!' });
+        },
+      },
+    ],
+  });
+
+  // 1861629: Decode Talker (VRAINS Link-3) — Continuous +500 ATK per other monster (in queries.ts)
+  registerCardScript(1861629, {
+    effects: [
+      {
+        id: 'decode_talker_passive',
+        label: 'Decode Talker (+500 ATK za svako drugo tvoje čudovište)',
+        kind: 'CONTINUOUS',
+        spellSpeed: 1,
+        canActivate: () => false,
+        resolve: () => {},
+      },
+    ],
+  });
+
+  // 98978921: Link Spider (VRAINS Link-1) — Special Summon 1 Lv4 or lower monster from hand!
+  registerCardScript(98978921, {
+    effects: [
+      {
+        id: 'link_spider_ss',
+        label: 'Link Spider (Specijalno prizovi ★1–4 čudovište iz ruke)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          if (!src || src.zone !== 'MONSTER' || !src.faceUp) return false;
+          if (src.counters.spiderUsedTurn === state.turnNumber) return false;
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          return getCardsInZone(state, playerId, 'HAND').some((c) => {
+            const d = getCardDefinition(c.cardId);
+            return d.cardType === 'MONSTER' && (d.level ?? 9) <= 4;
+          });
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.spiderUsedTurn = state.turnNumber;
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          const target = getCardsInZone(state, playerId, 'HAND').find((c) => {
+            const d = getCardDefinition(c.cardId);
+            return d.cardType === 'MONSTER' && (d.level ?? 9) <= 4;
+          });
+          if (!target) return;
+          target.zone = 'MONSTER';
+          target.slotIndex = slot;
+          target.position = 'ATK';
+          target.faceUp = true;
+          target.turnSummoned = state.turnNumber;
+          target.turnPlaced = state.turnNumber;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: target.instanceId,
+            cardId: target.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+          events.push({
+            type: 'LOG',
+            message: `Link Spider specijalno priziva ${getCardDefinition(target.cardId).name}!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 36033786: Cyberse Wizard (VRAINS) — Switch 1 opponent ATK monster to DEF once per turn
+  registerCardScript(36033786, {
+    effects: [
+      {
+        id: 'cyberse_wizard_def',
+        label: 'Cyberse Wizard (Prebaci 1 protivničko čudovište u DEF)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const src = state.cards[sourceId];
+          if (!src || src.zone !== 'MONSTER' || !src.faceUp) return false;
+          if (src.counters.cwUsedTurn === state.turnNumber) return false;
+          return getCardsInZone(state, getOpponent(playerId), 'MONSTER').some(
+            (c) => c.faceUp && c.position === 'ATK',
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.cwUsedTurn = state.turnNumber;
+          const target = getCardsInZone(state, getOpponent(playerId), 'MONSTER').find(
+            (c) => c.faceUp && c.position === 'ATK',
+          );
+          if (!target) return;
+          target.position = 'DEF';
+          events.push({
+            type: 'LOG',
+            message: `Cyberse Wizard prebacuje ${getCardDefinition(target.cardId).name} u DEF poziciju!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // 93717133: Galaxy-Eyes Photon Dragon (GO RUSH!!) — Photon Stream (+500 ATK once per turn)
+  registerCardScript(93717133, {
+    effects: [
+      {
+        id: 'galaxy_eyes_photon_burst',
+        label: 'Galaxy-Eyes Photon Stream (+500 ATK do kraja poteza)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const src = state.cards[sourceId];
+          return Boolean(
+            src && src.zone === 'MONSTER' && src.faceUp && src.counters.geUsedTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, sourceId, events }) => {
+          const src = state.cards[sourceId];
+          if (src) src.counters.geUsedTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'mod'),
+            targetInstanceId: sourceId,
+            atkDelta: 500,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({
+            type: 'LOG',
+            message: 'Galaxy-Eyes Photon Dragon oslobađa Photon Stream (+500 ATK -> 3500 ATK)!',
+          });
+        },
+      },
+    ],
+  });
 }

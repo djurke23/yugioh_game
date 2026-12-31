@@ -1,4 +1,12 @@
-export type Era = 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS';
+export type Era =
+  | 'DM'
+  | 'GX'
+  | '5DS'
+  | 'ZEXAL'
+  | 'ARCV'
+  | 'VRAINS'
+  | 'SEVENS'
+  | 'GORUSH';
 
 export type CardType = 'MONSTER' | 'SPELL' | 'TRAP';
 

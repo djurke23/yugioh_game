@@ -383,17 +383,37 @@ export function HomeArenaStage({
                     <Lock className="w-3.5 h-3.5 text-slate-300" />
                   </span>
                 )}
-                {(ch.era === 'GX' || ch.era === '5DS' || ch.era === 'ZEXAL') && (
+                {ch.era !== 'DM' && (
                   <span
                     className={`absolute top-0 right-0 px-1 text-[7px] font-hud font-black text-white shadow ${
                       ch.era === 'ZEXAL'
                         ? 'bg-violet-600'
                         : ch.era === '5DS'
                           ? 'bg-emerald-600'
-                          : 'bg-rose-600'
+                          : ch.era === 'ARCV'
+                            ? 'bg-rose-600'
+                            : ch.era === 'VRAINS'
+                              ? 'bg-sky-600'
+                              : ch.era === 'SEVENS'
+                                ? 'bg-amber-600'
+                                : ch.era === 'GORUSH'
+                                  ? 'bg-cyan-600'
+                                  : 'bg-red-600'
                     }`}
                   >
-                    {ch.era === 'ZEXAL' ? 'ZX' : ch.era === '5DS' ? '5D' : 'GX'}
+                    {ch.era === 'ZEXAL'
+                      ? 'ZX'
+                      : ch.era === '5DS'
+                        ? '5D'
+                        : ch.era === 'ARCV'
+                          ? 'AV'
+                          : ch.era === 'VRAINS'
+                            ? 'VR'
+                            : ch.era === 'SEVENS'
+                              ? '7S'
+                              : ch.era === 'GORUSH'
+                                ? 'GR'
+                                : 'GX'}
                   </span>
                 )}
               </motion.button>

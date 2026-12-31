@@ -45,6 +45,10 @@ const CharacterEnum = z.enum([
   'zane',
   'yusei',
   'yuma',
+  'yuya',
+  'yusaku',
+  'yuga',
+  'yudias',
 ]);
 
 const SkillEnum = z.enum([
@@ -68,6 +72,14 @@ const SkillEnum = z.enum([
   'tuning_accel',
   'zexal_weapon',
   'overlay_network',
+  'pendulum_showtime',
+  'swing_of_pendulum',
+  'storm_access',
+  'cynet_field',
+  'sevens_road_rush',
+  'rush_draw_spirit',
+  'galactica_force',
+  'velgear_photon_surge',
 ]);
 
 export const CreateRoomSchema = z.object({

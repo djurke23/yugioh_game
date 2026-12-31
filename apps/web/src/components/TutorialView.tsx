@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
 import { useProgressionStore } from '../stores/progressionStore';
+import { useReplayStore } from '../stores/replayStore';
 import { useSealedStore } from '../stores/sealedStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { triggerHaptic } from '../utils/haptics';
@@ -39,7 +40,7 @@ interface TutorialViewProps {
   onReplayOnboarding: () => void;
 }
 
-type AcademyTab = 'PUZZLES' | 'SEALED' | 'GUIDES';
+type AcademyTab = 'PUZZLES' | 'SEALED' | 'REPLAYS' | 'GUIDES';
 
 const LESSONS = [
   {
@@ -102,6 +103,10 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
   const startPuzzle = useDuelStore((s) => s.startPuzzle);
   const startDuel = useDuelStore((s) => s.startDuel);
   const clearedPuzzles = useProgressionStore((s) => s.clearedPuzzles);
+  const replays = useReplayStore((s) => s.replays);
+  const deleteReplay = useReplayStore((s) => s.deleteReplay);
+  const [activeReplayId, setActiveReplayId] = useState<string | null>(null);
+  const [replayStep, setReplayStep] = useState<number>(1);
 
   const sealedRun = useSealedStore((s) => s.run);
   const sealedTrophies = useSealedStore((s) => s.trophies);
@@ -206,6 +211,21 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
             >
               <PackageOpen className="w-3.5 h-3.5" />
               Sealed Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setTab('REPLAYS');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                tab === 'REPLAYS'
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'text-slate-300'
+              }`}
+            >
+              <Play className="w-3.5 h-3.5" />
+              Reprize ({replays.length})
             </button>
             <button
               type="button"
@@ -660,6 +680,130 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {tab === 'REPLAYS' && (
+        <div className="space-y-3">
+          {replays.length === 0 ? (
+            <div className="md-panel p-6 text-center space-y-2">
+              <Play className="w-8 h-8 text-amber-400 mx-auto opacity-80" />
+              <div className="text-sm font-display font-bold uppercase text-white">
+                Još nema snimljenih repriza
+              </div>
+              <p className="text-xs text-slate-400">
+                Odigraj bilo koji duel — poslednjih 10 mečeva se automatski snimaju za pregled potez po potez!
+              </p>
+            </div>
+          ) : (
+            replays.map((rep) => {
+              const isOpen = activeReplayId === rep.id;
+              const visibleMoves = isOpen ? rep.moves.slice(0, replayStep) : [];
+              return (
+                <div key={rep.id} className="md-panel p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-display font-bold uppercase text-white">
+                          {rep.p1Name} vs {rep.p2Name}
+                        </span>
+                        <span className="bg-amber-400/20 border border-amber-400/45 px-1.5 py-0.5 text-[9px] font-hud font-bold text-amber-300">
+                          {rep.formatId === 'CLASSIC_DM' ? '8000 LP' : '4000 LP'} · T{rep.turns}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-emerald-300 font-bold mt-0.5">
+                        🏆 Pobednik: {rep.winnerName} · Max Hit: {rep.maxHit} · Summons: {rep.summons}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          if (isOpen) {
+                            setActiveReplayId(null);
+                          } else {
+                            setActiveReplayId(rep.id);
+                            setReplayStep(Math.min(3, rep.moves.length || 1));
+                          }
+                        }}
+                        className="ygo-btn-cyan px-3 py-1.5 text-[10px] font-hud font-black text-slate-950 cursor-pointer"
+                      >
+                        {isOpen ? 'ZATVORI' : 'GLEDAJ'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          deleteReplay(rep.id);
+                        }}
+                        className="ygo-btn-metal border border-white/15 p-1.5 text-slate-400 hover:text-rose-400 cursor-pointer"
+                        title="Obriši reprizu"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="border-t border-white/10 pt-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-hud text-amber-300">
+                          POTEZ {Math.min(replayStep, rep.moves.length)} / {rep.moves.length}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={replayStep <= 1}
+                            onClick={() => setReplayStep((s) => Math.max(1, s - 1))}
+                            className="ygo-btn-metal border border-white/20 disabled:opacity-35 px-2.5 py-1 text-[10px] font-hud text-white cursor-pointer"
+                          >
+                            ◀ NAZAD
+                          </button>
+                          <button
+                            type="button"
+                            disabled={replayStep >= rep.moves.length}
+                            onClick={() => {
+                              playSfx('draw');
+                              setReplayStep((s) => Math.min(rep.moves.length, s + 1));
+                            }}
+                            className="ygo-btn-gold disabled:opacity-35 px-3 py-1 text-[10px] font-hud font-black text-slate-950 cursor-pointer"
+                          >
+                            SLEDEĆI ▶
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReplayStep(rep.moves.length)}
+                            className="ygo-btn-metal border border-amber-400/40 px-2 py-1 text-[10px] font-hud text-amber-200 cursor-pointer"
+                          >
+                            SVE
+                          </button>
+                        </div>
+                      </div>
+                      <div className="max-h-56 overflow-y-auto space-y-1 bg-slate-950/85 border border-white/10 p-2.5">
+                        {visibleMoves.map((mv, idx) => (
+                          <div
+                            key={idx}
+                            className={`text-xs px-2 py-1 border-l-2 ${
+                              idx === visibleMoves.length - 1
+                                ? 'border-amber-400 bg-amber-400/10 text-white font-bold'
+                                : 'border-slate-700 text-slate-300'
+                            }`}
+                          >
+                            <span className="font-hud text-[10px] text-amber-300 mr-2">
+                              T{mv.turn}
+                            </span>
+                            {mv.text}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       )}
     </div>

@@ -5,10 +5,15 @@ type SfxType =
   | 'set'
   | 'summon'
   | 'ace_summon'
+  | 'link_summon'
   | 'spell'
   | 'trap'
   | 'chain'
+  | 'chain_gong'
+  | 'phase_change'
+  | 'pack_rip'
   | 'attack'
+  | 'direct_attack_boom'
   | 'damage'
   | 'heal'
   | 'destroy'
@@ -77,7 +82,15 @@ export function playSfx(type: SfxType): void {
 
   switch (type) {
     case 'click':
-      tone(ctx, { freq: 520, endFreq: 740, duration: 0.06, type: 'sine', gain: 0.08 });
+      tone(ctx, { freq: 540, endFreq: 780, duration: 0.055, type: 'sine', gain: 0.075 });
+      break;
+    case 'phase_change':
+      tone(ctx, { freq: 420, endFreq: 980, duration: 0.14, type: 'triangle', gain: 0.1 });
+      tone(ctx, { freq: 840, endFreq: 1260, duration: 0.12, delay: 0.05, type: 'sine', gain: 0.08 });
+      break;
+    case 'pack_rip':
+      tone(ctx, { freq: 240, endFreq: 1450, duration: 0.22, type: 'sawtooth', gain: 0.12 });
+      tone(ctx, { freq: 880, endFreq: 1760, duration: 0.28, delay: 0.1, type: 'triangle', gain: 0.11 });
       break;
     case 'draw':
       tone(ctx, { freq: 380, endFreq: 680, duration: 0.11, type: 'triangle', gain: 0.09 });
@@ -94,6 +107,11 @@ export function playSfx(type: SfxType): void {
     case 'summon':
       tone(ctx, { freq: 260, endFreq: 520, duration: 0.18, type: 'triangle', gain: 0.14 });
       tone(ctx, { freq: 520, endFreq: 780, duration: 0.22, delay: 0.08, type: 'sine', gain: 0.12 });
+      break;
+    case 'link_summon':
+      tone(ctx, { freq: 330, endFreq: 660, duration: 0.16, type: 'sine', gain: 0.12 });
+      tone(ctx, { freq: 495, endFreq: 990, duration: 0.2, delay: 0.07, type: 'triangle', gain: 0.13 });
+      tone(ctx, { freq: 660, endFreq: 1320, duration: 0.34, delay: 0.14, type: 'sawtooth', gain: 0.11 });
       break;
     case 'ace_summon':
       tone(ctx, { freq: 220, endFreq: 440, duration: 0.25, type: 'sawtooth', gain: 0.13 });
@@ -112,8 +130,16 @@ export function playSfx(type: SfxType): void {
       tone(ctx, { freq: 660, endFreq: 990, duration: 0.14, type: 'triangle', gain: 0.13 });
       tone(ctx, { freq: 880, endFreq: 1320, duration: 0.18, delay: 0.08, type: 'sine', gain: 0.11 });
       break;
+    case 'chain_gong':
+      tone(ctx, { freq: 293.66, endFreq: 220, duration: 0.42, type: 'triangle', gain: 0.16 });
+      tone(ctx, { freq: 587.33, endFreq: 880, duration: 0.28, delay: 0.03, type: 'sine', gain: 0.12 });
+      break;
     case 'attack':
       tone(ctx, { freq: 520, endFreq: 120, duration: 0.24, type: 'sawtooth', gain: 0.14 });
+      break;
+    case 'direct_attack_boom':
+      tone(ctx, { freq: 180, endFreq: 42, duration: 0.36, type: 'sawtooth', gain: 0.19 });
+      tone(ctx, { freq: 440, endFreq: 95, duration: 0.26, delay: 0.03, type: 'square', gain: 0.13 });
       break;
     case 'damage':
       tone(ctx, { freq: 150, endFreq: 48, duration: 0.28, type: 'sawtooth', gain: 0.17 });

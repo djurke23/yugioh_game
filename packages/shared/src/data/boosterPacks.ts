@@ -9,7 +9,7 @@ export interface BoosterPackDefinition {
   id: string;
   name: string;
   code: string;
-  era: 'DM' | 'GX' | '5DS' | 'ZEXAL';
+  era: 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS';
   description: string;
   priceGold: number;
   priceGems: number;
@@ -242,6 +242,58 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
       { cardId: 97590747, rarity: 'COMMON' },     // La Jinn
       { cardId: 70046172, rarity: 'COMMON' },     // Rush Recklessly
       { cardId: 56120475, rarity: 'COMMON' },     // Sakuretsu Armor
+    ],
+  },
+  {
+    id: 'arcv_pendulum',
+    name: 'ARC-V: Odd-Eyes Pendulum Dimension',
+    code: 'ARCV1',
+    era: 'ARCV',
+    description:
+      'Pendulum Era! Odd-Eyes Pendulum Dragon, Performapal Skullcrobat Joker, Stargazer & Timegazer Magician, Pendulum Call i Dark Magician the Dragon Knight!',
+    priceGold: 480,
+    priceGems: 70,
+    cardsPerPack: 5,
+    gradient: 'from-rose-600 via-emerald-800 to-slate-950',
+    spotlightCardId: 16178681,
+    pool: [
+      { cardId: 16178681, rarity: 'ULTRA_RARE' },
+      { cardId: 41721210, rarity: 'ULTRA_RARE' },
+      { cardId: 53208660, rarity: 'SUPER_RARE' },
+      { cardId: 40318957, rarity: 'SUPER_RARE' },
+      { cardId: 94415058, rarity: 'RARE' },
+      { cardId: 20409757, rarity: 'RARE' },
+      { cardId: 44095762, rarity: 'RARE' },
+      { cardId: 14898066, rarity: 'COMMON' },
+      { cardId: 50930991, rarity: 'COMMON' },
+      { cardId: 70046172, rarity: 'COMMON' },
+      { cardId: 56120475, rarity: 'COMMON' },
+    ],
+  },
+  {
+    id: 'vrains_link',
+    name: 'VRAINS & GO RUSH: Cyberse Link Code',
+    code: 'VRN1',
+    era: 'VRAINS',
+    description:
+      'Link & Galaxy Era! Decode Talker, Firewall Dragon, Link Spider, Cyberse Wizard, Cynet Universe, Galaxy-Eyes Photon Dragon i Photon Thrasher!',
+    priceGold: 500,
+    priceGems: 75,
+    cardsPerPack: 5,
+    gradient: 'from-sky-500 via-blue-900 to-slate-950',
+    spotlightCardId: 1861629,
+    pool: [
+      { cardId: 1861629, rarity: 'ULTRA_RARE' },
+      { cardId: 5043010, rarity: 'ULTRA_RARE' },
+      { cardId: 93717133, rarity: 'ULTRA_RARE' },
+      { cardId: 65367484, rarity: 'SUPER_RARE' },
+      { cardId: 61583217, rarity: 'SUPER_RARE' },
+      { cardId: 98978921, rarity: 'RARE' },
+      { cardId: 36033786, rarity: 'RARE' },
+      { cardId: 98555327, rarity: 'RARE' },
+      { cardId: 73915051, rarity: 'COMMON' },
+      { cardId: 14898066, rarity: 'COMMON' },
+      { cardId: 56120475, rarity: 'COMMON' },
     ],
   },
 ];

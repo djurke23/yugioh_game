@@ -163,6 +163,14 @@ export function getEffectiveStats(
       ).length;
       atk += dmInGy * 300;
     }
+
+    // Decode Talker (1861629): +500 ATK for each other face-up monster you control!
+    if (card.cardId === 1861629) {
+      const otherMonsters = getCardsInZone(state, card.controllerId, 'MONSTER').filter(
+        (c) => c.instanceId !== card.instanceId,
+      ).length;
+      atk += otherMonsters * 500;
+    }
   }
 
   // 3. Field Spells (face-up on either player's Field Zone)
@@ -170,7 +178,11 @@ export function getEffectiveStats(
     (c) => c.zone === 'FIELD' && c.faceUp,
   );
   for (const fs of fieldSpells) {
-    if (fs.cardId === 59197169) {
+    if (fs.cardId === 61583217) {
+      if (def.race === 'Cyberse') {
+        atk += 300;
+      }
+    } else if (fs.cardId === 59197169) {
       // Yami: Fiend & Spellcaster +200, Fairy -200
       if (def.race === 'Fiend' || def.race === 'Spellcaster') {
         atk += 200;
@@ -434,6 +446,37 @@ export function getSummonableXyzMonsters(
   if (state.phase !== 'MAIN1' && state.phase !== 'MAIN2') return [];
   return getCardsInZone(state, playerId, 'EXTRA').filter(
     (c) => getXyzMaterialCombo(state, playerId, c.cardId) !== null,
+  );
+}
+
+export function getLinkMaterialCombo(
+  state: GameState,
+  playerId: PlayerId,
+  linkCardId: number,
+): string[] | null {
+  const def = getCardDefinition(linkCardId);
+  if (def.frameType !== 'link') return null;
+  const reqCount = Math.max(1, def.linkVal ?? 2);
+  const candidates = getCardsInZone(state, playerId, 'MONSTER')
+    .filter((c) => c.faceUp)
+    .sort(
+      (a, b) =>
+        (getCardDefinition(a.cardId).atk ?? 0) -
+        (getCardDefinition(b.cardId).atk ?? 0),
+    );
+  if (candidates.length < reqCount) return null;
+  return candidates.slice(0, reqCount).map((c) => c.instanceId);
+}
+
+export function getSummonableLinkMonsters(
+  state: GameState,
+  playerId: PlayerId,
+): CardInstance[] {
+  if (state.winnerId || state.pendingPrompt) return [];
+  if (state.activePlayerId !== playerId) return [];
+  if (state.phase !== 'MAIN1' && state.phase !== 'MAIN2') return [];
+  return getCardsInZone(state, playerId, 'EXTRA').filter(
+    (c) => getLinkMaterialCombo(state, playerId, c.cardId) !== null,
   );
 }
 

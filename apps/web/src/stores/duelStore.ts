@@ -598,6 +598,30 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         turns: nextState.turnNumber,
         reason: nextState.winReason,
       });
+      void import('./replayStore').then(({ useReplayStore }) => {
+        const curStats = get().matchStats;
+        const curLogs = get().logs;
+        useReplayStore.getState().saveReplay({
+          mode: get().campaignContext?.mode ?? get().mode,
+          formatId: nextState.format.id,
+          p1Name: nextState.players.P1.name,
+          p2Name: nextState.players.P2.name,
+          p1CharacterId: nextState.players.P1.characterId,
+          p2CharacterId: nextState.players.P2.characterId,
+          p1Lp: nextState.players.P1.lp,
+          p2Lp: nextState.players.P2.lp,
+          winnerName: nextState.players[nextState.winnerId!].name,
+          winReason: nextState.winReason ?? 'Duel završen',
+          turns: nextState.turnNumber,
+          maxHit: Math.max(curStats.maxHit, maxHitUpdate),
+          summons: curStats.summons + addSummons,
+          spellTraps: curStats.spellTraps + addSpellTraps,
+          moves: [...curLogs]
+            .reverse()
+            .slice(-60)
+            .map((l) => ({ turn: l.turn, text: l.text })),
+        });
+      });
       void import('./cloudSyncStore').then(({ useCloudSyncStore }) => {
         if (useCloudSyncStore.getState().user) {
           void useCloudSyncStore.getState().pushToCloud();

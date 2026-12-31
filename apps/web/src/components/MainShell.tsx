@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getCharacter, type CharacterId } from '@yugioh/shared';
 import {
@@ -14,6 +14,7 @@ import {
   useProgressionStore,
 } from '../stores/progressionStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { startBgmMode, stopDuelBgm } from '../utils/bgmEngine';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { CharacterProfileModal } from './CharacterProfileModal';
@@ -66,6 +67,16 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
   const preferredCharacter = useSettingsStore((s) => s.preferredCharacter);
   const duelistName = useSettingsStore((s) => s.duelistName);
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
+  const bgmEnabled = useSettingsStore((s) => s.bgmEnabled);
+
+  useEffect(() => {
+    if (bgmEnabled) {
+      startBgmMode('LOBBY');
+    } else {
+      stopDuelBgm();
+    }
+    return () => stopDuelBgm();
+  }, [bgmEnabled]);
 
   const gold = useProgressionStore((s) => s.gold);
   const gems = useProgressionStore((s) => s.gems);

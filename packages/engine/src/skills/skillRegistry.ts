@@ -501,6 +501,209 @@ export const SKILL_REGISTRY: Record<SkillId, SkillDefinition> = {
       });
     },
   },
+
+  pendulum_showtime: {
+    id: 'pendulum_showtime',
+    name: 'Pendulum Showtime!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 53208660, events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER').filter((c) => c.faceUp)) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: m.instanceId,
+          atkDelta: 300,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      events.push({
+        type: 'LOG',
+        message: `Pendulum Showtime! ${state.players[playerId].name} dodaje "Pendulum Call" u ruku (+300 ATK)!`,
+      });
+    },
+  },
+
+  swing_of_pendulum: {
+    id: 'swing_of_pendulum',
+    name: 'Swing of Pendulum',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      state.players[playerId].lp <= Math.floor(state.format.startingLP * 0.7) &&
+      getCardsInZone(state, playerId, 'MONSTER').length < state.format.monsterZoneCount,
+    execute: (state, playerId, events) => {
+      const slot = Array.from({ length: state.format.monsterZoneCount }, (_, i) => i).find(
+        (s) => !getCardsInZone(state, playerId, 'MONSTER').some((c) => c.slotIndex === s),
+      );
+      if (slot === undefined) return;
+      const instId = nextId(state, `${playerId}_skill_oddeyes`);
+      state.cards[instId] = {
+        instanceId: instId,
+        cardId: 16178681,
+        ownerId: playerId,
+        controllerId: playerId,
+        zone: 'MONSTER',
+        slotIndex: slot,
+        position: 'ATK',
+        faceUp: true,
+        turnPlaced: state.turnNumber,
+        turnSummoned: state.turnNumber,
+        hasAttacked: false,
+        hasChangedPosition: false,
+        attachedMaterialIds: [],
+        counters: {},
+      };
+      events.push({
+        type: 'MONSTER_SUMMONED',
+        playerId,
+        cardInstanceId: instId,
+        cardId: 16178681,
+        summonType: 'SPECIAL',
+        position: 'ATK',
+      });
+      events.push({
+        type: 'LOG',
+        message: `Swing of Pendulum! ${state.players[playerId].name} priziva Odd-Eyes Pendulum Dragon pravo na tablu!`,
+      });
+    },
+  },
+
+  cynet_field: {
+    id: 'cynet_field',
+    name: 'Cynet Universe',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 61583217, events);
+    },
+  },
+
+  storm_access: {
+    id: 'storm_access',
+    name: 'Storm Access!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      state.players[playerId].lp <= Math.floor(state.format.startingLP * 0.7),
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 36033786, events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER').filter(
+        (c) => c.faceUp && getCardDefinition(c.cardId).race === 'Cyberse',
+      )) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: m.instanceId,
+          atkDelta: 500,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      events.push({
+        type: 'LOG',
+        message: `Storm Access! ${state.players[playerId].name} povlači Cyberse Wizard i pojačava Cyberse mrežu (+500 ATK)!`,
+      });
+    },
+  },
+
+  sevens_road_rush: {
+    id: 'sevens_road_rush',
+    name: 'Sevens Road Rush!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      drawCards(state, playerId, 1, events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER').filter((c) => {
+        if (!c.faceUp) return false;
+        const r = getCardDefinition(c.cardId).race;
+        return r === 'Spellcaster' || r === 'Dragon';
+      })) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: m.instanceId,
+          atkDelta: 300,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      events.push({
+        type: 'LOG',
+        message: `Sevens Road Rush! ${state.players[playerId].name} vuče 1 kartu (+300 ATK Spellcaster/Dragon)!`,
+      });
+    },
+  },
+
+  rush_draw_spirit: {
+    id: 'rush_draw_spirit',
+    name: 'Road of Magic (+600)',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((c) => c.faceUp),
+    execute: (state, playerId, events) => {
+      const best = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((c) => c.faceUp)
+        .sort(
+          (a, b) =>
+            getEffectiveStats(state, b.instanceId).atk -
+            getEffectiveStats(state, a.instanceId).atk,
+        )[0];
+      if (!best) return;
+      state.continuousModifiers.push({
+        id: nextId(state, 'mod'),
+        targetInstanceId: best.instanceId,
+        atkDelta: 600,
+        expiresAt: 'END_OF_TURN',
+      });
+      events.push({
+        type: 'LOG',
+        message: `Road of Magic! ${getCardDefinition(best.cardId).name} dobija +600 ATK do kraja poteza!`,
+      });
+    },
+  },
+
+  galactica_force: {
+    id: 'galactica_force',
+    name: 'Galactica Force (+400)',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((c) => c.faceUp),
+    execute: (state, playerId, events) => {
+      for (const m of getCardsInZone(state, playerId, 'MONSTER').filter((c) => {
+        if (!c.faceUp) return false;
+        const d = getCardDefinition(c.cardId);
+        return d.attribute === 'LIGHT' || d.race === 'Dragon';
+      })) {
+        state.continuousModifiers.push({
+          id: nextId(state, 'mod'),
+          targetInstanceId: m.instanceId,
+          atkDelta: 400,
+          expiresAt: 'END_OF_TURN',
+        });
+      }
+      events.push({
+        type: 'LOG',
+        message: `Galactica Force! Sva LIGHT i Dragon čudovišta dobijaju +400 ATK!`,
+      });
+    },
+  },
+
+  velgear_photon_surge: {
+    id: 'velgear_photon_surge',
+    name: 'Velgear Photon Surge',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 65367484, events);
+      events.push({
+        type: 'LOG',
+        message: `Velgear Photon Surge! ${state.players[playerId].name} dodaje "Photon Thrasher" (2100 ATK) u ruku!`,
+      });
+    },
+  },
 };
 
 export function getSkillDefinition(skillId: SkillId): SkillDefinition {

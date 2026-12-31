@@ -204,9 +204,31 @@ export function PvpLobbyView() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span className="font-mono text-slate-300">
-            {pingResult ?? 'Unesi Render https:// URL za igranje sa drugarima van Wi-Fi mreže.'}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setServerUrl('https://yugioh-pvp-server.onrender.com');
+              }}
+              className="ygo-btn-metal border border-amber-400/40 px-2 py-0.5 text-[10px] font-hud text-amber-200 cursor-pointer"
+            >
+              ☁️ Render Cloud
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setServerUrl('http://localhost:3001');
+              }}
+              className="ygo-btn-metal border border-white/20 px-2 py-0.5 text-[10px] font-hud text-slate-300 cursor-pointer"
+            >
+              🏠 Local Wi-Fi
+            </button>
+            <span className="font-mono text-slate-300">
+              {pingResult ?? 'Izaberi Cloud ili Local URL pa klikni POVEŽI SE.'}
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => setShowDeployGuide((v) => !v)}

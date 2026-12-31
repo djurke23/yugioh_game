@@ -45,6 +45,14 @@ const MONSTER_PROFILES: Record<number, MonsterHologramProfile> = {
   // ZEXAL Xyz
   84013237: { accentHex: 0xfbbf24, secondaryHex: 0xa855f7, orbCount: 2, style: 'XYZ' },    // Number 39: Utopia
   12014404: { accentHex: 0xf59e0b, secondaryHex: 0xc084fc, orbCount: 2, style: 'XYZ' },    // Gagaga Cowboy
+  // ARC-V Pendulum
+  16178681: { accentHex: 0xef4444, secondaryHex: 0x10b981, orbCount: 5, style: 'DRAGON' }, // Odd-Eyes Pendulum Dragon
+  // VRAINS Link
+  1861629:  { accentHex: 0x0ea5e9, secondaryHex: 0x38bdf8, orbCount: 4, style: 'CYBER' },  // Decode Talker
+  5043010:  { accentHex: 0x38bdf8, secondaryHex: 0xfbbf24, orbCount: 6, style: 'CYBER' },  // Firewall Dragon
+  // SEVENS & GO RUSH!!
+  41721210: { accentHex: 0xa855f7, secondaryHex: 0xf59e0b, orbCount: 5, style: 'ARCANE' }, // Dark Magician the Dragon Knight
+  93717133: { accentHex: 0x38bdf8, secondaryHex: 0xe0f2fe, orbCount: 6, style: 'DRAGON' }, // Galaxy-Eyes Photon Dragon
 };
 
 const BUNDLED_LOCAL_IDS = new Set(Object.keys(MONSTER_PROFILES).map(Number));

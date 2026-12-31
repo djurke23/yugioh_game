@@ -223,7 +223,7 @@ export function ThreeBoosterPack({ pack, onRipped }: ThreeBoosterPackProps) {
     rippedFired.current = true;
     tearRef.current = 1;
     setTearPct(100);
-    playSfx('ace_summon');
+    playSfx('pack_rip');
     triggerHaptic('heavy');
     setTimeout(onRipped, 320);
   };

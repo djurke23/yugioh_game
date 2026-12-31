@@ -13,7 +13,9 @@ export interface CampaignStage {
     | 'battle_city'
     | 'gx_academy'
     | 'five_ds_neo_domino'
-    | 'zexal_heartland';
+    | 'zexal_heartland'
+    | 'arcv_miami'
+    | 'vrains_nexus';
   order: number;
   episodeLabel: string;
   title: string;
@@ -40,9 +42,11 @@ export interface CampaignChapter {
     | 'battle_city'
     | 'gx_academy'
     | 'five_ds_neo_domino'
-    | 'zexal_heartland';
+    | 'zexal_heartland'
+    | 'arcv_miami'
+    | 'vrains_nexus';
   title: string;
-  era: 'DM' | 'GX' | '5DS' | 'ZEXAL';
+  era: 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS';
   description: string;
   accentColor: string;
   stages: CampaignStage[];
@@ -728,6 +732,166 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
           gems: 220,
           xp: 550,
         },
+      },
+    ],
+  },
+  {
+    id: 'arcv_miami',
+    title: 'Poglavlje 6: ARC-V — Maiami Dimenzija',
+    era: 'ARCV',
+    description:
+      'Zakorači u ARC-V dimenziju sa Yuyom Sakakijem, Odd-Eyes Pendulum Dragonom i Entertainment duelima!',
+    accentColor: '#f43f5e',
+    stages: [
+      {
+        id: 'arcv_1_yuya_yuma',
+        chapterId: 'arcv_miami',
+        order: 17,
+        episodeLabel: 'ARC-V 01 · Dimenzioni Šou',
+        title: 'Pendulum protiv Xyz-a',
+        subtitle: 'Yuya Sakaki vs Yuma Tsukumo',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'NORMAL',
+        canonPlayerCharacterId: 'yuya',
+        canonPlayerSkillId: 'pendulum_showtime',
+        opponentCharacterId: 'yuma',
+        opponentSkillId: 'overlay_network',
+        preDuelDialogue: [
+          {
+            speakerId: 'yuya',
+            text: 'Dame i gospodo! Dobrodošli u Maiami City — pokazaću vam magiju Pendulum prizivanja!',
+          },
+          {
+            speakerId: 'yuma',
+            text: 'Opa, ovo će biti ludo! Moj Utopia je spreman — hajde da se zabavimo!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'yuma',
+            text: 'Kakav šou, Yuya! Taj Odd-Eyes zmaj je brutalan!',
+          },
+          {
+            speakerId: 'yuya',
+            text: 'Hvala Yuma! Publiku smo digli na noge!',
+          },
+        ],
+        rewards: { gold: 1200, gems: 160, xp: 420 },
+      },
+      {
+        id: 'arcv_2_yuya_kaiba',
+        chapterId: 'arcv_miami',
+        order: 18,
+        episodeLabel: 'ARC-V 02 · Sudar Zmajeva',
+        title: 'Odd-Eyes vs Blue-Eyes',
+        subtitle: 'Yuya Sakaki vs Seto Kaiba',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yuya',
+        canonPlayerSkillId: 'swing_of_pendulum',
+        opponentCharacterId: 'kaiba',
+        opponentSkillId: 'beatdown',
+        preDuelDialogue: [
+          {
+            speakerId: 'kaiba',
+            text: 'Cirkus na mojoj areni?! Pokazaću ti kako pravi Blue-Eyes White Dragon uništava tvoje igračke!',
+          },
+          {
+            speakerId: 'yuya',
+            text: 'Nema stajanja! Odd-Eyes Pendulum Dragon će dokazati snagu zabave!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'kaiba',
+            text: 'Hmph... Neočekivana taktika, mali. Zapamtiću to Pendulum prizivanje.',
+          },
+          {
+            speakerId: 'yuya',
+            text: 'Uspeo sam protiv legendarnog Kaibe! Šou ide dalje!',
+          },
+        ],
+        rewards: { gold: 1700, gems: 240, xp: 580 },
+      },
+    ],
+  },
+  {
+    id: 'vrains_nexus',
+    title: 'Poglavlje 7: VRAINS & Rush Nexus',
+    era: 'VRAINS',
+    description:
+      'Link mreža Playmaker-a (Decode Talker & Firewall Dragon) + dimenzioni sudar sa Yugom (SEVENS) i Yudiasom (GO RUSH!!)!',
+    accentColor: '#38bdf8',
+    stages: [
+      {
+        id: 'vrains_1_playmaker_yuga',
+        chapterId: 'vrains_nexus',
+        order: 19,
+        episodeLabel: 'VRAINS 01 · Link vs Rush',
+        title: 'Into the VRAINS!',
+        subtitle: 'Playmaker vs Yuga Ohdo',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'NORMAL',
+        canonPlayerCharacterId: 'yusaku',
+        canonPlayerSkillId: 'cynet_field',
+        opponentCharacterId: 'yuga',
+        opponentSkillId: 'sevens_road_rush',
+        preDuelDialogue: [
+          {
+            speakerId: 'yuga',
+            text: 'Whoa, pravi VR svet! Hajde da probamo moj Rush stil protiv tvoje Cyberse mreže!',
+          },
+          {
+            speakerId: 'yusaku',
+            text: 'Brz si, ali moj Decode Talker kontroliše svaku vezu na ovoj tabli. Into the VRAINS!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'yuga',
+            text: 'Link Summon je genijalan! Moram da smislim još brži špil za revanš!',
+          },
+          {
+            speakerId: 'yusaku',
+            text: 'Dobra borba, Yuga. Tvoj stil je nepredvidiv.',
+          },
+        ],
+        rewards: { gold: 1400, gems: 180, xp: 460 },
+      },
+      {
+        id: 'vrains_2_playmaker_yudias',
+        chapterId: 'vrains_nexus',
+        order: 20,
+        episodeLabel: 'VRAINS 02 · Galaktički Finale',
+        title: 'Cyberse protiv Galaksije',
+        subtitle: 'Playmaker vs Yudias Velgear',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yusaku',
+        canonPlayerSkillId: 'storm_access',
+        opponentCharacterId: 'yudias',
+        opponentSkillId: 'galactica_force',
+        preDuelDialogue: [
+          {
+            speakerId: 'yudias',
+            text: 'Zemaljski ratniče Playmaker! Pokaži mi snagu Cyberse mreže protiv moje Galaksije!',
+          },
+          {
+            speakerId: 'yusaku',
+            text: 'Decode Talker i Firewall Dragon su spremni. Neka počne finalni duel!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'yudias',
+            text: 'Veličanstvena pobeda! Tvoja strategija sija jače od zvezda!',
+          },
+          {
+            speakerId: 'yusaku',
+            text: 'Misija završena. Sve ere su ujedinjene u Duel Areni.',
+          },
+        ],
+        rewards: { gold: 2000, gems: 300, xp: 700 },
       },
     ],
   },
