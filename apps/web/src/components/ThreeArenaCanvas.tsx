@@ -150,48 +150,55 @@ export function ThreeArenaCanvas({
     monsterRig.group.scale.setScalar(0.88);
     stageGroup.add(monsterRig.group);
 
-    // 3. Real Double-Sided 3D Floating Ace Card!
+    // 3. Sleek Smaller Double-Sided 3D Floating Ace Card (100% local textures — zero white CORS flash!)
     const cardDef = getCardDefinition(aceCardId);
     const goldEdgeMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24,
-      emissive: 0xb45309,
+      color: 0xd97706,
+      emissive: 0x78350f,
       emissiveIntensity: 0.35,
       metalness: 0.85,
-      roughness: 0.2,
+      roughness: 0.28,
     });
-    const frontMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.25,
-      metalness: 0.15,
+    const frontMat = new THREE.MeshBasicMaterial({
+      color: 0x1e293b,
     });
-    const backMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      metalness: 0.25,
-      roughness: 0.35,
+    const backMat = new THREE.MeshBasicMaterial({
+      color: 0x271005,
     });
 
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin('anonymous');
-    const cardUrl = cardDef.imageUrlFull ?? cardDef.imageUrl;
-    if (cardUrl) {
-      loader.load(
-        cardUrl,
-        (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace;
-          frontMat.map = tex;
-          frontMat.needsUpdate = true;
-        },
-        undefined,
-        () => {
-          // ignore CORS/offline failure gracefully
-        },
-      );
-    }
-    loader.load(SLEEVE_TEX_URLS[cardSleeve] ?? '/assets/card_back_classic.jpg', (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      backMat.map = tex;
-      backMat.needsUpdate = true;
-    });
+    const localFrontUrl = `/assets/monsters/${aceCardId}.jpg`;
+    const fallbackUrl = cardDef.imageUrlFull ?? cardDef.imageUrl;
+    loader.load(
+      localFrontUrl,
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        frontMat.color.setHex(0xe2e8f0);
+        frontMat.map = tex;
+        frontMat.needsUpdate = true;
+      },
+      undefined,
+      () => {
+        if (fallbackUrl) {
+          loader.load(fallbackUrl, (tex) => {
+            tex.colorSpace = THREE.SRGBColorSpace;
+            frontMat.color.setHex(0xe2e8f0);
+            frontMat.map = tex;
+            frontMat.needsUpdate = true;
+          });
+        }
+      },
+    );
+    loader.load(
+      SLEEVE_TEX_URLS[cardSleeve] ?? '/assets/card_back_classic.jpg',
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        backMat.color.setHex(0xe2e8f0);
+        backMat.map = tex;
+        backMat.needsUpdate = true;
+      },
+    );
 
     // Illustrated Playmat Medallion Disc on the 3D Arena Floor!
     const matTheme = DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
@@ -211,7 +218,7 @@ export function ThreeArenaCanvas({
     floorDisc.position.y = -1.58;
     stageGroup.add(floorDisc);
 
-    const cardGeom = new THREE.BoxGeometry(1.05, 1.54, 0.045);
+    const cardGeom = new THREE.BoxGeometry(0.76, 1.12, 0.036);
     const cardMesh = new THREE.Mesh(cardGeom, [
       goldEdgeMat,
       goldEdgeMat,
@@ -220,7 +227,7 @@ export function ThreeArenaCanvas({
       frontMat,
       backMat,
     ]);
-    cardMesh.position.set(1.22, -0.05, 0.72);
+    cardMesh.position.set(1.34, -0.22, 0.56);
     cardMesh.rotation.y = -0.38;
     stageGroup.add(cardMesh);
 
@@ -276,8 +283,8 @@ export function ThreeArenaCanvas({
       pedestalInner.rotation.z = -t * 0.85;
 
       // Floating 3D Ace Card hover & showcase tilt
-      cardMesh.position.y = -0.05 + Math.sin(t * 2.4 + 1.2) * 0.14;
-      cardMesh.rotation.y = -0.35 + Math.sin(t * 1.3) * 0.25;
+      cardMesh.position.y = -0.22 + Math.sin(t * 2.4 + 1.2) * 0.11;
+      cardMesh.rotation.y = -0.35 + Math.sin(t * 1.3) * 0.28;
 
       // Rise energy sparks continuously
       const attr = partGeom.attributes.position as THREE.BufferAttribute;

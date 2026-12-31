@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   CAMPAIGN_CHAPTERS,
   CHARACTER_LIST,
   getCharacter,
+  getDuelPuzzle,
   validateDeck,
   type CampaignStage,
   type CharacterId,
@@ -11,7 +13,10 @@ import {
 import {
   BookOpen,
   CheckCircle2,
+  Crown,
+  GraduationCap,
   Lock,
+  MapPin,
   Play,
   Sparkles,
   Swords,
@@ -23,6 +28,7 @@ import {
   getCharacterLevel,
   useProgressionStore,
 } from '../stores/progressionStore';
+import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { DialogueModal } from './DialogueModal';
 import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
@@ -30,26 +36,133 @@ import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 type CampaignMode = 'ANIME_STORY' | 'CONQUEST';
 type FormatChoice = 'EPISODE_DEFAULT' | 'CLASSIC_DM' | 'SPEED_DUEL';
 
+interface WorldVisualMeta {
+  shortName: string;
+  eraTag: string;
+  backdropImage: string;
+  tutorialPuzzleId: string;
+  tutorialTitle: string;
+  tutorialSubtitle: string;
+  learnBullets: string[];
+}
+
+const WORLD_META: Record<string, WorldVisualMeta> = {
+  duelist_kingdom: {
+    shortName: 'Duelist Kingdom',
+    eraTag: 'DM · Era 1',
+    backdropImage: '/assets/art_exodia.jpg',
+    tutorialPuzzleId: 'puzzle_dm_tribute',
+    tutorialTitle: 'Tutorijal Sveta: Osnove & Tribute Summon',
+    tutorialSubtitle: 'Nauči faze poteza, Raigeki čišćenje i Tribute Summon (★5–6 = 1 žrtva)!',
+    learnBullets: [
+      'Čudovišta ★1–4 prizivaš odmah bez žrtve (1 Normal Summon po potezu).',
+      'Čudovišta ★5–6 (npr. Summoned Skull) zahtevaju 1 žrtvu; ★7+ (Dark Magician, Blue-Eyes) 2 žrtve.',
+      'U Battle Fazi dodirni spremno čudovište u ATK da odmah napadneš protivnika!',
+    ],
+  },
+  battle_city: {
+    shortName: 'Battle City',
+    eraTag: 'DM · Bogovi',
+    backdropImage: '/assets/art_blue_eyes.jpg',
+    tutorialPuzzleId: 'puzzle_goat_control',
+    tutorialTitle: 'Tutorijal Sveta: Magije, Zamke & Chain',
+    tutorialSubtitle: 'Očisti protivničku zamku sa MST, preuzmi Blue-Eyes i upoznaj Egipatske Bogove!',
+    learnBullets: [
+      'Uvek očisti sumnjivu setovanu zamku (Mirror Force!) pomoću Mystical Space Typhoon pre napada.',
+      'Chain radi po LIFO pravilu — poslednja aktivirana karta u lancu rešava se PRVA!',
+      'Egipatski Bogovi (Slifer, Obelisk, Ra) zahtevaju 3 žrtve i donose razorne efekte.',
+    ],
+  },
+  gx_academy: {
+    shortName: 'Duel Academy',
+    eraTag: 'GX · Fusion',
+    backdropImage: '/assets/art_slifer.jpg',
+    tutorialPuzzleId: 'puzzle_gx_fusion',
+    tutorialTitle: 'Tutorijal Sveta: Fusion Summon',
+    tutorialSubtitle: 'Spoji Elemental HERO materijale sa Polymerization za Flame Wingman kombo!',
+    learnBullets: [
+      'Aktiviraj Polymerization (ili Power Bond) kad imaš tražene materijale u ruci ili na tabli.',
+      'Fusion čudovišta se čuvaju u Extra Deck-u i ne zauzimaju mesto u Main Deck-u.',
+      'Flame Wingman nanosi dodatnu Burn štetu jednaku ATK uništenog čudovišta!',
+    ],
+  },
+  five_ds_neo_domino: {
+    shortName: 'Neo Domino',
+    eraTag: "5D's · Synchro",
+    backdropImage: '/assets/art_stardust.jpg',
+    tutorialPuzzleId: 'puzzle_edison_synchro',
+    tutorialTitle: 'Tutorijal Sveta: Synchro Summon',
+    tutorialSubtitle: 'Saberi nivo Tuner (★3) + non-Tuner (★2) čudovišta za ★5 Synchro Summon!',
+    learnBullets: [
+      'Potreban ti je bar 1 Tuner (npr. Junk Synchron ★3) + non-Tuner čudovište na tabli.',
+      'Zbir njihovih nivoa mora tačno odgovarati nivou Synchro čudovišta u Extra Deck-u (3 + 2 = 5).',
+      'Čim uslovi postoje, na srednjoj traci table zasvetli dugme "Synchro" za 1-tap prizivanje!',
+    ],
+  },
+  zexal_heartland: {
+    shortName: 'Heartland City',
+    eraTag: 'ZEXAL · Xyz',
+    backdropImage: '/assets/art_utopia.jpg',
+    tutorialPuzzleId: 'puzzle_zexal_xyz',
+    tutorialTitle: 'Tutorijal Sveta: Xyz Overlay Summon',
+    tutorialSubtitle: 'Preklopi 2 čudovišta istog Nivoa (2× ★4) u Rank 4 Xyz sa Overlay jedinicama!',
+    learnBullets: [
+      'Postavi 2 čudovišta istog Nivoa (npr. dva ★4 čudovišta) na svoju tablu.',
+      'Klikni crno-zlatno dugme "XYZ" — materijali postaju Overlay Units (OU:2) ispod Xyz čudovišta.',
+      'Odvajanjem Overlay jedinica aktiviraš specijalne efekte (Utopia poništava napad, Gagaga Cowboy radi 800 Burn!).',
+    ],
+  },
+};
+
 interface CampaignViewProps {
   initialMode?: CampaignMode;
 }
 
 export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps) {
   const startDuel = useDuelStore((s) => s.startDuel);
+  const startPuzzle = useDuelStore((s) => s.startPuzzle);
   const customDecks = useDeckStore((s) => s.decks);
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
   const clearedStory = useProgressionStore((s) => s.clearedStoryStages);
   const clearedConquest = useProgressionStore((s) => s.clearedConquestStages);
+  const clearedPuzzles = useProgressionStore((s) => s.clearedPuzzles);
 
   const [mode, setMode] = useState<CampaignMode>(initialMode);
   const [formatChoice, setFormatChoice] =
     useState<FormatChoice>('EPISODE_DEFAULT');
+  const [activeWorldId, setActiveWorldId] = useState<string>(
+    CAMPAIGN_CHAPTERS[0]?.id ?? 'duelist_kingdom',
+  );
+  /** 'TUTORIAL' or a CampaignStage.id */
+  const [selectedNodeId, setSelectedNodeId] = useState<string>('TUTORIAL');
+
   const [conquestCharId, setConquestCharId] = useState<CharacterId>('yugi');
   const [conquestSkillId, setConquestSkillId] = useState<SkillId>('destiny_draw');
   const [conquestDeckId, setConquestDeckId] = useState<string>('');
   const [pendingDialogueStage, setPendingDialogueStage] =
     useState<CampaignStage | null>(null);
+
+  const activeChapter =
+    CAMPAIGN_CHAPTERS.find((c) => c.id === activeWorldId) ?? CAMPAIGN_CHAPTERS[0];
+  const worldMeta = WORLD_META[activeChapter.id] ?? WORLD_META.duelist_kingdom;
+  const tutorialPuzzle = getDuelPuzzle(worldMeta.tutorialPuzzleId);
+  const tutorialCleared = clearedPuzzles.includes(worldMeta.tutorialPuzzleId);
+
+  // Auto-select first uncleared stage (or tutorial if not yet cleared) when changing worlds
+  useEffect(() => {
+    const meta = WORLD_META[activeChapter.id] ?? WORLD_META.duelist_kingdom;
+    const tutDone = clearedPuzzles.includes(meta.tutorialPuzzleId);
+    if (!tutDone) {
+      setSelectedNodeId('TUTORIAL');
+      return;
+    }
+    const clearedSet = mode === 'ANIME_STORY' ? clearedStory : clearedConquest;
+    const nextStage =
+      activeChapter.stages.find((s) => !clearedSet.includes(s.id)) ??
+      activeChapter.stages[0];
+    setSelectedNodeId(nextStage?.id ?? 'TUTORIAL');
+  }, [activeChapter.id, mode]);
 
   const selectedChar = getCharacter(conquestCharId);
   const selectedLevel = getCharacterLevel(characterXp[conquestCharId] ?? 0).level;
@@ -105,7 +218,8 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
   };
 
   const handleStageClick = (stage: CampaignStage) => {
-    playSfx('click');
+    playSfx('ace_summon');
+    triggerHaptic('medium');
     if (mode === 'ANIME_STORY' && stage.preDuelDialogue.length > 0) {
       setPendingDialogueStage(stage);
     } else {
@@ -113,17 +227,62 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
     }
   };
 
+  // Build ordered Map Nodes: [TUTORIAL (Nivo 0), ...chapter.stages (Nivo 1..N)]
+  const mapNodes: {
+    id: string;
+    kind: 'TUTORIAL' | 'STAGE';
+    label: string;
+    isBoss: boolean;
+    cleared: boolean;
+    stage?: CampaignStage;
+  }[] = [
+    {
+      id: 'TUTORIAL',
+      kind: 'TUTORIAL',
+      label: 'TUTORIJAL',
+      isBoss: false,
+      cleared: tutorialCleared,
+    },
+    ...activeChapter.stages.map((st, idx) => ({
+      id: st.id,
+      kind: 'STAGE' as const,
+      label:
+        idx === activeChapter.stages.length - 1
+          ? 'BOSS'
+          : `NIVO ${idx + 1}`,
+      isBoss: idx === activeChapter.stages.length - 1,
+      cleared:
+        mode === 'ANIME_STORY'
+          ? clearedStory.includes(st.id)
+          : clearedConquest.includes(st.id),
+      stage: st,
+    })),
+  ];
+
+  // Compute clean winding S-curve node coordinates (percentage X, Y) for the visual map!
+  const nodeCoords = mapNodes.map((_, i) => {
+    const count = mapNodes.length;
+    const xPct = count === 1 ? 50 : 12 + (i / (count - 1)) * 76;
+    const yWave = i % 2 === 0 ? 64 : 34;
+    return { x: xPct, y: yWave };
+  });
+
+  const selectedStage =
+    selectedNodeId !== 'TUTORIAL'
+      ? activeChapter.stages.find((s) => s.id === selectedNodeId) ?? null
+      : null;
+
   return (
-    <div className="space-y-5 pb-6">
+    <div className="space-y-4 pb-6">
       {/* Header & Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 className="text-xl font-black text-white flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-400" />
-            Kampanja — Duel Monsters Era
+            <MapPin className="w-5 h-5 text-amber-400" />
+            Story Mapa Svetova
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Osvoji Duelist Kingdom i Battle City, zarađuj Gold/Gems/XP i otključaj sve likove!
+            Prođi kroz svih 5 anime svetova — svaki svet ima svoj Tutorijal nivo i Boss borbe!
           </p>
         </div>
 
@@ -134,14 +293,14 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
               playSfx('click');
               setMode('ANIME_STORY');
             }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
               mode === 'ANIME_STORY'
                 ? 'bg-amber-400 text-slate-950 shadow'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            Anime Story (Canon)
+            Story
           </button>
           <button
             type="button"
@@ -149,59 +308,219 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
               playSfx('click');
               setMode('CONQUEST');
             }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
               mode === 'CONQUEST'
                 ? 'bg-indigo-500 text-white shadow'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
             <Swords className="w-3.5 h-3.5" />
-            Conquest (Tvoj Špil)
+            Conquest
           </button>
         </div>
       </div>
 
-      {/* Format Override Strip (Regular 8000 vs Speed 4000) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-900/80 px-3.5 py-2.5">
-        <span className="text-[11px] font-bold text-slate-300">
-          Format duela:
-        </span>
-        <div className="inline-flex rounded-xl bg-slate-950 border border-white/10 p-0.5">
-          {(
-            [
-              ['EPISODE_DEFAULT', 'Po epizodi'],
-              ['CLASSIC_DM', 'Regular 8000 (5+5)'],
-              ['SPEED_DUEL', 'Speed 4000 (3+3)'],
-            ] as [FormatChoice, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
+      {/* 5-World Selector Strip */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        {CAMPAIGN_CHAPTERS.map((ch, idx) => {
+          const meta = WORLD_META[ch.id] ?? WORLD_META.duelist_kingdom;
+          const active = ch.id === activeChapter.id;
+          const clearedList = mode === 'ANIME_STORY' ? clearedStory : clearedConquest;
+          const clearedCount = ch.stages.filter((s) => clearedList.includes(s.id)).length;
+          return (
+            <motion.button
+              key={ch.id}
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => {
                 playSfx('click');
-                setFormatChoice(id);
+                triggerHaptic('light');
+                setActiveWorldId(ch.id);
               }}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                formatChoice === id
-                  ? 'bg-amber-400 text-slate-950 shadow'
-                  : 'text-slate-400 hover:text-white'
+              className={`relative rounded-2xl border p-2 pr-3 flex items-center gap-2.5 shrink-0 transition cursor-pointer overflow-hidden ${
+                active
+                  ? 'border-amber-300 bg-slate-900 shadow-[0_0_20px_rgba(251,191,36,0.3)]'
+                  : 'border-white/10 bg-slate-950/75 opacity-75 hover:opacity-100'
               }`}
             >
-              {label}
-            </button>
-          ))}
+              <img
+                src={meta.backdropImage}
+                alt={meta.shortName}
+                className="w-10 h-10 rounded-xl object-cover border border-white/20 shrink-0"
+              />
+              <div className="text-left">
+                <div className="text-[9px] font-black uppercase tracking-wider text-amber-300">
+                  Svet {idx + 1} · {meta.eraTag}
+                </div>
+                <div className="text-xs font-black text-white leading-tight">
+                  {meta.shortName}
+                </div>
+                <div className="text-[10px] font-mono text-emerald-300">
+                  {clearedCount}/{ch.stages.length} nivoa
+                </div>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+
+      {/* ========================================================
+          INTERACTIVE WINDING WORLD MAP (SVG PATH + LEVEL NODES!)
+         ======================================================== */}
+      <div className="relative rounded-3xl border-2 border-amber-400/35 overflow-hidden shadow-2xl bg-slate-950">
+        {/* Illustrated World Map Backdrop */}
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-28 scale-105"
+          style={{ backgroundImage: `url(${worldMeta.backdropImage})` }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/55 to-slate-950/92" />
+
+        {/* World Banner Top Bar */}
+        <div className="relative z-10 px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div
+              className="text-sm sm:text-base font-black"
+              style={{ color: activeChapter.accentColor }}
+            >
+              {activeChapter.title}
+            </div>
+            <p className="text-[11px] text-slate-300">{activeChapter.description}</p>
+          </div>
+          <div className="inline-flex rounded-xl bg-slate-950/85 border border-white/15 p-0.5">
+            {(
+              [
+                ['EPISODE_DEFAULT', 'Auto'],
+                ['CLASSIC_DM', '8000 LP'],
+                ['SPEED_DUEL', '4000 LP'],
+              ] as [FormatChoice, string][]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setFormatChoice(id);
+                }}
+                className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer ${
+                  formatChoice === id
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'text-slate-400'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Visual Interactive Winding Level Trail */}
+        <div className="relative z-10 h-52 sm:h-60 w-full select-none">
+          {/* Glowing SVG Connecting Path */}
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+          >
+            {nodeCoords.map((pt, i) => {
+              if (i === nodeCoords.length - 1) return null;
+              const next = nodeCoords[i + 1];
+              const lit = mapNodes[i].cleared;
+              const midX = (pt.x + next.x) / 2;
+              return (
+                <path
+                  key={i}
+                  d={`M ${pt.x} ${pt.y} C ${midX} ${pt.y}, ${midX} ${next.y}, ${next.x} ${next.y}`}
+                  fill="none"
+                  stroke={lit ? '#fbbf24' : 'rgba(148, 163, 184, 0.35)'}
+                  strokeWidth={lit ? '1.8' : '1.3'}
+                  strokeDasharray={lit ? undefined : '2.2 2'}
+                />
+              );
+            })}
+          </svg>
+
+          {/* Clickable Map Level Nodes */}
+          {mapNodes.map((node, i) => {
+            const pt = nodeCoords[i];
+            const isSelected = selectedNodeId === node.id;
+            const oppChar = node.stage
+              ? getCharacter(node.stage.opponentCharacterId)
+              : null;
+
+            return (
+              <motion.button
+                key={node.id}
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                onClick={() => {
+                  playSfx('click');
+                  triggerHaptic('light');
+                  setSelectedNodeId(node.id);
+                }}
+                style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 cursor-pointer group"
+              >
+                <div
+                  className={`relative rounded-full p-[2.5px] transition ${
+                    isSelected
+                      ? 'scale-115 bg-gradient-to-b from-amber-200 via-amber-400 to-orange-500 shadow-[0_0_24px_rgba(251,191,36,0.9)]'
+                      : node.cleared
+                        ? 'bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.5)]'
+                        : node.kind === 'TUTORIAL'
+                          ? 'bg-gradient-to-b from-sky-300 to-violet-500 shadow-[0_0_16px_rgba(139,92,246,0.6)]'
+                          : 'bg-white/25'
+                  }`}
+                >
+                  {node.kind === 'TUTORIAL' ? (
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-indigo-900 via-violet-950 to-slate-950 flex items-center justify-center">
+                      <GraduationCap className="w-6 h-6 text-sky-300" />
+                    </div>
+                  ) : (
+                    <img
+                      src={oppChar?.portraitUrl}
+                      alt={oppChar?.name}
+                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover object-top bg-slate-950"
+                    />
+                  )}
+
+                  {node.isBoss && (
+                    <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 p-0.5 shadow-md">
+                      <Crown className="w-3.5 h-3.5 text-slate-950" />
+                    </span>
+                  )}
+
+                  {node.cleared && (
+                    <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-slate-950 p-0.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    </span>
+                  )}
+                </div>
+
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[9px] font-black tracking-wide shadow ${
+                    isSelected
+                      ? 'bg-amber-400 text-slate-950'
+                      : node.kind === 'TUTORIAL'
+                        ? 'bg-violet-950/90 border border-violet-400/50 text-violet-200'
+                        : 'bg-slate-950/90 border border-white/15 text-slate-200'
+                  }`}
+                >
+                  {node.label}
+                </span>
+              </motion.button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Conquest Loadout Selector */}
+      {/* Conquest Loadout Selector (when Conquest mode active) */}
       {mode === 'CONQUEST' && (
-        <div className="rounded-2xl border border-indigo-400/35 bg-indigo-950/30 p-4 space-y-3">
-          <div className="text-xs uppercase tracking-widest text-indigo-300 font-bold flex items-center gap-1.5">
+        <div className="rounded-2xl border border-indigo-400/35 bg-indigo-950/30 p-3.5 space-y-2.5">
+          <div className="text-[11px] uppercase tracking-widest text-indigo-300 font-bold flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            Conquest Loadout — Izaberi svog lika, Skill i špil
+            Conquest Loadout — Tvoj lik, Skill &amp; špil
           </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {CHARACTER_LIST.map((ch) => {
               const unlocked = unlockedCharacters.includes(ch.id);
               const active = conquestCharId === ch.id;
@@ -216,25 +535,25 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                     setConquestCharId(ch.id);
                     setConquestSkillId(ch.skills[0].id);
                   }}
-                  className={`rounded-xl border px-3 py-2 flex items-center gap-2 shrink-0 transition ${
+                  className={`rounded-xl border px-2.5 py-1.5 flex items-center gap-2 shrink-0 transition ${
                     !unlocked
                       ? 'border-white/5 bg-slate-950/50 opacity-45 cursor-not-allowed'
                       : active
                         ? 'border-amber-400 bg-amber-400/15 cursor-pointer'
-                        : 'border-white/10 bg-slate-900/80 hover:border-white/25 cursor-pointer'
+                        : 'border-white/10 bg-slate-900/80 cursor-pointer'
                   }`}
                 >
                   <img
                     src={ch.portraitUrl}
                     alt={ch.name}
-                    className="w-8 h-8 rounded-full object-cover border border-white/20"
+                    className="w-7 h-7 rounded-full object-cover object-top border border-white/20"
                   />
                   <div className="text-left">
-                    <div className="text-xs font-bold text-white flex items-center gap-1">
+                    <div className="text-[11px] font-bold text-white flex items-center gap-1">
                       {ch.name.split(' ')[0]}
                       {!unlocked && <Lock className="w-3 h-3 text-slate-400" />}
                     </div>
-                    <div className="text-[10px] text-amber-300 font-mono">
+                    <div className="text-[9px] text-amber-300 font-mono">
                       Lv.{lv}
                     </div>
                   </div>
@@ -242,8 +561,7 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
               );
             })}
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select
               value={conquestSkillId}
               onChange={(e) => setConquestSkillId(e.target.value as SkillId)}
@@ -253,20 +571,17 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                 const locked = selectedLevel < sk.unlockLevel;
                 return (
                   <option key={sk.id} value={sk.id} disabled={locked}>
-                    {sk.name} {locked ? `(Otključava se na Lv.${sk.unlockLevel})` : ''}
+                    {sk.name} {locked ? `(Lv.${sk.unlockLevel})` : ''}
                   </option>
                 );
               })}
             </select>
-
             <select
               value={conquestDeckId}
               onChange={(e) => setConquestDeckId(e.target.value)}
               className="rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs font-bold text-slate-200"
             >
-              <option value="">
-                Starter špil ({selectedChar.name})
-              </option>
+              <option value="">Starter špil ({selectedChar.name})</option>
               {customDecks.map((d) => (
                 <option key={d.id} value={d.id}>
                   ★ {d.name} ({d.formatId === 'CLASSIC_DM' ? 'Classic' : 'Speed'})
@@ -277,154 +592,197 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
         </div>
       )}
 
-      {/* Chapters & Stages */}
-      <div className="space-y-5">
-        {CAMPAIGN_CHAPTERS.map((chapter) => (
-          <section
-            key={chapter.id}
-            className="rounded-3xl border border-white/10 bg-slate-900/75 overflow-hidden"
-          >
-            <div className="px-5 py-4 border-b border-white/10 bg-gradient-to-r from-slate-950 via-indigo-950/50 to-slate-900">
-              <h3
-                className="text-base sm:text-lg font-black"
-                style={{ color: chapter.accentColor }}
-              >
-                {chapter.title}
+      {/* ========================================================
+          SELECTED NODE LAUNCH CARD (TUTORIAL STAGE OR EPISODE!)
+         ======================================================== */}
+      {selectedNodeId === 'TUTORIAL' ? (
+        <motion.div
+          key={`tut_${activeChapter.id}`}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-3xl border-2 border-violet-400/50 bg-gradient-to-br from-indigo-950/85 via-slate-900/95 to-slate-950 p-4 sm:p-5 space-y-3.5 shadow-2xl"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/20 border border-violet-400/50 px-2.5 py-0.5 text-[10px] font-black text-violet-200">
+                <GraduationCap className="w-3.5 h-3.5" />
+                NIVO 0 · TUTORIJAL SVETA ({worldMeta.shortName})
+              </div>
+              <h3 className="text-base sm:text-lg font-black text-white mt-1.5">
+                {worldMeta.tutorialTitle}
               </h3>
               <p className="text-xs text-slate-300 mt-0.5">
-                {chapter.description}
+                {worldMeta.tutorialSubtitle}
               </p>
             </div>
+            {tutorialCleared && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-1 text-[10px] font-black text-emerald-300 shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Naučeno
+              </span>
+            )}
+          </div>
 
-            <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {chapter.stages.map((stage) => {
-                const opp = getCharacter(stage.opponentCharacterId);
-                const canonPlayer = getCharacter(stage.canonPlayerCharacterId);
-                const playerChar =
-                  mode === 'ANIME_STORY' ? canonPlayer : selectedChar;
-                const isCleared =
-                  mode === 'ANIME_STORY'
-                    ? clearedStory.includes(stage.id)
-                    : clearedConquest.includes(stage.id);
+          <div className="rounded-2xl border border-white/10 bg-slate-950/75 p-3 space-y-1.5 text-xs text-slate-200">
+            {worldMeta.learnBullets.map((b, idx) => (
+              <div key={idx} className="flex items-start gap-2 leading-relaxed">
+                <span className="text-amber-400 font-black">★</span>
+                <span>{b}</span>
+              </div>
+            ))}
+          </div>
 
-                return (
-                  <div
-                    key={stage.id}
-                    className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition relative overflow-hidden ${
-                      isCleared
-                        ? 'border-emerald-400/35 bg-emerald-950/15'
-                        : 'border-white/10 bg-slate-950/75 hover:border-amber-400/45'
-                    }`}
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-black tracking-wide text-amber-300">
-                          {stage.episodeLabel}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="rounded-md bg-slate-900 border border-white/10 px-1.5 py-0.5 text-[9px] font-bold text-slate-300">
-                            {resolveFormat(stage) === 'CLASSIC_DM'
-                              ? 'Regular 8000'
-                              : 'Speed 4000'}
-                          </span>
-                          {isCleared && (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                          )}
-                        </div>
-                      </div>
+          {tutorialPuzzle && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-2 text-xs font-mono font-black">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 px-2.5 py-1 text-amber-300">
+                  <DuelGoldIcon className="w-4 h-4" />+{tutorialPuzzle.rewards.gold}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-sky-400/15 px-2.5 py-1 text-sky-300">
+                  <DuelGemIcon className="w-4 h-4" />+{tutorialPuzzle.rewards.gems}
+                </span>
+              </div>
 
-                      {/* Face-to-Face Anime Matchup Visual */}
-                      <div
-                        className="rounded-xl border border-white/10 p-2.5 flex items-center justify-between gap-2"
-                        style={{
-                          background: `linear-gradient(90deg, ${playerChar.accentColor}28 0%, rgba(15,23,42,0.85) 50%, ${opp.accentColor}28 100%)`,
-                        }}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <img
-                            src={playerChar.portraitUrl}
-                            alt={playerChar.name}
-                            className="w-11 h-11 rounded-xl object-cover border-2 shrink-0"
-                            style={{ borderColor: playerChar.accentColor }}
-                          />
-                          <div className="min-w-0">
-                            <div className="text-[9px] uppercase font-black text-emerald-300">
-                              Ti igraš
-                            </div>
-                            <div className="text-xs font-black text-white truncate">
-                              {playerChar.name.split(' ')[0]}
-                            </div>
-                          </div>
-                        </div>
-
-                        <span className="text-xs font-black italic text-amber-400 px-1 shrink-0">
-                          VS
-                        </span>
-
-                        <div className="flex items-center gap-2 min-w-0 flex-row-reverse text-right">
-                          <img
-                            src={opp.portraitUrl}
-                            alt={opp.name}
-                            className="w-11 h-11 rounded-xl object-cover border-2 shrink-0"
-                            style={{ borderColor: opp.accentColor }}
-                          />
-                          <div className="min-w-0">
-                            <div className="text-[9px] uppercase font-black text-rose-300">
-                              Rival
-                            </div>
-                            <div className="text-xs font-black text-white truncate">
-                              {opp.name.split(' ')[0]}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="font-black text-sm text-white leading-tight">
-                          {stage.title}
-                        </div>
-                        <div className="text-[11px] text-slate-300 mt-0.5">
-                          {mode === 'ANIME_STORY'
-                            ? `Kanonski špilovi · ${canonPlayer.name.split(' ')[0]} (${canonPlayer.skills.find((s) => s.id === stage.canonPlayerSkillId)?.name})`
-                            : `Tvoj špil protiv ${opp.name} (${opp.skills.find((s) => s.id === stage.opponentSkillId)?.name})`}
-                        </div>
-                      </div>
-
-                      {/* Rewards */}
-                      <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                        <span className="inline-flex items-center gap-1 rounded bg-amber-400/15 px-2 py-0.5 text-amber-300">
-                          <DuelGoldIcon className="w-3.5 h-3.5" />+{stage.rewards.gold}
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded bg-sky-400/15 px-2 py-0.5 text-sky-300">
-                          <DuelGemIcon className="w-3.5 h-3.5" />+{stage.rewards.gems}
-                        </span>
-                        <span className="rounded bg-violet-400/15 px-2 py-0.5 text-violet-200">
-                          +{stage.rewards.xp} XP
-                        </span>
-                        {stage.rewards.unlockCharacterId && (
-                          <span className="rounded bg-emerald-400/20 px-2 py-0.5 text-emerald-300">
-                            Otključava:{' '}
-                            {getCharacter(stage.rewards.unlockCharacterId).name.split(' ')[0]}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleStageClick(stage)}
-                      className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-110 active:scale-[0.98] py-2.5 text-xs font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer shadow"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-slate-950" />
-                      {mode === 'ANIME_STORY' ? 'Pokreni Epizodu' : 'Započni Duel'}
-                    </button>
-                  </div>
-                );
-              })}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.96 }}
+                onClick={() => {
+                  playSfx('ace_summon');
+                  triggerHaptic('heavy');
+                  startPuzzle(tutorialPuzzle.id);
+                }}
+                className="ygo-btn-gold px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950 flex items-center gap-1.5 cursor-pointer"
+              >
+                <GraduationCap className="w-4 h-4" />
+                Pokreni Tutorijal (sa Trenerom!)
+              </motion.button>
             </div>
-          </section>
-        ))}
-      </div>
+          )}
+        </motion.div>
+      ) : selectedStage ? (
+        (() => {
+          const opp = getCharacter(selectedStage.opponentCharacterId);
+          const canonPlayer = getCharacter(selectedStage.canonPlayerCharacterId);
+          const playerChar = mode === 'ANIME_STORY' ? canonPlayer : selectedChar;
+          const isCleared =
+            mode === 'ANIME_STORY'
+              ? clearedStory.includes(selectedStage.id)
+              : clearedConquest.includes(selectedStage.id);
+
+          return (
+            <motion.div
+              key={selectedStage.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-3xl border-2 border-amber-400/45 bg-gradient-to-br from-slate-900/95 via-slate-950 to-indigo-950/75 p-4 sm:p-5 space-y-3.5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-black text-amber-300">
+                    {selectedStage.episodeLabel}
+                  </span>
+                  <span className="rounded-md bg-slate-900 border border-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-300">
+                    {resolveFormat(selectedStage) === 'CLASSIC_DM'
+                      ? 'Regular 8000'
+                      : 'Speed 4000'}
+                  </span>
+                </div>
+                {isCleared && (
+                  <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-400">
+                    <CheckCircle2 className="w-4 h-4" /> Osvojeno
+                  </span>
+                )}
+              </div>
+
+              {/* Face-to-Face Anime Matchup Visual */}
+              <div
+                className="rounded-2xl border border-white/10 p-3 flex items-center justify-between gap-2"
+                style={{
+                  background: `linear-gradient(90deg, ${playerChar.accentColor}30 0%, rgba(15,23,42,0.88) 50%, ${opp.accentColor}30 100%)`,
+                }}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src={playerChar.portraitUrl}
+                    alt={playerChar.name}
+                    className="w-13 h-13 rounded-2xl object-cover object-top border-2 shrink-0 shadow-lg"
+                    style={{ borderColor: playerChar.accentColor }}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[9px] uppercase font-black text-emerald-300">
+                      Ti igraš
+                    </div>
+                    <div className="text-sm font-black text-white truncate">
+                      {playerChar.name}
+                    </div>
+                  </div>
+                </div>
+
+                <span className="text-sm font-black italic text-amber-400 px-1 shrink-0">
+                  VS
+                </span>
+
+                <div className="flex items-center gap-2.5 min-w-0 flex-row-reverse text-right">
+                  <img
+                    src={opp.portraitUrl}
+                    alt={opp.name}
+                    className="w-13 h-13 rounded-2xl object-cover object-top border-2 shrink-0 shadow-lg"
+                    style={{ borderColor: opp.accentColor }}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[9px] uppercase font-black text-rose-300">
+                      Rival
+                    </div>
+                    <div className="text-sm font-black text-white truncate">
+                      {opp.name}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="font-black text-base text-white">
+                  {selectedStage.title}
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  {mode === 'ANIME_STORY'
+                    ? `Kanonski špilovi · ${canonPlayer.name.split(' ')[0]} (${canonPlayer.skills.find((s) => s.id === selectedStage.canonPlayerSkillId)?.name})`
+                    : `Tvoj špil protiv ${opp.name}`}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 px-2.5 py-1 text-amber-300">
+                    <DuelGoldIcon className="w-4 h-4" />+{selectedStage.rewards.gold}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-sky-400/15 px-2.5 py-1 text-sky-300">
+                    <DuelGemIcon className="w-4 h-4" />+{selectedStage.rewards.gems}
+                  </span>
+                  <span className="rounded-lg bg-violet-400/15 px-2.5 py-1 text-violet-200">
+                    +{selectedStage.rewards.xp} XP
+                  </span>
+                  {selectedStage.rewards.unlockCharacterId && (
+                    <span className="rounded-lg bg-emerald-400/20 px-2.5 py-1 text-emerald-300">
+                      <Trophy className="w-3 h-3 inline mr-1" />
+                      Otključava: {getCharacter(selectedStage.rewards.unlockCharacterId).name.split(' ')[0]}
+                    </span>
+                  )}
+                </div>
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => handleStageClick(selectedStage)}
+                  className="ygo-btn-gold px-6 py-2.5 text-sm font-black text-slate-950 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-slate-950" />
+                  {mode === 'ANIME_STORY' ? 'POKRENI DUEL!' : 'NAPADNI NIVO!'}
+                </motion.button>
+              </div>
+            </motion.div>
+          );
+        })()
+      ) : null}
 
       {/* Pre-Duel Anime Story Dialogue */}
       {pendingDialogueStage && (

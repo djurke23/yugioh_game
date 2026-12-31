@@ -110,12 +110,16 @@ const HOLO_FRAGMENT_SHADER = /* glsl */ `
     float sweep = smoothstep(0.0, 0.14, 0.14 - abs(fract(uTime * 0.32 - vUv.y * 0.75) - 0.5));
     float scanline = sin(vUv.y * 140.0 - uTime * 6.0) * 0.03;
 
-    vec3 finalCol = baseCol
-      + uAccent * edgeBand * 1.35
-      + uSecondary * sweep * 0.22
-      + uAccent * scanline * 0.45;
+    vec3 finalCol = clamp(
+      baseCol
+        + uAccent * edgeBand * 0.95
+        + uSecondary * sweep * 0.14
+        + uAccent * scanline * 0.35,
+      vec3(0.0),
+      vec3(0.95)
+    );
 
-    float alpha = clamp(mask * 0.98 + edgeBand * 0.65, 0.0, 1.0);
+    float alpha = clamp(mask * 0.98 + edgeBand * 0.55, 0.0, 1.0);
     gl_FragColor = vec4(finalCol, alpha);
   }
 `;
