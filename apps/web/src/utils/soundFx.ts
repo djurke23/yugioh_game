@@ -13,6 +13,7 @@ type SfxType =
   | 'heal'
   | 'destroy'
   | 'flip'
+  | 'lp_tick'
   | 'victory'
   | 'click';
 
@@ -86,6 +87,9 @@ export function playSfx(type: SfxType): void {
       break;
     case 'flip':
       tone(ctx, { freq: 320, endFreq: 860, duration: 0.18, type: 'sawtooth', gain: 0.09 });
+      break;
+    case 'lp_tick':
+      tone(ctx, { freq: 1180, endFreq: 1320, duration: 0.032, type: 'square', gain: 0.035 });
       break;
     case 'summon':
       tone(ctx, { freq: 260, endFreq: 520, duration: 0.18, type: 'triangle', gain: 0.14 });

@@ -9,7 +9,6 @@ import {
 } from '@yugioh/shared';
 import {
   Award,
-  BookOpen,
   Box,
   GraduationCap,
   Info,
@@ -18,6 +17,7 @@ import {
   Play,
   Radio,
   Sparkles,
+  Swords,
   X,
 } from 'lucide-react';
 import {
@@ -73,20 +73,36 @@ export function HomeArenaStage({
 
   const [themeOpen, setThemeOpen] = useState(false);
   const [previewSummon, setPreviewSummon] = useState(false);
+  const [quoteVisible, setQuoteVisible] = useState(false);
 
   const activeChar = getCharacter(activeCharId);
   const lvInfo = getCharacterLevel(characterXp[activeCharId] ?? 0);
   const aceDef = getCardDefinition(activeChar.aceCardId);
+  const activeMat =
+    DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
+
+  const triggerCharacterQuote = () => {
+    playSfx('click');
+    triggerHaptic('light');
+    setQuoteVisible(true);
+    window.setTimeout(() => setQuoteVisible(false), 3200);
+  };
 
   return (
-    <div className="relative h-full w-full overflow-hidden flex flex-col justify-between bg-slate-950">
+    <div className="relative h-full w-full overflow-hidden flex flex-col justify-between bg-[#020614]">
       {/* ========================================================
-          FULL-BLEED REAL THREE.JS WEBGL 3D ARENA (60 FPS · 360°)
+          ATMOSPHERIC PLAYMAT BACKDROP + STEADY 3D ACE STAGE
          ======================================================== */}
+      <img
+        src={activeMat.matImage}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.16] scale-105 blur-[1px]"
+      />
       <div
         className="absolute inset-0"
         style={{
-          background: `radial-gradient(circle at 50% 38%, ${activeChar.accentColor}38 0%, #070d1f 58%, #020617 100%)`,
+          background: `radial-gradient(circle at 50% 34%, ${activeChar.accentColor}36 0%, rgba(5,10,26,0.72) 56%, rgba(2,6,20,0.96) 100%)`,
         }}
       >
         <ThreeArenaCanvas
@@ -95,14 +111,14 @@ export function HomeArenaStage({
         />
       </div>
 
-      {/* Subtle top & bottom readability vignette (pointer-events-none so 360° swipe works everywhere!) */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-slate-950/75 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-slate-950 via-slate-950/82 to-transparent" />
+      {/* Top & bottom cinematic readability vignette */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#020614]/88 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#020614] via-[#020614]/92 to-transparent" />
 
       {/* ========================================================
-          FLOATING TOP ACTION PILLS (Over 3D Viewport)
+          MASTER DUEL COMPACT TOP UTILITY STRIP (Chamfered Metal)
          ======================================================== */}
-      <div className="relative z-10 px-3 pt-2.5 flex items-center justify-between gap-1.5 pointer-events-none">
+      <div className="relative z-10 px-3 pt-2 flex items-center justify-between gap-2 pointer-events-none">
         <div className="flex items-center gap-1.5 pointer-events-auto">
           <button
             type="button"
@@ -110,29 +126,15 @@ export function HomeArenaStage({
               playSfx('click');
               onOpenMissions();
             }}
-            className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-slate-950/80 backdrop-blur-md px-2.5 py-1 text-[10px] font-black text-emerald-200 cursor-pointer shadow-lg"
+            className="ygo-btn-metal border border-emerald-400/50 px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider text-emerald-200 inline-flex items-center gap-1 cursor-pointer"
           >
             <Award className="w-3.5 h-3.5 text-emerald-300" />
             Misije
             {claimableMissions > 0 && (
-              <span className="rounded-full bg-rose-500 px-1.5 text-[9px] font-black text-white animate-pulse">
+              <span className="rounded-sm bg-rose-500 px-1 text-[9px] font-hud font-black text-white animate-pulse">
                 {claimableMissions}
               </span>
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              playSfx('click');
-              triggerHaptic('light');
-              onOpenAcademy();
-            }}
-            className="inline-flex items-center gap-1 rounded-full border border-violet-400/55 bg-violet-500/20 backdrop-blur-md px-2.5 py-1 text-[10px] font-black text-violet-200 cursor-pointer shadow-lg"
-            title="Duel Academy: Puzzle-ovi & Sealed Draft"
-          >
-            <GraduationCap className="w-3.5 h-3.5 text-violet-300" />
-            Akademija
           </button>
 
           <button
@@ -142,11 +144,11 @@ export function HomeArenaStage({
               triggerHaptic('medium');
               setPreviewSummon(true);
             }}
-            className="inline-flex items-center gap-1 rounded-full border border-amber-400/55 bg-amber-500/20 backdrop-blur-md px-2.5 py-1 text-[10px] font-black text-amber-200 cursor-pointer shadow-lg"
+            className="ygo-btn-metal border border-amber-400/50 px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider text-amber-200 inline-flex items-center gap-1 cursor-pointer"
             title="Testiraj 3D Hologram Summon animaciju"
           >
             <Box className="w-3.5 h-3.5 text-amber-300" />
-            3D
+            3D Summon
           </button>
         </div>
 
@@ -159,9 +161,9 @@ export function HomeArenaStage({
                 defaultFormat === 'CLASSIC_DM' ? 'SPEED_DUEL' : 'CLASSIC_DM',
               );
             }}
-            className="inline-flex items-center rounded-full border border-sky-400/50 bg-slate-950/80 backdrop-blur-md px-2.5 py-1 text-[10px] font-black text-sky-200 cursor-pointer shadow-lg"
+            className="ygo-btn-metal border border-sky-400/50 px-2.5 py-1 text-[10px] font-hud font-bold text-sky-200 cursor-pointer"
           >
-            {defaultFormat === 'CLASSIC_DM' ? 'Regular 8000' : 'Speed 4000'}
+            {defaultFormat === 'CLASSIC_DM' ? '8000 LP' : '4000 LP'}
           </button>
 
           <button
@@ -170,26 +172,26 @@ export function HomeArenaStage({
               playSfx('click');
               setThemeOpen((v) => !v);
             }}
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-black backdrop-blur-md cursor-pointer shadow-lg transition ${
+            className={`ygo-btn-metal border px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition ${
               themeOpen
-                ? 'border-amber-400 bg-amber-400/25 text-amber-200'
-                : 'border-white/20 bg-slate-950/80 text-slate-200'
+                ? 'border-amber-300 text-amber-200'
+                : 'border-white/25 text-slate-200'
             }`}
           >
             <Palette className="w-3.5 h-3.5 text-amber-300" />
-            Tema
+            Podloga
           </button>
         </div>
       </div>
 
-      {/* Expandable Theme & Sleeve Floating Drawer */}
+      {/* Expandable Playmat & Sleeve Drawer */}
       <AnimatePresence>
         {themeOpen && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="relative z-20 mx-3 mt-2 rounded-2xl border border-amber-400/40 bg-slate-950/94 backdrop-blur-xl p-3 space-y-2.5 shadow-2xl"
+            className="relative z-20 mx-3 mt-2 md-panel-gold p-3 space-y-2.5 shadow-2xl"
           >
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {(Object.keys(DUEL_MAT_THEMES) as DuelMatThemeId[]).map((tid) => {
@@ -203,18 +205,18 @@ export function HomeArenaStage({
                       playSfx('click');
                       setDuelMatTheme(tid);
                     }}
-                    className={`rounded-xl border p-1.5 flex items-center gap-2 cursor-pointer transition ${
+                    className={`border p-1.5 flex items-center gap-2 cursor-pointer transition ${
                       active
-                        ? 'border-amber-400 bg-amber-400/15'
-                        : 'border-white/10 bg-slate-900/70'
+                        ? 'border-amber-400 bg-amber-400/20'
+                        : 'border-white/10 bg-slate-950/80'
                     }`}
                   >
                     <img
                       src={t.matImage}
                       alt={t.name}
-                      className="w-7 h-7 rounded-md border border-white/25 object-cover shrink-0"
+                      className="w-8 h-8 border border-white/25 object-cover shrink-0"
                     />
-                    <span className="text-[10px] font-bold text-white truncate">
+                    <span className="text-[11px] font-display font-bold text-white truncate">
                       {t.name}
                     </span>
                   </button>
@@ -232,13 +234,13 @@ export function HomeArenaStage({
                       playSfx('click');
                       setCardSleeve(sid);
                     }}
-                    className={`rounded-lg border p-1 shrink-0 cursor-pointer transition ${
+                    className={`border p-1 shrink-0 cursor-pointer transition ${
                       active
                         ? 'border-amber-400 bg-amber-400/20 scale-105'
-                        : 'border-white/10 bg-slate-900/60 opacity-75'
+                        : 'border-white/10 bg-slate-950/70 opacity-75'
                     }`}
                   >
-                    <div className="w-8 h-11 rounded overflow-hidden">
+                    <div className="w-8 h-11 overflow-hidden">
                       <CardBackArtwork sleeve={sid} />
                     </div>
                   </button>
@@ -249,53 +251,73 @@ export function HomeArenaStage({
         )}
       </AnimatePresence>
 
-      {/* Center Spacer (lets 3D Monster & Card shine completely unobstructed!) */}
-      <div className="pointer-events-none relative z-10 flex-1" />
+      {/* Center Spacer + Interactive Duel Links Speech Quote Bubble */}
+      <div className="pointer-events-none relative z-10 flex-1 flex items-end justify-center pb-2 px-4">
+        <AnimatePresence>
+          {quoteVisible && (
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.96 }}
+              className="md-panel-cyan px-3.5 py-2 max-w-xs text-center shadow-2xl"
+            >
+              <div className="text-[10px] font-hud font-bold uppercase tracking-widest text-sky-300">
+                {activeChar.name}
+              </div>
+              <p className="text-xs italic text-white leading-snug mt-0.5">
+                &ldquo;{activeChar.aceDialogue}&rdquo;
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* ========================================================
-          BOTTOM FLOATING 3D PERSPECTIVE DUELIST + "DUEL!" CONSOLE
+          BOTTOM MASTER DUEL / DUEL LINKS ILLUSTRATED LOBBY CONSOLE
          ======================================================== */}
-      <div className="relative z-10 px-3 pb-3 pt-1 space-y-2.5 max-w-lg w-full mx-auto ygo-3d-menu-stage">
-        {/* Animated Active Duelist & Ace Plate */}
+      <div className="relative z-10 px-3 pb-2.5 pt-1 space-y-2 max-w-xl w-full mx-auto ygo-3d-menu-stage">
+        {/* Active Duelist Plate + Tap-for-Quote Portrait */}
         <AnimatePresence mode="wait">
           <motion.div
             key={activeChar.id}
-            initial={{ opacity: 0, x: -16, scale: 0.97 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 16, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className="md-lp-plate border border-amber-400/30 px-3 py-2 flex items-center justify-between gap-2 backdrop-blur-md"
+            initial={{ opacity: 0, x: -14 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 14 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            className="md-panel-gold px-3 py-2 flex items-center justify-between gap-2.5"
           >
             <button
               type="button"
-              onClick={() => {
-                playSfx('click');
-                onOpenProfile(activeChar.id);
-              }}
-              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+              onClick={triggerCharacterQuote}
+              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+              title="Tapni za citat dueliste"
             >
               <div
-                className="rounded-xl p-[1.5px] shrink-0 shadow-lg"
+                className="w-11 h-11 p-[2px] shrink-0 shadow-[0_0_16px_rgba(251,191,36,0.45)] group-active:scale-95 transition"
                 style={{
-                  background: `linear-gradient(135deg, ${activeChar.accentColor}, #fbbf24)`,
+                  clipPath: 'polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px)',
+                  background: `linear-gradient(135deg, #fef08a, ${activeChar.accentColor})`,
                 }}
               >
                 <img
                   src={activeChar.portraitUrl}
                   alt={activeChar.name}
-                  className="w-10 h-10 rounded-[10px] object-cover object-top"
+                  className="w-full h-full object-cover object-top"
+                  style={{
+                    clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
+                  }}
                 />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs sm:text-sm font-black text-white truncate">
+                  <span className="text-sm sm:text-base font-display font-bold uppercase tracking-wider text-white truncate">
                     {activeChar.name}
                   </span>
-                  <span className="rounded bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-mono font-black text-amber-300">
-                    Lv.{lvInfo.level}
+                  <span className="bg-amber-400/20 border border-amber-400/50 px-1.5 py-0.5 text-[9px] font-hud font-black text-amber-300">
+                    LV.{lvInfo.level}
                   </span>
                 </div>
-                <div className="text-[10px] text-sky-300 font-bold truncate flex items-center gap-1">
+                <div className="text-[11px] text-sky-300 font-bold truncate flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
                   <span className="truncate">{aceDef.name}</span>
                 </div>
@@ -309,16 +331,16 @@ export function HomeArenaStage({
                 playSfx('click');
                 onOpenProfile(activeChar.id);
               }}
-              className="ygo-btn-metal border border-amber-400/35 px-3 py-1.5 text-[10px] font-black text-amber-200 flex items-center gap-1 shrink-0 cursor-pointer"
+              className="ygo-btn-metal border border-amber-400/45 px-3 py-1.5 text-[10px] font-display font-bold uppercase tracking-wider text-amber-200 flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <Info className="w-3.5 h-3.5 text-amber-300" />
-              Profil
+              Veštine
             </motion.button>
           </motion.div>
         </AnimatePresence>
 
-        {/* Horizontal Swipeable 10-Duelist Avatar Strip */}
-        <div className="flex items-center gap-2 overflow-x-auto py-1 px-1 no-scrollbar">
+        {/* Horizontal Swipeable 10-Duelist Roster Strip */}
+        <div className="flex items-center gap-2 overflow-x-auto py-0.5 px-1 no-scrollbar">
           {CHARACTER_LIST.map((ch) => {
             const unlocked = unlockedCharacters.includes(ch.id);
             const selected = activeCharId === ch.id;
@@ -333,34 +355,42 @@ export function HomeArenaStage({
                   if (unlocked) onSelectCharacter(ch.id);
                   else onOpenProfile(ch.id);
                 }}
-                className={`relative rounded-full p-0.5 transition shrink-0 cursor-pointer ${
+                className={`relative p-[2px] transition shrink-0 cursor-pointer ${
                   selected
-                    ? 'scale-110 ring-2 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.85)]'
+                    ? 'scale-110 shadow-[0_0_18px_rgba(251,191,36,0.85)]'
                     : unlocked
                       ? 'opacity-75 hover:opacity-100'
                       : 'opacity-40'
                 }`}
+                style={{
+                  clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
+                  background: selected
+                    ? 'linear-gradient(135deg, #fef08a, #f59e0b)'
+                    : ch.accentColor,
+                }}
                 title={ch.name}
               >
                 <img
                   src={ch.portraitUrl}
                   alt={ch.name}
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover object-top border-2"
-                  style={{ borderColor: ch.accentColor }}
+                  className="w-9 h-9 object-cover object-top block"
+                  style={{
+                    clipPath: 'polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px)',
+                  }}
                 />
                 {!unlocked && (
-                  <span className="absolute inset-0 rounded-full bg-slate-950/65 flex items-center justify-center">
+                  <span className="absolute inset-0 bg-slate-950/70 flex items-center justify-center">
                     <Lock className="w-3.5 h-3.5 text-slate-300" />
                   </span>
                 )}
                 {(ch.era === 'GX' || ch.era === '5DS' || ch.era === 'ZEXAL') && (
                   <span
-                    className={`absolute -top-0.5 -right-0.5 rounded-full px-1 text-[7px] font-black text-white shadow ${
+                    className={`absolute top-0 right-0 px-1 text-[7px] font-hud font-black text-white shadow ${
                       ch.era === 'ZEXAL'
-                        ? 'bg-violet-500'
+                        ? 'bg-violet-600'
                         : ch.era === '5DS'
-                          ? 'bg-emerald-500'
-                          : 'bg-rose-500'
+                          ? 'bg-emerald-600'
+                          : 'bg-rose-600'
                     }`}
                   >
                     {ch.era === 'ZEXAL' ? 'ZX' : ch.era === '5DS' ? '5D' : 'GX'}
@@ -371,56 +401,132 @@ export function HomeArenaStage({
           })}
         </div>
 
-        {/* 3D SCULPTED CHAMFERED DUEL LINKS / MASTER DUEL LAUNCH BAR */}
-        <div className="flex items-stretch gap-2 ygo-3d-console">
+        {/* MASTER DUEL ILLUSTRATED MODE TILES + HUGE GOLDEN DUEL! BUTTON */}
+        <div className="space-y-2 ygo-3d-console">
+          {/* Primary Full-Width Master Duel Launch Bar */}
           <motion.button
             type="button"
-            whileTap={{ scale: 0.93 }}
-            onClick={() => {
-              playSfx('click');
-              triggerHaptic('light');
-              onOpenStory();
-            }}
-            className="ygo-btn-metal border border-amber-400/50 px-2.5 py-2.5 flex flex-col items-center justify-center gap-0.5 text-amber-200 transition cursor-pointer shrink-0 w-[76px]"
-          >
-            <BookOpen className="w-4 h-4 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" />
-            <span className="text-[10px] font-black tracking-widest">STORY</span>
-          </motion.button>
-
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => {
               playSfx('ace_summon');
               triggerHaptic('heavy');
               onOpenDuelHub();
             }}
-            className="relative flex-1 overflow-hidden ygo-btn-gold py-2.5 px-4 transition cursor-pointer holo-sheen"
+            className="relative w-full overflow-hidden ygo-btn-gold py-3 px-5 transition cursor-pointer holo-sheen flex items-center justify-between"
           >
-            <div className="flex items-center justify-center gap-2">
-              <Play className="w-5 h-5 fill-slate-950 text-slate-950" />
-              <span className="text-lg sm:text-xl font-black tracking-[0.16em] text-slate-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]">
-                DUEL!
-              </span>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 bg-slate-950/20 border border-slate-950/30 flex items-center justify-center">
+                <Swords className="w-5 h-5 text-slate-950" />
+              </div>
+              <div className="text-left">
+                <div className="text-xl sm:text-2xl font-hud font-black tracking-[0.16em] text-slate-950 leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
+                  DUEL!
+                </div>
+                <div className="text-[10px] font-display font-bold uppercase tracking-[0.16em] text-amber-950/90 mt-0.5">
+                  Ranked · Kup · Casual · AI
+                </div>
+              </div>
             </div>
-            <div className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-950/90 -mt-0.5">
-              Story · Kup · Casual · PvP
+            <div className="inline-flex items-center gap-1 bg-slate-950/85 text-amber-300 px-3 py-1.5 text-[10px] font-hud font-bold tracking-wider">
+              <Play className="w-3.5 h-3.5 fill-amber-300" />
+              IGRAJ
             </div>
           </motion.button>
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.93 }}
-            onClick={() => {
-              playSfx('click');
-              triggerHaptic('light');
-              onOpenPvp();
-            }}
-            className="ygo-btn-metal border border-emerald-400/50 px-2.5 py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-200 transition cursor-pointer shrink-0 w-[76px]"
-          >
-            <Radio className="w-4 h-4 text-emerald-300 drop-shadow-[0_0_8px_rgba(52,211,153,0.75)]" />
-            <span className="text-[10px] font-black tracking-widest">PVP</span>
-          </motion.button>
+          {/* 3 Illustrated Master Duel Artwork Mode Tiles */}
+          <div className="grid grid-cols-3 gap-2">
+            {/* SOLO / STORY WORLD */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={() => {
+                playSfx('click');
+                triggerHaptic('light');
+                onOpenStory();
+              }}
+              className="relative h-16 overflow-hidden border border-amber-400/50 bg-slate-950 text-left cursor-pointer group"
+              style={{
+                clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
+              }}
+            >
+              <img
+                src="/assets/worlds/duelist_kingdom.jpg"
+                alt="Story"
+                className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition duration-300"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-transparent" />
+              <div className="relative z-10 h-full p-2 flex flex-col justify-end">
+                <div className="text-[9px] font-hud font-bold text-amber-300 tracking-wider leading-none">
+                  5 SVETOVA
+                </div>
+                <div className="text-xs sm:text-sm font-display font-bold uppercase tracking-wider text-white leading-tight">
+                  STORY SOLO
+                </div>
+              </div>
+            </motion.button>
+
+            {/* DUEL ACADEMY */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={() => {
+                playSfx('click');
+                triggerHaptic('light');
+                onOpenAcademy();
+              }}
+              className="relative h-16 overflow-hidden border border-violet-400/50 bg-slate-950 text-left cursor-pointer group"
+              style={{
+                clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
+              }}
+            >
+              <img
+                src="/assets/art_dark_magic_circle.jpg"
+                alt="Akademija"
+                className="absolute inset-0 w-full h-full object-cover opacity-65 group-hover:scale-105 transition duration-300"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-transparent" />
+              <div className="relative z-10 h-full p-2 flex flex-col justify-end">
+                <div className="text-[9px] font-hud font-bold text-violet-300 tracking-wider leading-none flex items-center gap-1">
+                  <GraduationCap className="w-3 h-3" />
+                  PUZZLE
+                </div>
+                <div className="text-xs sm:text-sm font-display font-bold uppercase tracking-wider text-white leading-tight">
+                  AKADEMIJA
+                </div>
+              </div>
+            </motion.button>
+
+            {/* ONLINE PVP */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={() => {
+                playSfx('click');
+                triggerHaptic('light');
+                onOpenPvp();
+              }}
+              className="relative h-16 overflow-hidden border border-emerald-400/50 bg-slate-950 text-left cursor-pointer group"
+              style={{
+                clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
+              }}
+            >
+              <img
+                src="/assets/worlds/battle_city.jpg"
+                alt="PvP"
+                className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition duration-300"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-transparent" />
+              <div className="relative z-10 h-full p-2 flex flex-col justify-end">
+                <div className="text-[9px] font-hud font-bold text-emerald-300 tracking-wider leading-none flex items-center gap-1">
+                  <Radio className="w-3 h-3" />
+                  ONLINE
+                </div>
+                <div className="text-xs sm:text-sm font-display font-bold uppercase tracking-wider text-white leading-tight">
+                  PVP ARENA
+                </div>
+              </div>
+            </motion.button>
+          </div>
         </div>
       </div>
 
@@ -436,49 +542,49 @@ export function HomeArenaStage({
                 onClick={() => setPreviewSummon(false)}
                 className="fixed inset-0 z-[95] bg-slate-950/92 backdrop-blur-md flex flex-col justify-between"
               >
-            <div className="absolute inset-0">
-              <ThreeSummonHologram cardId={activeChar.aceCardId} />
-            </div>
-
-            <div className="relative z-10 flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-slate-950/80 px-3 py-1 text-xs font-black text-amber-300">
-                <MillenniumPuzzleIcon className="w-4 h-4" />
-                3D HOLOGRAM SUMMON PREVIEW
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewSummon(false)}
-                className="rounded-full bg-white/15 p-2 text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="relative z-10 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-              <div
-                className="max-w-lg mx-auto rounded-2xl border-2 border-amber-300/80 p-3.5 flex items-center gap-3.5 shadow-2xl"
-                style={{
-                  background: `linear-gradient(100deg, rgba(2,6,23,0.95) 0%, ${activeChar.accentColor}55 55%, rgba(2,6,23,0.95) 100%)`,
-                }}
-              >
-                <img
-                  src={activeChar.portraitUrl}
-                  alt={activeChar.name}
-                  className="w-14 h-14 rounded-xl object-cover border-2 border-amber-300 shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
-                    {activeChar.name}
-                  </div>
-                  <div className="text-base font-black text-white truncate">
-                    {aceDef.name}
-                  </div>
-                  <p className="text-[11px] italic text-amber-100/90 line-clamp-2">
-                    &ldquo;{activeChar.aceDialogue}&rdquo;
-                  </p>
+                <div className="absolute inset-0">
+                  <ThreeSummonHologram cardId={activeChar.aceCardId} />
                 </div>
-              </div>
-            </div>
+
+                <div className="relative z-10 flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+                  <div className="inline-flex items-center gap-2 md-panel-gold px-3 py-1 text-xs font-hud font-bold text-amber-300">
+                    <MillenniumPuzzleIcon className="w-4 h-4" />
+                    3D HOLOGRAM SUMMON
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewSummon(false)}
+                    className="ygo-btn-metal border border-white/25 p-2 text-white cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="relative z-10 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                  <div
+                    className="max-w-lg mx-auto md-panel-gold p-3.5 flex items-center gap-3.5 shadow-2xl"
+                    style={{
+                      background: `linear-gradient(100deg, rgba(2,6,23,0.96) 0%, ${activeChar.accentColor}55 55%, rgba(2,6,23,0.96) 100%)`,
+                    }}
+                  >
+                    <img
+                      src={activeChar.portraitUrl}
+                      alt={activeChar.name}
+                      className="w-14 h-14 object-cover object-top border-2 border-amber-300 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-hud font-bold uppercase tracking-widest text-amber-300">
+                        {activeChar.name}
+                      </div>
+                      <div className="text-base font-display font-bold uppercase text-white truncate">
+                        {aceDef.name}
+                      </div>
+                      <p className="text-[11px] italic text-amber-100/90 line-clamp-2">
+                        &ldquo;{activeChar.aceDialogue}&rdquo;
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>,

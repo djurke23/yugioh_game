@@ -142,26 +142,26 @@ export function ShopView() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
+          <h2 className="text-2xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-amber-400" />
             Card Shop &amp; Duelisti
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Otvaraj Booster Pack-ove za kolekciju ({packsOpened} otvoreno) i otključaj legendarne dueliste!
+            Zvanični Booster Pack-ovi sa garantovanim Foil kartama ({packsOpened} otvoreno).
           </p>
         </div>
 
-        <div className="inline-flex rounded-2xl bg-slate-900 border border-white/10 p-1">
+        <div className="inline-flex md-panel p-1 gap-1">
           <button
             type="button"
             onClick={() => {
               playSfx('click');
               setTab('PACKS');
             }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-1.5 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition ${
               tab === 'PACKS'
-                ? 'bg-amber-400 text-slate-950'
-                : 'text-slate-300'
+                ? 'ygo-btn-gold text-slate-950'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             <PackageOpen className="w-3.5 h-3.5" />
@@ -173,10 +173,10 @@ export function ShopView() {
               playSfx('click');
               setTab('CHARACTERS');
             }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-1.5 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition ${
               tab === 'CHARACTERS'
-                ? 'bg-amber-400 text-slate-950'
-                : 'text-slate-300'
+                ? 'ygo-btn-gold text-slate-950'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -186,9 +186,9 @@ export function ShopView() {
       </div>
 
       {/* Master Duel Card Crafting (CP) Bar */}
-      <div className="rounded-2xl border border-fuchsia-400/30 bg-gradient-to-r from-slate-900/90 via-fuchsia-950/30 to-slate-900/90 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="md-panel border-fuchsia-400/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-400/50 bg-fuchsia-500/15 px-3 py-1 text-xs font-mono font-black text-fuchsia-200">
+          <div className="inline-flex items-center gap-1.5 md-lp-plate border border-fuchsia-400/55 px-3 py-1 text-xs font-hud font-bold text-fuchsia-200">
             <CraftPointIcon className="w-4 h-4 shrink-0" />
             <span>{craftPoints} CP</span>
           </div>
@@ -216,7 +216,7 @@ export function ShopView() {
                 setTimeout(() => setCraftToast(null), 3000);
               }
             }}
-            className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/20 hover:bg-fuchsia-500/30 disabled:opacity-40 px-3 py-1.5 text-xs font-black text-fuchsia-100 cursor-pointer shrink-0"
+            className="ygo-btn-metal border border-fuchsia-400/55 disabled:opacity-40 px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider text-fuchsia-100 cursor-pointer shrink-0"
           >
             Razbij višak ({excessCount})
           </button>
@@ -224,54 +224,68 @@ export function ShopView() {
       </div>
 
       {tab === 'PACKS' ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {BOOSTER_PACKS.map((pack) => {
             const canGold = gold >= pack.priceGold;
             const canGems = gems >= pack.priceGems;
             return (
               <div
                 key={pack.id}
-                className={`rounded-3xl border border-amber-400/30 bg-gradient-to-b ${pack.gradient} p-5 flex flex-col justify-between gap-4 shadow-xl`}
+                className="md-panel-gold p-4 flex flex-col justify-between gap-4 relative overflow-hidden group"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-full bg-black/40 border border-amber-300/40 px-2.5 py-0.5 text-[10px] font-black text-amber-300">
-                      {pack.code} · {pack.cardsPerPack} KARATA
-                    </span>
-                    <Sparkles className="w-4 h-4 text-amber-300" />
-                  </div>
+                {/* Ambient Glow behind Pack */}
+                <div className={`pointer-events-none absolute -top-12 -left-12 w-44 h-44 rounded-full blur-3xl opacity-30 bg-gradient-to-br ${pack.gradient}`} />
 
-                  <div className="flex items-center gap-3.5">
-                    <YugiohCard cardId={pack.spotlightCardId} size="sm" disabled />
-                    <div>
-                      <h3 className="font-black text-base text-white leading-snug">
-                        {pack.name}
-                      </h3>
-                      <p className="text-[11px] text-slate-200/85 mt-1 leading-relaxed">
-                        {pack.description}
-                      </p>
+                <div className="relative z-10 flex items-start gap-3.5">
+                  {/* REAL SEALED FOIL BOOSTER PACK ARTWORK */}
+                  <motion.div
+                    whileHover={{ scale: 1.05, rotate: -1.5 }}
+                    className="relative w-24 sm:w-28 aspect-[600/920] shrink-0 overflow-hidden shadow-[0_12px_26px_rgba(0,0,0,0.85)] border border-amber-300/60 holo-sheen"
+                  >
+                    <img
+                      src={`/assets/packs/${pack.id}.jpg`}
+                      alt={pack.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.div>
+
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="bg-amber-400/20 border border-amber-300/50 px-2 py-0.5 text-[9px] font-hud font-bold text-amber-300">
+                        {pack.code} · {pack.era}
+                      </span>
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    </div>
+                    <h3 className="font-display font-bold uppercase tracking-wide text-base sm:text-lg text-white leading-tight">
+                      {pack.name}
+                    </h3>
+                    <p className="text-[11px] text-slate-300/90 leading-snug line-clamp-3">
+                      {pack.description}
+                    </p>
+                    <div className="text-[10px] font-hud font-bold text-sky-300 pt-0.5">
+                      {pack.cardsPerPack} KARATA · 1+ FOIL
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                <div className="relative z-10 grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10">
                   <button
                     type="button"
                     disabled={!canGold}
                     onClick={() => handleBuyPack(pack, 'GOLD')}
-                    className="rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 py-2.5 px-3 text-xs font-black text-slate-950 flex items-center justify-center gap-1 cursor-pointer"
+                    className="ygo-btn-gold disabled:opacity-40 py-2 px-3 text-xs font-hud font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <DuelGoldIcon className="w-4 h-4" />
-                    {pack.priceGold} Gold
+                    <DuelGoldIcon className="w-4 h-4 shrink-0" />
+                    {pack.priceGold}
                   </button>
                   <button
                     type="button"
                     disabled={!canGems}
                     onClick={() => handleBuyPack(pack, 'GEMS')}
-                    className="rounded-xl bg-sky-400 hover:bg-sky-300 disabled:opacity-40 py-2.5 px-3 text-xs font-black text-slate-950 flex items-center justify-center gap-1 cursor-pointer"
+                    className="ygo-btn-cyan disabled:opacity-40 py-2 px-3 text-xs font-hud font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <DuelGemIcon className="w-4 h-4" />
-                    {pack.priceGems} Gems
+                    <DuelGemIcon className="w-4 h-4 shrink-0" />
+                    {pack.priceGems}
                   </button>
                 </div>
               </div>
@@ -288,25 +302,35 @@ export function ShopView() {
             return (
               <div
                 key={ch.id}
-                className="rounded-2xl border border-white/10 bg-slate-900/85 p-4 flex flex-col justify-between gap-3"
+                className="md-panel p-4 flex flex-col justify-between gap-3"
               >
                 <div className="flex items-start gap-3.5">
-                  <img
-                    src={ch.portraitUrl}
-                    alt={ch.name}
-                    className={`w-16 h-16 rounded-2xl object-cover border-2 shrink-0 ${
-                      unlocked ? '' : 'grayscale opacity-70'
-                    }`}
-                    style={{ borderColor: ch.accentColor }}
-                  />
+                  <div
+                    className="w-16 h-16 p-[2px] shrink-0"
+                    style={{
+                      clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
+                      background: ch.accentColor,
+                    }}
+                  >
+                    <img
+                      src={ch.portraitUrl}
+                      alt={ch.name}
+                      className={`w-full h-full object-cover object-top ${
+                        unlocked ? '' : 'grayscale opacity-70'
+                      }`}
+                      style={{
+                        clipPath: 'polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px)',
+                      }}
+                    />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-black text-base text-white">
+                      <h3 className="font-display font-bold uppercase tracking-wide text-lg text-white leading-none">
                         {ch.name}
                       </h3>
                       {unlocked ? (
-                        <span className="rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                          Lv.{lvInfo.level}
+                        <span className="bg-emerald-500/20 border border-emerald-400/45 px-2 py-0.5 text-[9px] font-hud font-bold text-emerald-300">
+                          LV.{lvInfo.level}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
@@ -314,7 +338,7 @@ export function ShopView() {
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-amber-300/90">{ch.title}</div>
+                    <div className="text-xs text-amber-300/90 mt-0.5">{ch.title}</div>
 
                     {/* Skills List */}
                     <div className="mt-2 space-y-1.5">
@@ -323,7 +347,7 @@ export function ShopView() {
                         return (
                           <div
                             key={sk.id}
-                            className="rounded-lg bg-slate-950/75 border border-white/5 px-2.5 py-1.5 text-[11px]"
+                            className="bg-slate-950/85 border border-white/10 px-2.5 py-1.5 text-[11px]"
                           >
                             <div className="flex items-center justify-between font-bold">
                               <span
@@ -333,8 +357,8 @@ export function ShopView() {
                               >
                                 ★ {sk.name}
                               </span>
-                              <span className="text-[9px] text-slate-400">
-                                {skillUnlocked ? 'Otključano' : `Lv.${sk.unlockLevel}`}
+                              <span className="text-[9px] font-hud text-slate-400">
+                                {skillUnlocked ? 'OTKLJUČANO' : `LV.${sk.unlockLevel}`}
                               </span>
                             </div>
                             <p className="text-slate-400 text-[10px] mt-0.5">
@@ -360,10 +384,10 @@ export function ShopView() {
                           playSfx('victory');
                         }
                       }}
-                      className="rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 px-3.5 py-2 text-xs font-black text-slate-950 flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="ygo-btn-gold disabled:opacity-40 px-3.5 py-2 text-xs font-hud font-black text-slate-950 flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <DuelGoldIcon className="w-4 h-4" />
-                      Otključaj ({ch.unlockCostGold})
+                      {ch.unlockCostGold}
                     </button>
                   </div>
                 )}

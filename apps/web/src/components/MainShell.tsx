@@ -4,12 +4,8 @@ import { getCharacter, type CharacterId } from '@yugioh/shared';
 import {
   BookOpen,
   GraduationCap,
-  Layers,
-  Menu,
   Radio,
   Settings,
-  ShoppingBag,
-  Trophy,
 } from 'lucide-react';
 import { useMissionsStore } from '../stores/missionsStore';
 import {
@@ -30,6 +26,10 @@ import {
   DuelGemIcon,
   DuelGoldIcon,
   MillenniumPuzzleIcon,
+  NavAcademyMoreIcon,
+  NavBoosterShopIcon,
+  NavDeckBoxIcon,
+  NavStoryWorldIcon,
   RankBadgeIcon,
 } from './YgoIcons';
 
@@ -103,12 +103,12 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'ARENA', label: 'Home', icon: DuelDiskIcon },
-    { id: 'CAMPAIGN', label: 'Story', icon: Trophy },
-    { id: 'PVP', label: 'PvP', icon: Radio },
-    { id: 'DECK_BUILDER', label: 'Špilovi', icon: Layers },
-    { id: 'SHOP', label: 'Shop', icon: ShoppingBag },
-    { id: 'MORE', label: 'Više', icon: Menu },
+    { id: 'ARENA', label: 'ARENA', icon: DuelDiskIcon },
+    { id: 'CAMPAIGN', label: 'STORY', icon: NavStoryWorldIcon },
+    { id: 'PVP', label: 'PVP', icon: Radio },
+    { id: 'DECK_BUILDER', label: 'ŠPILOVI', icon: NavDeckBoxIcon },
+    { id: 'SHOP', label: 'SHOP', icon: NavBoosterShopIcon },
+    { id: 'MORE', label: 'AKADEMIJA', icon: NavAcademyMoreIcon },
   ];
 
   const mobileNavItems: {
@@ -116,11 +116,11 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'ARENA', label: 'Home', icon: DuelDiskIcon },
-    { id: 'CAMPAIGN', label: 'Story', icon: Trophy },
-    { id: 'DECK_BUILDER', label: 'Špilovi', icon: Layers },
-    { id: 'SHOP', label: 'Shop', icon: ShoppingBag },
-    { id: 'MORE', label: 'Više', icon: Menu },
+    { id: 'ARENA', label: 'ARENA', icon: DuelDiskIcon },
+    { id: 'CAMPAIGN', label: 'STORY', icon: NavStoryWorldIcon },
+    { id: 'DECK_BUILDER', label: 'ŠPILOVI', icon: NavDeckBoxIcon },
+    { id: 'SHOP', label: 'SHOP', icon: NavBoosterShopIcon },
+    { id: 'MORE', label: 'VIŠE', icon: NavAcademyMoreIcon },
   ];
 
   const handleSelectCharacter = (id: CharacterId) => {
@@ -147,7 +147,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
          ======================================================== */}
       <header className="shrink-0 z-30 game-hud-top pt-[env(safe-area-inset-top)]">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
-          {/* Left: Duelist Profile Chip */}
+          {/* Left: Master Duel Angled Duelist Profile Emblem */}
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -158,27 +158,37 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
               className="relative shrink-0 group cursor-pointer"
               title="Profil Dueliste"
             >
-              <img
-                src={activeChar.portraitUrl}
-                alt={activeChar.name}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover object-top border-2 shadow-lg"
-                style={{ borderColor: activeChar.accentColor }}
-              />
-              <span className="absolute -bottom-1 -right-1 rounded-md bg-slate-950 border border-amber-400/80 px-1 text-[8px] font-mono font-black text-amber-300">
+              <div
+                className="w-10 h-10 p-[2px] shadow-[0_0_16px_rgba(251,191,36,0.3)]"
+                style={{
+                  clipPath: 'polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px)',
+                  background: `linear-gradient(135deg, #fef08a 0%, ${activeChar.accentColor} 60%, #020617 100%)`,
+                }}
+              >
+                <img
+                  src={activeChar.portraitUrl}
+                  alt={activeChar.name}
+                  className="w-full h-full object-cover object-top"
+                  style={{
+                    clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
+                  }}
+                />
+              </div>
+              <span className="absolute -bottom-1 -right-1.5 rounded bg-gradient-to-b from-amber-300 to-amber-500 border border-slate-950 px-1 text-[8px] font-hud font-black text-slate-950 shadow">
                 L{activeLevel}
               </span>
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <MillenniumPuzzleIcon className="w-4 h-4 shrink-0 hidden sm:block" />
-                <div className="text-xs sm:text-sm font-black tracking-tight text-white leading-none truncate">
+                <div className="text-sm sm:text-base font-display font-bold tracking-wider uppercase text-white leading-none truncate">
                   {duelistName}
                 </div>
               </div>
               <div className="text-[10px] text-slate-400 mt-0.5 truncate flex items-center gap-1">
                 <RankBadgeIcon color={rankInfo.color} className="w-3.5 h-3.5 shrink-0" />
                 <span
-                  className="font-black truncate"
+                  className="font-display font-bold uppercase tracking-wider truncate"
                   style={{ color: rankInfo.color }}
                 >
                   {rankInfo.label}
@@ -192,7 +202,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
           </div>
 
           {/* Center: Desktop Navigation with Framer Motion spring pill */}
-          <nav className="hidden md:flex items-center gap-1 rounded-2xl bg-slate-950/90 border border-amber-400/20 p-1 shadow-inner">
+          <nav className="hidden md:flex items-center gap-1 md-panel p-1">
             {desktopNavItems.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -205,7 +215,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                     playSfx('click');
                     setTab(item.id);
                   }}
-                  className={`relative px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition cursor-pointer ${
+                  className={`relative px-3.5 py-1.5 text-xs font-display font-bold tracking-wider flex items-center gap-1.5 transition cursor-pointer ${
                     active
                       ? 'text-slate-950'
                       : 'text-slate-300 hover:text-white'
@@ -215,17 +225,17 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                     <motion.span
                       layoutId="desktopNavPill"
                       transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                      className="absolute inset-0 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 shadow-[0_0_16px_rgba(251,191,36,0.55)]"
+                      className="absolute inset-0 ygo-btn-gold"
                     />
                   )}
-                  <Icon className="relative z-10 w-3.5 h-3.5" />
+                  <Icon className="relative z-10 w-4 h-4" />
                   <span className="relative z-10">{item.label}</span>
                 </motion.button>
               );
             })}
           </nav>
 
-          {/* Right: Glossy 3D Gold Coin + Crystal Gem Capsules + Settings */}
+          {/* Right: Master Duel Chamfered Currency Plates + Settings */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
@@ -233,7 +243,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 playSfx('click');
                 setTab('SHOP');
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-gradient-to-b from-amber-500/20 to-amber-950/60 px-2.5 py-1 text-[11px] font-mono font-black text-amber-200 shadow-inner cursor-pointer active:scale-95 transition"
+              className="inline-flex items-center gap-1.5 md-lp-plate border border-amber-400/55 px-2.5 py-1 text-[10px] font-hud font-bold text-amber-200 cursor-pointer active:scale-95 transition"
             >
               <DuelGoldIcon className="w-4 h-4 shrink-0 drop-shadow" />
               <span>{gold.toLocaleString()}</span>
@@ -244,7 +254,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 playSfx('click');
                 setTab('SHOP');
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/50 bg-gradient-to-b from-sky-500/20 to-blue-950/65 px-2.5 py-1 text-[11px] font-mono font-black text-sky-200 shadow-inner cursor-pointer active:scale-95 transition"
+              className="inline-flex items-center gap-1.5 md-lp-plate border border-sky-400/55 px-2.5 py-1 text-[10px] font-hud font-bold text-sky-200 cursor-pointer active:scale-95 transition"
             >
               <DuelGemIcon className="w-4 h-4 shrink-0 drop-shadow" />
               <span>{gems.toLocaleString()}</span>
@@ -256,7 +266,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 setMoreTab('SETTINGS');
                 setTab('MORE');
               }}
-              className="rounded-xl border border-white/15 bg-slate-900/90 hover:bg-slate-800 p-1.5 text-slate-200 hover:text-amber-300 transition cursor-pointer"
+              className="ygo-btn-metal border border-white/20 p-1.5 text-slate-200 hover:text-amber-300 transition cursor-pointer"
               title="Podešavanja"
             >
               <Settings className="w-4 h-4" />
@@ -401,9 +411,9 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
       </main>
 
       {/* ========================================================
-          LOCKED AAA 3D METALLIC BOTTOM DOCK (edge-to-edge flush!)
+          LOCKED AAA KONAMI MASTER DUEL METALLIC BOTTOM DOCK
          ======================================================== */}
-      <nav className="md:hidden shrink-0 z-30 game-dock-bottom pb-[max(0.35rem,calc(env(safe-area-inset-bottom)*0.65))]">
+      <nav className="md:hidden shrink-0 z-30 game-dock-bottom pb-[max(0.3rem,calc(env(safe-area-inset-bottom)*0.65))]">
         <div className="grid grid-cols-5 px-2 pt-1.5 pb-1 gap-1.5">
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
@@ -413,13 +423,13 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
               <motion.button
                 key={item.id}
                 type="button"
-                whileTap={{ scale: 0.88 }}
+                whileTap={{ scale: 0.9 }}
                 onClick={() => {
                   playSfx('click');
                   triggerHaptic('light');
                   setTab(item.id);
                 }}
-                className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 transition cursor-pointer ${
                   active ? 'text-amber-200' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -427,20 +437,23 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                   <motion.div
                     layoutId="mobileDockActiveGlow"
                     transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-b from-amber-400/28 via-amber-500/12 to-transparent border border-amber-300/55 shadow-[0_0_18px_rgba(251,191,36,0.32),inset_0_1px_0_rgba(254,240,138,0.55)]"
+                    className="absolute inset-0 bg-gradient-to-b from-amber-400/30 via-amber-500/12 to-sky-950/30 border border-amber-300/65 shadow-[0_0_20px_rgba(251,191,36,0.35),inset_0_1px_0_rgba(254,240,138,0.65)]"
+                    style={{
+                      clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
+                    }}
                   >
-                    <span className="absolute -top-[2px] left-1/2 -translate-x-1/2 w-9 h-[3px] rounded-full bg-gradient-to-r from-transparent via-amber-200 to-transparent shadow-[0_0_12px_#fbbf24]" />
+                    <span className="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[3px] bg-gradient-to-r from-transparent via-amber-200 to-transparent shadow-[0_0_12px_#fbbf24]" />
                   </motion.div>
                 )}
                 <Icon
                   className={`relative z-10 w-5 h-5 transition-transform ${
                     active
-                      ? 'scale-110 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.85)]'
-                      : ''
+                      ? 'scale-110 text-amber-300 drop-shadow-[0_0_10px_rgba(251,191,36,0.9)]'
+                      : 'opacity-80'
                   }`}
                 />
                 <span
-                  className={`relative z-10 text-[10px] font-black tracking-wider ${
+                  className={`relative z-10 text-[9.5px] font-display font-bold tracking-[0.12em] uppercase ${
                     active ? 'text-amber-100' : 'text-slate-400'
                   }`}
                 >

@@ -404,12 +404,12 @@ export function DeckBuilderView() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
+          <h2 className="text-2xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
             <Layers className="w-5 h-5 text-amber-400" />
             Deck Builder Pro
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            {DM_CARDS_LIST.length} verifikovanih DM &amp; GX karata · Templates · Analitika · Test Ruka · Deljenje koda.
+            {DM_CARDS_LIST.length} DM · GX · 5D&apos;s · ZEXAL karata · GOAT/Edison Banlist · Test Ruka · Deljenje koda.
           </p>
         </div>
 
@@ -420,14 +420,14 @@ export function DeckBuilderView() {
               playSfx('click');
               setShowTemplates((v) => !v);
             }}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-bold flex items-center gap-1 cursor-pointer transition ${
+            className={`ygo-btn-metal border px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer transition ${
               showTemplates
-                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                : 'border-violet-400/40 bg-violet-500/15 hover:bg-violet-500/25 text-violet-200'
+                ? 'border-amber-400 text-amber-200'
+                : 'border-violet-400/50 text-violet-200'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Šabloni (7 likova)
+            Šabloni ({CHARACTER_LIST.length})
           </button>
           <button
             type="button"
@@ -436,7 +436,7 @@ export function DeckBuilderView() {
               setImportError(null);
               setIoModal('IMPORT');
             }}
-            className="rounded-xl border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-1.5 text-xs font-bold text-sky-200 flex items-center gap-1 cursor-pointer"
+            className="ygo-btn-metal border border-sky-400/50 px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider text-sky-200 flex items-center gap-1 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             Uvezi kod
@@ -444,15 +444,15 @@ export function DeckBuilderView() {
           <button
             type="button"
             onClick={() => handleCreateEmpty('SPEED_DUEL')}
-            className="rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer"
+            className="ygo-btn-gold px-3.5 py-1.5 text-xs font-hud font-black text-slate-950 flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            Prazan
+            NOVI
           </button>
         </div>
       </div>
 
-      {/* 7-Character Template Cloner Drawer */}
+      {/* Character Template Cloner Drawer */}
       <AnimatePresence>
         {showTemplates && (
           <motion.div
@@ -461,7 +461,7 @@ export function DeckBuilderView() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="rounded-2xl border border-violet-400/35 bg-slate-900/90 p-3.5 space-y-3">
+            <div className="md-panel border-violet-400/45 p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-black uppercase tracking-wider text-violet-200">
                   Kloniraj kanonski špil bilo kog lika

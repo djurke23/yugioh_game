@@ -79,10 +79,10 @@ export function SplashScreen({ onPlay }: SplashScreenProps) {
           transition={{ delay: 0.2, duration: 0.45 }}
           className="mb-5"
         >
-          <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)]">
+          <h1 className="text-4xl sm:text-5xl font-hud font-black tracking-wider text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]">
             YU-GI-OH!
           </h1>
-          <div className="text-lg sm:text-xl font-black tracking-[0.28em] bg-gradient-to-r from-amber-200 via-yellow-400 to-orange-400 bg-clip-text text-transparent mt-0.5 drop-shadow">
+          <div className="text-lg sm:text-xl font-hud font-bold tracking-[0.3em] bg-gradient-to-r from-amber-200 via-yellow-400 to-orange-400 bg-clip-text text-transparent mt-0.5 drop-shadow">
             DUEL ARENA
           </div>
         </motion.div>
@@ -98,7 +98,7 @@ export function SplashScreen({ onPlay }: SplashScreenProps) {
           className="relative w-full max-w-xs overflow-hidden ygo-btn-gold py-4 px-8 flex items-center justify-center gap-3 cursor-pointer holo-sheen"
         >
           <Play className="w-6 h-6 fill-slate-950 text-slate-950" />
-          <span className="text-2xl font-black tracking-[0.22em] text-slate-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]">
+          <span className="text-2xl font-hud font-black tracking-[0.22em] text-slate-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]">
             PLAY
           </span>
         </motion.button>

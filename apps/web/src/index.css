@@ -1,5 +1,37 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('/fonts/rajdhani-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('/fonts/rajdhani-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Orbitron';
+  src: url('/fonts/orbitron-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Orbitron';
+  src: url('/fonts/orbitron-900.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   html,
   body,
@@ -12,12 +44,20 @@
     overscroll-behavior: none;
     margin: 0;
     padding: 0;
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #020617;
+    font-family: 'Rajdhani', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #020614;
     color: #f8fafc;
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     user-select: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Rajdhani', system-ui, sans-serif;
+    letter-spacing: 0.02em;
   }
 
   input,
@@ -25,7 +65,16 @@
   select {
     -webkit-user-select: text;
     user-select: text;
+    font-family: system-ui, -apple-system, sans-serif;
   }
+}
+
+.font-display {
+  font-family: 'Rajdhani', system-ui, sans-serif;
+}
+
+.font-hud {
+  font-family: 'Orbitron', ui-monospace, monospace;
 }
 
 /* Native Mobile Scroll Container (only inner content scrolls, HUD stays 100% locked) */
@@ -34,51 +83,60 @@
   overscroll-behavior-y: contain;
 }
 
+/* Master Duel Subtle Hex / Cyber Circuit Micro-Pattern */
+.md-hex-bg {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 55%),
+    linear-gradient(135deg, rgba(148, 163, 184, 0.04) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(148, 163, 184, 0.04) 25%, transparent 25%);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
+}
+
 .duel-mat-grid {
   background-image:
-    linear-gradient(to right, rgba(251, 191, 36, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(251, 191, 36, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
-/* Duel Mat Themes */
+/* Duel Mat Themes (Obsidian Konami Palettes) */
 .duel-theme-millennium {
-  background-color: #020617;
+  background-color: #030714;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.18) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(79, 70, 229, 0.2) 0%, transparent 55%),
-    linear-gradient(to right, rgba(251, 191, 36, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(251, 191, 36, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.2) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.16) 0%, transparent 58%),
+    linear-gradient(to right, rgba(251, 191, 36, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 191, 36, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
 }
 
 .duel-theme-kaiba {
   background-color: #020817;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.24) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(14, 165, 233, 0.16) 0%, transparent 55%),
-    linear-gradient(to right, rgba(56, 189, 248, 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.09) 1px, transparent 1px);
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.26) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(14, 165, 233, 0.18) 0%, transparent 55%),
+    linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
 }
 
 .duel-theme-shadow {
-  background-color: #070312;
+  background-color: #060312;
   background-image:
     radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.26) 0%, transparent 55%),
     radial-gradient(ellipse at 50% 100%, rgba(192, 38, 211, 0.16) 0%, transparent 55%),
-    linear-gradient(to right, rgba(192, 132, 252, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(192, 132, 252, 0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(192, 132, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(192, 132, 252, 0.06) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
 }
 
 .duel-theme-slifer {
-  background-color: #0a0406;
+  background-color: #0a0307;
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(239, 68, 68, 0.24) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, rgba(245, 158, 11, 0.15) 0%, transparent 55%),
-    linear-gradient(to right, rgba(248, 113, 113, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(248, 113, 113, 0.08) 1px, transparent 1px);
+    radial-gradient(ellipse at 50% 0%, rgba(239, 68, 68, 0.25) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(245, 158, 11, 0.16) 0%, transparent 55%),
+    linear-gradient(to right, rgba(248, 113, 113, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 113, 113, 0.07) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
 }
 
@@ -87,46 +145,104 @@
     radial-gradient(ellipse at center, #1e1b4b 0%, #451a03 45%, #78350f 75%, #271005 100%);
 }
 
+/* ================================================================
+   MASTER DUEL / DUEL LINKS AAA METALLIC PANELS & CHAMFERED FRAMES
+   ================================================================ */
+.md-panel {
+  background: linear-gradient(165deg, rgba(13, 22, 46, 0.94) 0%, rgba(6, 11, 26, 0.97) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.md-panel-gold {
+  background: linear-gradient(160deg, rgba(24, 28, 52, 0.95) 0%, rgba(7, 11, 24, 0.98) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.7),
+    0 0 22px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(254, 240, 138, 0.42);
+}
+
+.md-panel-cyan {
+  background: linear-gradient(160deg, rgba(10, 26, 54, 0.94) 0%, rgba(4, 10, 24, 0.98) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(14, 165, 233, 0.14),
+    inset 0 1px 0 rgba(186, 230, 253, 0.35);
+}
+
 /* Native Mobile Game Metallic HUD Bars (Master Duel / Duel Links AAA Polish) */
 .game-hud-top {
-  background: linear-gradient(180deg, rgba(6, 11, 26, 0.98) 0%, rgba(12, 20, 42, 0.94) 100%);
-  border-bottom: 1px solid rgba(251, 191, 36, 0.28);
-  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(251, 191, 36, 0.22);
+  background:
+    linear-gradient(180deg, rgba(4, 9, 22, 0.99) 0%, rgba(11, 20, 44, 0.96) 82%, rgba(16, 29, 60, 0.94) 100%);
+  border-bottom: 1.5px solid rgba(251, 191, 36, 0.42);
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.28);
 }
 
 .game-dock-bottom {
-  background: linear-gradient(0deg, rgba(4, 7, 18, 0.99) 0%, rgba(12, 20, 40, 0.96) 85%, rgba(20, 32, 62, 0.95) 100%);
-  border-top: 1.5px solid rgba(251, 191, 36, 0.38);
+  background:
+    linear-gradient(0deg, rgba(3, 6, 16, 0.995) 0%, rgba(9, 17, 38, 0.98) 78%, rgba(19, 34, 68, 0.96) 100%);
+  border-top: 1.5px solid rgba(251, 191, 36, 0.48);
   box-shadow:
-    0 -10px 32px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(254, 240, 138, 0.32);
+    0 -12px 36px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(254, 240, 138, 0.38);
 }
 
 /* 3D Chamfered AAA Metallic Game Buttons */
 .ygo-btn-gold {
-  background: linear-gradient(180deg, #fef08a 0%, #fbbf24 38%, #d97706 82%, #b45309 100%);
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  background: linear-gradient(180deg, #fef9c3 0%, #fbbf24 34%, #d97706 78%, #92400e 100%);
+  clip-path: polygon(11px 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%, 0 11px);
   box-shadow:
-    0 5px 0 #78350f,
+    0 5px 0 #6c2e0a,
     0 12px 30px rgba(245, 158, 11, 0.55),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
 }
 
 .ygo-btn-gold:active {
   transform: translateY(3px) scale(0.98);
   box-shadow:
-    0 2px 0 #78350f,
+    0 2px 0 #6c2e0a,
     0 6px 16px rgba(245, 158, 11, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.ygo-btn-cyan {
+  background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 34%, #0284c7 80%, #075985 100%);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow:
+    0 4px 0 #0c4a6e,
+    0 10px 26px rgba(14, 165, 233, 0.45),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.8);
+}
+
+.ygo-btn-cyan:active {
+  transform: translateY(2px) scale(0.98);
+}
+
+.ygo-btn-crimson {
+  background: linear-gradient(180deg, #fda4af 0%, #f43f5e 36%, #be123c 82%, #881337 100%);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow:
+    0 4px 0 #4c0519,
+    0 10px 26px rgba(244, 63, 94, 0.5),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.7);
 }
 
 .ygo-btn-metal {
-  background: linear-gradient(180deg, rgba(30, 41, 74, 0.95) 0%, rgba(11, 18, 36, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(28, 42, 78, 0.96) 0%, rgba(9, 16, 34, 0.98) 100%);
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   box-shadow:
-    0 4px 0 rgba(2, 6, 23, 0.95),
-    0 8px 20px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    0 4px 0 rgba(2, 6, 23, 0.96),
+    0 8px 20px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .ygo-btn-metal:active {
@@ -139,7 +255,7 @@
 }
 
 .ygo-3d-console {
-  transform: rotateX(5deg);
+  transform: rotateX(4deg);
   transform-origin: center bottom;
 }
 
@@ -154,13 +270,24 @@
   );
 }
 
+/* Anime Speed-Lines Background for Eye Cut-In Banners */
+.anime-speedlines {
+  background-image: repeating-linear-gradient(
+    -12deg,
+    rgba(255, 255, 255, 0.14) 0px,
+    rgba(255, 255, 255, 0.14) 2px,
+    transparent 2px,
+    transparent 11px
+  );
+}
+
 @keyframes holoSweep {
   0% {
-    transform: translateX(-140%) skewX(-22deg);
+    transform: translateX(-150%) skewX(-24deg);
   }
-  55%,
+  52%,
   100% {
-    transform: translateX(240%) skewX(-22deg);
+    transform: translateX(250%) skewX(-24deg);
   }
 }
 
@@ -171,34 +298,86 @@
   background: linear-gradient(
     115deg,
     transparent 20%,
-    rgba(255, 255, 255, 0.28) 48%,
-    rgba(251, 191, 36, 0.22) 52%,
+    rgba(255, 255, 255, 0.32) 48%,
+    rgba(251, 191, 36, 0.24) 52%,
     transparent 80%
   );
   animation: holoSweep 4.2s ease-in-out infinite;
   pointer-events: none;
 }
 
+/* Master Duel Prismatic / Royal Finish Foil Overlay for Ultra & Super Rare Cards */
+.md-foil-royal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    125deg,
+    transparent 18%,
+    rgba(56, 189, 248, 0.25) 36%,
+    rgba(254, 240, 138, 0.38) 49%,
+    rgba(232, 121, 249, 0.28) 62%,
+    transparent 80%
+  );
+  mix-blend-mode: screen;
+  animation: holoSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
 /* Master Duel 3D tilted Duel Board perspective & metallic game plates */
 .playmat-3d-wrapper {
-  perspective: 980px;
+  perspective: 960px;
 }
 
 .playmat-3d-board {
-  transform: rotateX(13deg);
+  transform: rotateX(14deg);
   transform-origin: center 52%;
   transform-style: preserve-3d;
 }
 
 .md-lp-plate {
-  background: linear-gradient(135deg, rgba(8, 15, 34, 0.94) 0%, rgba(15, 23, 42, 0.88) 55%, rgba(2, 6, 23, 0.96) 100%);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(7, 14, 34, 0.96) 0%, rgba(15, 26, 54, 0.92) 55%, rgba(2, 6, 20, 0.98) 100%);
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
+/* Master Duel Engraved Translucent Zone Socket */
 .md-zone-plate {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.52) 0%, rgba(2, 6, 23, 0.72) 100%);
-  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.35);
+  background:
+    linear-gradient(180deg, rgba(12, 22, 48, 0.56) 0%, rgba(3, 8, 22, 0.78) 100%);
+  box-shadow:
+    inset 0 0 16px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 1px rgba(148, 163, 184, 0.14),
+    0 4px 12px rgba(0, 0, 0, 0.38);
+}
+
+.md-zone-plate-monster {
+  background:
+    radial-gradient(circle at center, rgba(245, 158, 11, 0.08) 0%, rgba(3, 8, 22, 0.78) 80%);
+  box-shadow:
+    inset 0 0 18px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 1px rgba(251, 191, 36, 0.22);
+}
+
+.md-zone-plate-st {
+  background:
+    radial-gradient(circle at center, rgba(20, 184, 166, 0.08) 0%, rgba(3, 8, 22, 0.78) 80%);
+  box-shadow:
+    inset 0 0 18px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 1px rgba(45, 212, 191, 0.22);
+}
+
+/* 3D Stacked TCG Deck Thickness Effect */
+.md-deck-stack {
+  box-shadow:
+    0 2px 0 #1e293b,
+    0 3px 0 #475569,
+    0 5px 0 #0f172a,
+    0 6px 0 #334155,
+    0 8px 0 #020617,
+    0 12px 18px rgba(0, 0, 0, 0.75);
 }
 
 .no-scrollbar::-webkit-scrollbar {

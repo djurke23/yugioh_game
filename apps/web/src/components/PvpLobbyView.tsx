@@ -140,39 +140,39 @@ export function PvpLobbyView() {
       {/* Header + Server Connection Status */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
+          <h2 className="text-2xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
             <Radio className="w-5 h-5 text-emerald-400" />
-            Online Multiplayer (PvP sa drugarima)
+            Online PvP Arena
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Authoritative Socket.io server — privatne sobe putem koda, tajmer poteza i anti-cheat sinhronizacija!
+            Authoritative Socket.io server — privatne sobe putem koda, Quick Match i anti-cheat sinhronizacija!
           </p>
         </div>
 
         <div
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+          className={`inline-flex items-center gap-1.5 md-lp-plate border px-3 py-1 text-[10px] font-hud font-bold ${
             connected
-              ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
-              : 'border-white/15 bg-slate-900 text-slate-400'
+              ? 'border-emerald-400/55 text-emerald-300'
+              : 'border-white/20 text-slate-400'
           }`}
         >
           {connected ? (
             <>
-              <Wifi className="w-3.5 h-3.5" /> Povezan
+              <Wifi className="w-3.5 h-3.5" /> ONLINE
             </>
           ) : (
             <>
               <WifiOff className="w-3.5 h-3.5" />{' '}
-              {connecting ? 'Povezivanje...' : 'Nije povezan'}
+              {connecting ? 'POVEZIVANJE...' : 'OFFLINE'}
             </>
           )}
         </div>
       </div>
 
       {/* Server Address Config Bar + 1-Click Ping & Deploy Guide */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3 space-y-2.5">
+      <div className="md-panel-cyan p-3.5 space-y-2.5">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0">
+          <div className="flex items-center gap-2 text-xs font-display font-bold uppercase tracking-wider text-sky-300 shrink-0">
             <Server className="w-4 h-4 text-amber-400" />
             <span>PvP Server:</span>
           </div>
@@ -180,13 +180,13 @@ export function PvpLobbyView() {
             type="text"
             value={serverUrl}
             onChange={(e) => setServerUrl(e.target.value)}
-            className="flex-1 rounded-xl border border-white/10 bg-slate-950 px-3 py-1.5 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400"
+            className="flex-1 border border-white/15 bg-slate-950 px-3 py-1.5 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400"
           />
           <div className="flex gap-1.5">
             <button
               type="button"
               onClick={() => void handlePingServer()}
-              className="rounded-xl border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-1.5 text-xs font-bold text-sky-200 cursor-pointer"
+              className="ygo-btn-metal border border-sky-400/50 px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider text-sky-200 cursor-pointer"
             >
               Ping
             </button>
@@ -196,9 +196,9 @@ export function PvpLobbyView() {
                 playSfx('click');
                 connect();
               }}
-              className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-1.5 text-xs font-bold text-emerald-200 cursor-pointer"
+              className="ygo-btn-cyan px-3.5 py-1.5 text-xs font-hud font-black text-slate-950 cursor-pointer"
             >
-              Poveži se
+              POVEŽI SE
             </button>
           </div>
         </div>

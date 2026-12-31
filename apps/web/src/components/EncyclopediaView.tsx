@@ -124,7 +124,7 @@ export function EncyclopediaView() {
       {/* Header + Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
+          <h2 className="text-2xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-amber-400" />
             Enciklopedija Karata &amp; Špilova
           </h2>
@@ -133,16 +133,16 @@ export function EncyclopediaView() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-slate-900 border border-white/10 p-1">
+        <div className="inline-flex md-panel p-1 gap-1">
           <button
             type="button"
             onClick={() => {
               playSfx('click');
               setTab('CARDS');
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`px-3.5 py-1.5 text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
               tab === 'CARDS'
-                ? 'bg-amber-400 text-slate-950'
+                ? 'ygo-btn-gold text-slate-950'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
@@ -154,13 +154,13 @@ export function EncyclopediaView() {
               playSfx('click');
               setTab('DECKS');
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`px-3.5 py-1.5 text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
               tab === 'DECKS'
-                ? 'bg-amber-400 text-slate-950'
+                ? 'ygo-btn-gold text-slate-950'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Špilovi ({CHARACTER_LIST.length} likova)
+            Špilovi ({CHARACTER_LIST.length})
           </button>
         </div>
       </div>

@@ -113,21 +113,15 @@ export function ThreeBoosterPack({ pack, onRipped }: ThreeBoosterPackProps) {
     const foilTex = new THREE.CanvasTexture(canvas);
     foilTex.colorSpace = THREE.SRGBColorSpace;
 
-    // Load spotlight monster artwork onto the pack front too!
-    const spotlightUrl = getCardDefinition(pack.spotlightCardId).imageUrl;
-    if (spotlightUrl && ctx) {
+    // Load bundled official high-res Foil Booster Pack Cover onto the 3D pack front (zero CORS)!
+    if (ctx) {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
       img.onload = () => {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(128, 196, 62, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(img, 62, 118, 132, 170);
-        ctx.restore();
+        ctx.clearRect(0, 0, 256, 384);
+        ctx.drawImage(img, 0, 0, 256, 384);
         foilTex.needsUpdate = true;
       };
-      img.src = spotlightUrl;
+      img.src = `/assets/packs/${pack.id}.jpg`;
     }
 
     const packGroup = new THREE.Group();

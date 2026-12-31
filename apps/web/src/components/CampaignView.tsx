@@ -50,7 +50,7 @@ const WORLD_META: Record<string, WorldVisualMeta> = {
   duelist_kingdom: {
     shortName: 'Duelist Kingdom',
     eraTag: 'DM · Era 1',
-    backdropImage: '/assets/art_exodia.jpg',
+    backdropImage: '/assets/worlds/duelist_kingdom.jpg',
     tutorialPuzzleId: 'puzzle_dm_tribute',
     tutorialTitle: 'Tutorijal Sveta: Osnove & Tribute Summon',
     tutorialSubtitle: 'Nauči faze poteza, Raigeki čišćenje i Tribute Summon (★5–6 = 1 žrtva)!',
@@ -63,7 +63,7 @@ const WORLD_META: Record<string, WorldVisualMeta> = {
   battle_city: {
     shortName: 'Battle City',
     eraTag: 'DM · Bogovi',
-    backdropImage: '/assets/art_blue_eyes.jpg',
+    backdropImage: '/assets/worlds/battle_city.jpg',
     tutorialPuzzleId: 'puzzle_goat_control',
     tutorialTitle: 'Tutorijal Sveta: Magije, Zamke & Chain',
     tutorialSubtitle: 'Očisti protivničku zamku sa MST, preuzmi Blue-Eyes i upoznaj Egipatske Bogove!',
@@ -76,7 +76,7 @@ const WORLD_META: Record<string, WorldVisualMeta> = {
   gx_academy: {
     shortName: 'Duel Academy',
     eraTag: 'GX · Fusion',
-    backdropImage: '/assets/art_slifer.jpg',
+    backdropImage: '/assets/worlds/gx_academy.jpg',
     tutorialPuzzleId: 'puzzle_gx_fusion',
     tutorialTitle: 'Tutorijal Sveta: Fusion Summon',
     tutorialSubtitle: 'Spoji Elemental HERO materijale sa Polymerization za Flame Wingman kombo!',
@@ -89,7 +89,7 @@ const WORLD_META: Record<string, WorldVisualMeta> = {
   five_ds_neo_domino: {
     shortName: 'Neo Domino',
     eraTag: "5D's · Synchro",
-    backdropImage: '/assets/art_stardust.jpg',
+    backdropImage: '/assets/worlds/five_ds_neo_domino.jpg',
     tutorialPuzzleId: 'puzzle_edison_synchro',
     tutorialTitle: 'Tutorijal Sveta: Synchro Summon',
     tutorialSubtitle: 'Saberi nivo Tuner (★3) + non-Tuner (★2) čudovišta za ★5 Synchro Summon!',
@@ -102,7 +102,7 @@ const WORLD_META: Record<string, WorldVisualMeta> = {
   zexal_heartland: {
     shortName: 'Heartland City',
     eraTag: 'ZEXAL · Xyz',
-    backdropImage: '/assets/art_utopia.jpg',
+    backdropImage: '/assets/worlds/zexal_heartland.jpg',
     tutorialPuzzleId: 'puzzle_zexal_xyz',
     tutorialTitle: 'Tutorijal Sveta: Xyz Overlay Summon',
     tutorialSubtitle: 'Preklopi 2 čudovišta istog Nivoa (2× ★4) u Rank 4 Xyz sa Overlay jedinicama!',
@@ -277,25 +277,25 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
       {/* Header & Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
+          <h2 className="text-2xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
             <MapPin className="w-5 h-5 text-amber-400" />
-            Story Mapa Svetova
+            Duel World — Mapa Svetova
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Prođi kroz svih 5 anime svetova — svaki svet ima svoj Tutorijal nivo i Boss borbe!
+            Osvoji svih 5 anime svetova — svaki svet ima svoj Tutorijal i Boss duele!
           </p>
         </div>
 
-        <div className="inline-flex rounded-2xl bg-slate-900 border border-white/10 p-1">
+        <div className="inline-flex md-panel p-1 gap-1">
           <button
             type="button"
             onClick={() => {
               playSfx('click');
               setMode('ANIME_STORY');
             }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 transition cursor-pointer ${
               mode === 'ANIME_STORY'
-                ? 'bg-amber-400 text-slate-950 shadow'
+                ? 'ygo-btn-gold text-slate-950'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
@@ -308,9 +308,9 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
               playSfx('click');
               setMode('CONQUEST');
             }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 transition cursor-pointer ${
               mode === 'CONQUEST'
-                ? 'bg-indigo-500 text-white shadow'
+                ? 'ygo-btn-cyan text-slate-950'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
@@ -320,7 +320,7 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
         </div>
       </div>
 
-      {/* 5-World Selector Strip */}
+      {/* 5-World Selector Strip (Master Duel Illustrated Gate Cards) */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {CAMPAIGN_CHAPTERS.map((ch, idx) => {
           const meta = WORLD_META[ch.id] ?? WORLD_META.duelist_kingdom;
@@ -337,26 +337,32 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                 triggerHaptic('light');
                 setActiveWorldId(ch.id);
               }}
-              className={`relative rounded-2xl border p-2 pr-3 flex items-center gap-2.5 shrink-0 transition cursor-pointer overflow-hidden ${
+              className={`relative w-44 h-16 shrink-0 transition cursor-pointer overflow-hidden border text-left ${
                 active
-                  ? 'border-amber-300 bg-slate-900 shadow-[0_0_20px_rgba(251,191,36,0.3)]'
-                  : 'border-white/10 bg-slate-950/75 opacity-75 hover:opacity-100'
+                  ? 'border-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.45)]'
+                  : 'border-white/15 opacity-75 hover:opacity-100'
               }`}
+              style={{
+                clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
+              }}
             >
               <img
                 src={meta.backdropImage}
                 alt={meta.shortName}
-                className="w-10 h-10 rounded-xl object-cover border border-white/20 shrink-0"
+                className="absolute inset-0 w-full h-full object-cover"
               />
-              <div className="text-left">
-                <div className="text-[9px] font-black uppercase tracking-wider text-amber-300">
+              <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/65 to-transparent" />
+              <div className="relative z-10 h-full px-2.5 py-1.5 flex flex-col justify-between">
+                <div className="text-[8.5px] font-hud font-bold uppercase tracking-wider text-amber-300">
                   Svet {idx + 1} · {meta.eraTag}
                 </div>
-                <div className="text-xs font-black text-white leading-tight">
-                  {meta.shortName}
-                </div>
-                <div className="text-[10px] font-mono text-emerald-300">
-                  {clearedCount}/{ch.stages.length} nivoa
+                <div>
+                  <div className="text-xs font-display font-bold uppercase tracking-wide text-white leading-tight truncate">
+                    {meta.shortName}
+                  </div>
+                  <div className="text-[9.5px] font-hud text-emerald-300">
+                    {clearedCount}/{ch.stages.length} CLEAR
+                  </div>
                 </div>
               </div>
             </motion.button>
@@ -365,51 +371,59 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
       </div>
 
       {/* ========================================================
-          INTERACTIVE WINDING WORLD MAP (SVG PATH + LEVEL NODES!)
+          INTERACTIVE WINDING WORLD MAP (CINEMATIC HERO BANNER + NODES)
          ======================================================== */}
-      <div className="relative rounded-3xl border-2 border-amber-400/35 overflow-hidden shadow-2xl bg-slate-950">
-        {/* Illustrated World Map Backdrop */}
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-28 scale-105"
-          style={{ backgroundImage: `url(${worldMeta.backdropImage})` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/55 to-slate-950/92" />
-
-        {/* World Banner Top Bar */}
-        <div className="relative z-10 px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div
-              className="text-sm sm:text-base font-black"
-              style={{ color: activeChapter.accentColor }}
-            >
-              {activeChapter.title}
+      <div className="relative md-panel-gold overflow-hidden shadow-2xl">
+        {/* Cinematic Hero Banner Top Strip */}
+        <div className="relative h-28 sm:h-32 w-full overflow-hidden border-b border-amber-400/35">
+          <img
+            src={worldMeta.backdropImage}
+            alt={activeChapter.title}
+            className="w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/55 to-transparent" />
+          <div className="relative z-10 h-full px-4 py-3 flex flex-col justify-between">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[9.5px] font-hud font-bold uppercase tracking-[0.22em] text-amber-300">
+                  {worldMeta.eraTag}
+                </div>
+                <div
+                  className="text-lg sm:text-xl font-display font-bold uppercase tracking-wider leading-tight drop-shadow"
+                  style={{ color: activeChapter.accentColor }}
+                >
+                  {activeChapter.title}
+                </div>
+              </div>
+              <div className="inline-flex md-panel p-0.5 shrink-0">
+                {(
+                  [
+                    ['EPISODE_DEFAULT', 'Auto'],
+                    ['CLASSIC_DM', '8000'],
+                    ['SPEED_DUEL', '4000'],
+                  ] as [FormatChoice, string][]
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setFormatChoice(id);
+                    }}
+                    className={`px-2 py-1 text-[9.5px] font-hud font-bold cursor-pointer ${
+                      formatChoice === id
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'text-slate-300'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <p className="text-[11px] text-slate-300">{activeChapter.description}</p>
-          </div>
-          <div className="inline-flex rounded-xl bg-slate-950/85 border border-white/15 p-0.5">
-            {(
-              [
-                ['EPISODE_DEFAULT', 'Auto'],
-                ['CLASSIC_DM', '8000 LP'],
-                ['SPEED_DUEL', '4000 LP'],
-              ] as [FormatChoice, string][]
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  playSfx('click');
-                  setFormatChoice(id);
-                }}
-                className={`px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer ${
-                  formatChoice === id
-                    ? 'bg-amber-400 text-slate-950'
-                    : 'text-slate-400'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+            <p className="text-[11px] text-slate-200/95 max-w-md line-clamp-2">
+              {activeChapter.description}
+            </p>
           </div>
         </div>
 

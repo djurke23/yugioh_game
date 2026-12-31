@@ -163,7 +163,7 @@ export function YugiohCard({
             def.frameType === 'xyz' ||
             def.frameType === 'ritual' ||
             (def.level ?? 0) >= 7
-              ? 'holo-sheen'
+              ? 'md-foil-royal'
               : ''
           }`}
         >
@@ -185,6 +185,15 @@ export function YugiohCard({
                   <AttributeBadge attribute={def.attribute} size="xs" />
                 </div>
               )}
+              {def.cardType === 'MONSTER' && def.level && size !== 'xs' && !badge && (
+                <div className="absolute top-0.5 right-0.5 pointer-events-none bg-slate-950/85 border border-amber-300/45 rounded px-1 py-[1px] shadow">
+                  <LevelStars
+                    level={def.level}
+                    compact
+                    isXyz={def.frameType === 'xyz'}
+                  />
+                </div>
+              )}
               {def.cardType !== 'MONSTER' && (def.spellType || def.trapType) && size !== 'xs' && (
                 <div className="absolute top-0.5 left-0.5 pointer-events-none scale-75 origin-top-left">
                   <SpellTrapSubTypeBadge
@@ -196,7 +205,7 @@ export function YugiohCard({
                 </div>
               )}
               {badge && (
-                <span className="absolute top-0.5 right-0.5 rounded bg-slate-950/90 border border-amber-400/50 px-1 text-[8px] font-bold text-amber-300">
+                <span className="absolute top-0.5 right-0.5 rounded bg-slate-950/92 border border-amber-400/65 px-1 text-[8px] font-hud font-bold text-amber-300 shadow">
                   {badge}
                 </span>
               )}
@@ -268,7 +277,7 @@ function StatBadge({
 
   if (inline) {
     return (
-      <div className="flex justify-between items-center bg-black/75 rounded px-1 py-0.5 font-mono font-bold text-[8px]">
+      <div className="flex justify-between items-center bg-black/80 rounded px-1 py-0.5 font-hud font-bold text-[7.5px]">
         <span className={atkColor}>{atk}</span>
         <span className="text-slate-500">/</span>
         <span className={defColor}>{defense}</span>
@@ -278,8 +287,8 @@ function StatBadge({
 
   return (
     <div
-      className={`absolute bottom-0 inset-x-0 bg-slate-950/88 backdrop-blur-[2px] border-t border-white/15 flex items-center justify-center gap-1 font-mono font-bold ${
-        compact ? 'text-[8px] py-0.5' : 'text-[10px] py-0.5'
+      className={`absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950 via-slate-950/92 to-slate-950/75 border-t border-amber-300/35 flex items-center justify-center gap-0.5 font-hud font-bold tracking-tight ${
+        compact ? 'text-[7.5px] py-[2px]' : 'text-[9px] py-[2.5px]'
       }`}
     >
       <span className={atkColor}>{atk}</span>

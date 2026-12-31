@@ -966,21 +966,32 @@ export function DuelBoard() {
             </span>
           </div>
 
-          {/* Turn & Phase Indicator */}
+          {/* Master Duel Turn & Phase Bar (Blue = Your Turn, Crimson = Opponent Turn) */}
           <div className="flex items-center gap-1">
-            <span className="text-xs font-mono font-black text-amber-300 mr-1">
+            <span className="text-[11px] font-hud font-black text-amber-300 mr-1">
               T{gameState.turnNumber}
             </span>
             {phasesToDisplay.map((ph) => {
               const active = gameState.phase === ph;
+              const myTurn = gameState.activePlayerId === perspective;
               return (
                 <span
                   key={ph}
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
+                  className={`px-1.5 py-0.5 text-[9.5px] font-hud font-bold transition ${
                     active
-                      ? 'bg-amber-400 text-slate-950 shadow-[0_0_12px_rgba(251,191,36,0.6)]'
+                      ? myTurn
+                        ? 'bg-sky-400 text-slate-950 shadow-[0_0_14px_rgba(56,189,248,0.85)]'
+                        : 'bg-rose-500 text-white shadow-[0_0_14px_rgba(244,63,94,0.85)]'
                       : 'bg-white/5 text-slate-500'
                   }`}
+                  style={
+                    active
+                      ? {
+                          clipPath:
+                            'polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%)',
+                        }
+                      : undefined
+                  }
                 >
                   {PHASE_LABELS[ph]}
                 </span>
@@ -2174,122 +2185,175 @@ export function DuelBoard() {
             );
           })()}
 
-        {/* Victory Overlay */}
+        {/* Master Duel AAA Victory / Defeat Overlay */}
         {gameState.winnerId &&
           (gameState.winnerId !== 'P1' ||
             campaignContext?.mode !== 'ANIME_STORY' ||
-            postDialogueDone) && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
-              <motion.div
-                initial={{ scale: 0.82, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                className="w-full max-w-md rounded-3xl border border-amber-400/50 bg-slate-900 p-6 text-center shadow-2xl"
-              >
-                <Crown className="w-12 h-12 text-amber-400 mx-auto mb-3 drop-shadow-[0_0_20px_rgba(251,191,36,0.7)]" />
-                <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
-                  DUEL ZAVRŠEN
-                </div>
-                <h2 className="text-2xl font-black text-white mt-1">
-                  {gameState.players[gameState.winnerId].name} je pobedio!
-                </h2>
-                <p className="text-sm text-slate-300 mt-2">{gameState.winReason}</p>
-
-                {/* Post-Duel Battle Statistics Summary */}
-                <div className="mt-4 grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 p-2.5 text-center">
-                  <div>
-                    <div className="font-mono text-sm font-black text-rose-400">
-                      {matchStats.maxHit}
-                    </div>
-                    <div className="text-[9px] text-slate-400">Max Udarac</div>
-                  </div>
-                  <div>
-                    <div className="font-mono text-sm font-black text-amber-300">
-                      {matchStats.summons}
-                    </div>
-                    <div className="text-[9px] text-slate-400">Prizivanja</div>
-                  </div>
-                  <div>
-                    <div className="font-mono text-sm font-black text-teal-300">
-                      {matchStats.spellTraps}
-                    </div>
-                    <div className="text-[9px] text-slate-400">Spell/Trap</div>
-                  </div>
-                  <div>
-                    <div className="font-mono text-sm font-black text-sky-300">
-                      T{gameState.turnNumber}
-                    </div>
-                    <div className="text-[9px] text-slate-400">Poteza</div>
-                  </div>
-                </div>
-
-                {victoryRewards && (
-                  <div className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3.5 space-y-2">
-                    <div className="text-[11px] uppercase tracking-widest text-amber-300 font-black">
-                      Osvojene nagrade
-                    </div>
-                    <div className="flex flex-wrap justify-center gap-2 text-xs font-black">
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/80 px-2.5 py-1 text-amber-300">
-                        <DuelGoldIcon className="w-4 h-4" />+{victoryRewards.gold} Gold
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/80 px-2.5 py-1 text-sky-300">
-                        <DuelGemIcon className="w-4 h-4" />+{victoryRewards.gems} Gems
-                      </span>
-                      <span className="rounded-lg bg-slate-950/80 px-2.5 py-1 text-violet-300">
-                        +{victoryRewards.xp} XP
-                      </span>
-                    </div>
-                    {victoryRewards.leveledUpTo && (
-                      <div className="text-xs font-bold text-emerald-300">
-                        ★ Level Up! Tvoj lik je sada Nivo {victoryRewards.leveledUpTo}!
-                      </div>
-                    )}
-                    {victoryRewards.unlockedCharacter && (
-                      <div className="text-xs font-black text-amber-200">
-                        🎉 Otključan novi duelist:{' '}
-                        {getCharacter(victoryRewards.unlockedCharacter).name}!
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="mt-6 flex gap-3 justify-center">
-                  {mode !== 'ONLINE_PVP' ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPostDialogueDone(false);
-                        rematch();
-                      }}
-                      className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
-                    >
-                      Revanš
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playSfx('ace_summon');
-                        requestOnlineRematch();
-                      }}
-                      className="rounded-xl bg-emerald-400 hover:bg-emerald-300 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
-                    >
-                      Revanš (PvP)
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (mode === 'ONLINE_PVP') leaveOnlineRoom();
-                      exitToMenu();
-                    }}
-                    className="rounded-xl border border-white/15 bg-slate-800 hover:bg-slate-700 px-5 py-2.5 text-sm font-bold text-white cursor-pointer"
+            postDialogueDone) && (() => {
+            const isPlayerVictory =
+              mode === 'HOTSEAT'
+                ? true
+                : mode === 'ONLINE_PVP'
+                  ? gameState.winnerId === perspective
+                  : gameState.winnerId === 'P1';
+            const winnerPlayer = gameState.players[gameState.winnerId];
+            return (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/88 backdrop-blur-md p-4">
+                <motion.div
+                  initial={{ scale: 0.82, opacity: 0, y: 18 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  className={`w-full max-w-md overflow-hidden text-center shadow-2xl ${
+                    isPlayerVictory ? 'md-panel-gold' : 'md-panel border-rose-500/60'
+                  }`}
+                >
+                  {/* Dramatic Master Duel Top Ribbon Banner */}
+                  <div
+                    className={`relative py-4 px-5 border-b anime-speedlines ${
+                      isPlayerVictory
+                        ? 'bg-gradient-to-r from-amber-950/90 via-amber-500/35 to-amber-950/90 border-amber-300/60'
+                        : 'bg-gradient-to-r from-rose-950/90 via-rose-600/35 to-rose-950/90 border-rose-400/60'
+                    }`}
                   >
-                    Glavni meni
-                  </button>
-                </div>
-              </motion.div>
-            </div>
-          )}
+                    <div className="flex items-center justify-center gap-3">
+                      {winnerPlayer.portraitUrl && (
+                        <div
+                          className="w-16 h-16 p-[2px] shrink-0 shadow-[0_0_24px_rgba(251,191,36,0.55)]"
+                          style={{
+                            clipPath:
+                              'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
+                            background: isPlayerVictory ? '#fbbf24' : '#f43f5e',
+                          }}
+                        >
+                          <img
+                            src={winnerPlayer.portraitUrl}
+                            alt={winnerPlayer.name}
+                            className="w-full h-full object-cover object-top"
+                            style={{
+                              clipPath:
+                                'polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px)',
+                            }}
+                          />
+                        </div>
+                      )}
+                      <div className="text-left">
+                        <div
+                          className={`text-3xl font-hud font-black tracking-[0.16em] leading-none ${
+                            isPlayerVictory
+                              ? 'text-amber-300 drop-shadow-[0_0_20px_rgba(251,191,36,0.85)]'
+                              : 'text-rose-400 drop-shadow-[0_0_20px_rgba(244,63,94,0.85)]'
+                          }`}
+                        >
+                          {isPlayerVictory ? 'VICTORY' : 'DEFEAT'}
+                        </div>
+                        <div className="text-sm font-display font-bold uppercase tracking-wider text-white mt-1 flex items-center gap-1.5">
+                          <Crown className="w-4 h-4 text-amber-300 shrink-0" />
+                          {winnerPlayer.name}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-5">
+                    <p className="text-xs text-slate-300">{gameState.winReason}</p>
+
+                    {/* Post-Duel Battle Statistics Summary */}
+                    <div className="mt-4 grid grid-cols-4 gap-1.5 border border-white/10 bg-slate-950/85 p-2.5 text-center">
+                      <div>
+                        <div className="font-hud text-sm font-black text-rose-400">
+                          {matchStats.maxHit}
+                        </div>
+                        <div className="text-[9px] font-display uppercase text-slate-400">Max Hit</div>
+                      </div>
+                      <div>
+                        <div className="font-hud text-sm font-black text-amber-300">
+                          {matchStats.summons}
+                        </div>
+                        <div className="text-[9px] font-display uppercase text-slate-400">Summons</div>
+                      </div>
+                      <div>
+                        <div className="font-hud text-sm font-black text-teal-300">
+                          {matchStats.spellTraps}
+                        </div>
+                        <div className="text-[9px] font-display uppercase text-slate-400">Spell/Trap</div>
+                      </div>
+                      <div>
+                        <div className="font-hud text-sm font-black text-sky-300">
+                          T{gameState.turnNumber}
+                        </div>
+                        <div className="text-[9px] font-display uppercase text-slate-400">Poteza</div>
+                      </div>
+                    </div>
+
+                    {victoryRewards && (
+                      <div className="mt-4 border border-amber-400/40 bg-amber-400/10 p-3.5 space-y-2">
+                        <div className="text-[10px] font-hud uppercase tracking-[0.2em] text-amber-300 font-bold">
+                          OSVOJENE NAGRADE
+                        </div>
+                        <div className="flex flex-wrap justify-center gap-2 text-xs font-hud font-bold">
+                          <span className="inline-flex items-center gap-1 md-lp-plate border border-amber-400/40 px-2.5 py-1 text-amber-300">
+                            <DuelGoldIcon className="w-4 h-4" />+{victoryRewards.gold}
+                          </span>
+                          <span className="inline-flex items-center gap-1 md-lp-plate border border-sky-400/40 px-2.5 py-1 text-sky-300">
+                            <DuelGemIcon className="w-4 h-4" />+{victoryRewards.gems}
+                          </span>
+                          <span className="md-lp-plate border border-violet-400/40 px-2.5 py-1 text-violet-300">
+                            +{victoryRewards.xp} XP
+                          </span>
+                        </div>
+                        {victoryRewards.leveledUpTo && (
+                          <div className="text-xs font-display font-bold text-emerald-300">
+                            ★ LEVEL UP! Nivo {victoryRewards.leveledUpTo}!
+                          </div>
+                        )}
+                        {victoryRewards.unlockedCharacter && (
+                          <div className="text-xs font-display font-bold text-amber-200">
+                            🎉 Otključan novi duelist:{' '}
+                            {getCharacter(victoryRewards.unlockedCharacter).name}!
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-5 flex gap-2.5 justify-center">
+                      {mode !== 'ONLINE_PVP' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPostDialogueDone(false);
+                            rematch();
+                          }}
+                          className="ygo-btn-gold flex-1 py-2.5 px-4 text-sm font-hud font-black text-slate-950 cursor-pointer"
+                        >
+                          REVANŠ
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSfx('ace_summon');
+                            requestOnlineRematch();
+                          }}
+                          className="ygo-btn-cyan flex-1 py-2.5 px-4 text-sm font-hud font-black text-slate-950 cursor-pointer"
+                        >
+                          REVANŠ (PVP)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (mode === 'ONLINE_PVP') leaveOnlineRoom();
+                          exitToMenu();
+                        }}
+                        className="ygo-btn-metal border border-white/25 flex-1 py-2.5 px-4 text-sm font-display font-bold uppercase tracking-wider text-white cursor-pointer"
+                      >
+                        Glavni meni
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            );
+          })()}
         {/* Floating PvP Anime Emote Speech Bubble */}
         <AnimatePresence>
           {activeEmote && (
@@ -2341,13 +2405,18 @@ function AnimatedLpNumber({ value }: { value: number }) {
     const end = value;
     prevRef.current = value;
     if (start === end) return;
-    const duration = 380;
+    const duration = 440;
     const startTime = performance.now();
     let raf = 0;
+    let lastTickSound = 0;
     const tick = (now: number) => {
       const t = Math.min(1, (now - startTime) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
       setDisplay(Math.round(start + (end - start) * eased));
+      if (now - lastTickSound > 75 && t < 0.92) {
+        lastTickSound = now;
+        playSfx('lp_tick');
+      }
       if (t < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -2412,19 +2481,19 @@ function PlayerLpBar({
         </AnimatePresence>
 
         <div className="flex items-baseline justify-between gap-1.5 mb-1">
-          <span className="font-black text-[11px] sm:text-xs text-white flex items-center gap-1 truncate">
+          <span className="font-display font-bold uppercase tracking-wider text-xs text-white flex items-center gap-1 truncate">
             <span className="truncate">{name}</span>
             {isTurn && (
-              <span className="rounded bg-amber-400 px-1 py-0.2 text-[8px] font-black text-slate-950 uppercase shrink-0">
+              <span className="bg-amber-400 px-1 py-[1px] text-[8px] font-hud font-black text-slate-950 uppercase shrink-0">
                 TURN
               </span>
             )}
           </span>
           <span
-            className={`font-mono font-black text-sm sm:text-base tracking-tight leading-none shrink-0 ${
+            className={`font-hud font-black text-sm sm:text-base tracking-tight leading-none shrink-0 ${
               pct <= 25
-                ? 'text-rose-400 animate-pulse drop-shadow-[0_0_10px_rgba(244,63,94,0.8)]'
-                : 'text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.45)]'
+                ? 'text-rose-400 animate-pulse drop-shadow-[0_0_12px_rgba(244,63,94,0.85)]'
+                : 'text-amber-300 drop-shadow-[0_0_10px_rgba(251,191,36,0.5)]'
             }`}
           >
             <AnimatedLpNumber value={lp} />
@@ -2461,19 +2530,19 @@ function ZoneSlot({
   dropGlow?: boolean;
   children?: React.ReactNode;
 }) {
-  const accentBorder =
+  const plateClass =
     label === 'MON'
-      ? 'border-amber-400/45 shadow-[inset_0_0_16px_rgba(251,191,36,0.14)]'
+      ? 'md-zone-plate-monster border-amber-400/50'
       : label === 'S/T'
-        ? 'border-sky-400/40 shadow-[inset_0_0_16px_rgba(56,189,248,0.14)]'
-        : 'border-emerald-400/40 shadow-[inset_0_0_14px_rgba(52,211,153,0.14)]';
+        ? 'md-zone-plate-st border-teal-400/45'
+        : 'md-zone-plate border-emerald-400/45';
 
   return (
     <div
-      className={`relative rounded-md border md-zone-plate flex items-center justify-center transition-all ${
+      className={`relative rounded-[4px] border flex items-center justify-center transition-all ${
         dropGlow
-          ? 'border-emerald-400 bg-emerald-400/22 shadow-[0_0_20px_rgba(52,211,153,0.65)] scale-[1.04]'
-          : accentBorder
+          ? 'border-emerald-400 bg-emerald-400/25 shadow-[0_0_22px_rgba(52,211,153,0.75)] scale-[1.04]'
+          : plateClass
       } ${
         compact
           ? 'w-11 h-16 sm:w-14 sm:h-20'
@@ -2481,14 +2550,14 @@ function ZoneSlot({
       }`}
     >
       {/* 4-Corner Master Duel Holographic Brackets */}
-      <span className="pointer-events-none absolute top-0.5 left-0.5 w-2 h-2 border-t-2 border-l-2 border-white/35" />
-      <span className="pointer-events-none absolute top-0.5 right-0.5 w-2 h-2 border-t-2 border-r-2 border-white/35" />
-      <span className="pointer-events-none absolute bottom-0.5 left-0.5 w-2 h-2 border-b-2 border-l-2 border-white/35" />
-      <span className="pointer-events-none absolute bottom-0.5 right-0.5 w-2 h-2 border-b-2 border-r-2 border-white/35" />
+      <span className="pointer-events-none absolute top-0.5 left-0.5 w-2 h-2 border-t-2 border-l-2 border-white/40" />
+      <span className="pointer-events-none absolute top-0.5 right-0.5 w-2 h-2 border-t-2 border-r-2 border-white/40" />
+      <span className="pointer-events-none absolute bottom-0.5 left-0.5 w-2 h-2 border-b-2 border-l-2 border-white/40" />
+      <span className="pointer-events-none absolute bottom-0.5 right-0.5 w-2 h-2 border-b-2 border-r-2 border-white/40" />
 
       {!children && (
         <span
-          className={`text-[8px] sm:text-[9px] font-black tracking-widest select-none ${
+          className={`text-[7.5px] sm:text-[8.5px] font-hud font-bold tracking-widest select-none ${
             dropGlow ? 'text-emerald-300' : 'text-slate-500/80'
           }`}
         >
@@ -2520,10 +2589,10 @@ function ZonePile({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`relative w-11 h-16 sm:w-14 sm:h-20 rounded-lg border flex flex-col items-center justify-center shrink-0 overflow-hidden transition ${
+      className={`relative w-11 h-16 sm:w-14 sm:h-20 rounded-[5px] border flex flex-col items-center justify-center shrink-0 overflow-hidden transition ${
         deck
-          ? 'border-amber-600/50 cursor-default'
-          : 'border-white/15 bg-slate-950/75 hover:border-amber-400/50 cursor-pointer'
+          ? `border-amber-400/65 cursor-default ${count > 0 ? 'md-deck-stack' : 'opacity-45'}`
+          : 'border-white/20 bg-slate-950/85 hover:border-amber-400/60 cursor-pointer'
       }`}
     >
       {deck && (
@@ -2532,16 +2601,16 @@ function ZonePile({
         </div>
       )}
       {topCardId ? (
-        <div className="absolute inset-0 opacity-65 overflow-hidden rounded-lg pointer-events-none">
+        <div className="absolute inset-0 opacity-65 overflow-hidden rounded-[4px] pointer-events-none">
           <YugiohCard cardId={topCardId} size="xs" disabled />
         </div>
       ) : null}
-      <div className="relative z-10 flex flex-col items-center bg-slate-950/75 rounded px-1 py-0.5">
-        <span className="text-[7px] sm:text-[8px] font-bold tracking-wider text-slate-300 flex items-center gap-0.5">
+      <div className="relative z-10 flex flex-col items-center bg-slate-950/85 border border-white/15 px-1.5 py-0.5">
+        <span className="text-[6.5px] sm:text-[7.5px] font-hud font-bold tracking-wider text-slate-300 flex items-center gap-0.5">
           {!deck && <Layers className="w-2.5 h-2.5 text-amber-400" />}
           {label}
         </span>
-        <span className="font-mono text-[11px] sm:text-xs font-black text-amber-300">
+        <span className="font-hud text-[10px] sm:text-[11px] font-black text-amber-300 leading-tight">
           {count}
         </span>
       </div>

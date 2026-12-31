@@ -117,27 +117,34 @@ export function DuelFxOverlay() {
                 )}
 
               <motion.div
-                initial={{ scaleX: 0.25, opacity: 0, y: 24 }}
-                animate={{ scaleX: 1, opacity: 1, y: 0 }}
-                exit={{ scaleX: 1.12, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-                className="relative z-10 w-full max-w-2xl mx-2 overflow-hidden"
+                initial={{ scaleX: 0.2, opacity: 0, y: 20, skewY: -2 }}
+                animate={{ scaleX: 1, opacity: 1, y: 0, skewY: -1.5 }}
+                exit={{ scaleX: 1.15, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+                className="relative z-10 w-full max-w-3xl overflow-hidden"
               >
-                {/* Glowing diagonal accent bars */}
+                {/* Duel Links Diagonal Anime Speed-Lines Eye Cut-In Strip */}
                 <div
-                  className="relative border-y-2 border-amber-300/90 py-3 px-4 sm:px-6 shadow-[0_0_60px_rgba(251,191,36,0.5)] backdrop-blur-md flex items-center justify-center gap-3.5 sm:gap-5"
+                  className="relative border-y-[3px] border-amber-300 py-3 px-4 sm:px-6 shadow-[0_0_70px_rgba(251,191,36,0.58)] backdrop-blur-md flex items-center justify-center gap-3.5 sm:gap-5 anime-speedlines"
                   style={{
-                    background: `linear-gradient(100deg, rgba(2,6,23,0.96) 0%, ${accentColor}58 48%, rgba(2,6,23,0.96) 100%)`,
+                    background: `linear-gradient(100deg, rgba(2,6,23,0.97) 0%, ${accentColor}75 45%, rgba(2,6,23,0.97) 100%)`,
                   }}
                 >
                   {portraitUrl && (
-                    <motion.img
-                      initial={{ x: -24, opacity: 0 }}
+                    <motion.div
+                      initial={{ x: -40, opacity: 0 }}
                       animate={{ x: 0, opacity: 1 }}
-                      src={portraitUrl}
-                      alt="Duelist"
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover object-top border-2 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.65)] shrink-0"
-                    />
+                      className="relative w-24 h-16 sm:w-32 sm:h-20 overflow-hidden border-2 border-amber-300 shadow-[0_0_28px_rgba(251,191,36,0.75)] shrink-0"
+                      style={{
+                        clipPath: 'polygon(10% 0, 100% 0, 90% 100%, 0 100%)',
+                      }}
+                    >
+                      <img
+                        src={portraitUrl}
+                        alt="Duelist Eye Cut-In"
+                        className="w-full h-full object-cover object-[50%_22%] scale-125"
+                      />
+                    </motion.div>
                   )}
                   {activeFx.cardId && (
                     <motion.div
@@ -150,7 +157,7 @@ export function DuelFxOverlay() {
                     </motion.div>
                   )}
                   <div className="min-w-0 text-left">
-                    <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-[0.22em] text-amber-300 font-black">
+                    <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-hud uppercase tracking-[0.22em] text-amber-300 font-black">
                       {activeFx.kind === 'SKILL_ACTIVATE' ? (
                         <MillenniumEyeIcon className="w-4 h-4 shrink-0" />
                       ) : (
@@ -158,7 +165,7 @@ export function DuelFxOverlay() {
                       )}
                       <span className="truncate">{activeFx.title}</span>
                     </div>
-                    <div className="text-base sm:text-2xl font-black text-white mt-0.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] leading-tight">
+                    <div className="text-lg sm:text-2xl font-display font-bold uppercase tracking-wider text-white mt-0.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] leading-tight">
                       {activeFx.subtitle}
                     </div>
                     {activeFx.dialogue && (
@@ -177,13 +184,13 @@ export function DuelFxOverlay() {
               animate={{ scaleY: 1, opacity: 1 }}
               exit={{ scaleY: 0.2, opacity: 0 }}
               transition={{ duration: 0.22 }}
-              className="w-full py-3.5 border-y border-amber-400/75 bg-gradient-to-r from-transparent via-slate-950/95 to-transparent text-center shadow-[0_0_40px_rgba(251,191,36,0.3)]"
+              className="w-full py-4 border-y-2 border-amber-400/85 bg-gradient-to-r from-transparent via-slate-950/96 to-transparent text-center shadow-[0_0_50px_rgba(251,191,36,0.35)] anime-speedlines"
             >
-              <div className="text-xs font-black uppercase tracking-[0.35em] text-amber-300">
+              <div className="text-xs font-hud font-bold uppercase tracking-[0.38em] text-amber-300">
                 {activeFx.title}
               </div>
               {activeFx.subtitle && (
-                <div className="text-lg sm:text-2xl font-black text-white tracking-wider mt-0.5">
+                <div className="text-xl sm:text-3xl font-display font-bold uppercase text-white tracking-[0.14em] mt-0.5">
                   {activeFx.subtitle}
                 </div>
               )}
@@ -191,15 +198,15 @@ export function DuelFxOverlay() {
           ) : activeFx.kind === 'DAMAGE_HIT' ? (
             <motion.div
               initial={{ scale: 0.55, opacity: 0 }}
-              animate={{ scale: [0.55, 1.22, 1], opacity: 1 }}
+              animate={{ scale: [0.55, 1.24, 1], opacity: 1 }}
               exit={{ scale: 0.9, y: -22, opacity: 0 }}
-              className="px-7 py-3.5 rounded-2xl border-2 border-rose-400/90 bg-slate-950/94 shadow-[0_0_44px_rgba(244,63,94,0.7)] text-center"
+              className="px-7 py-3.5 md-panel border-2 border-rose-400/95 shadow-[0_0_50px_rgba(244,63,94,0.8)] text-center"
             >
-              <div className="text-3xl sm:text-5xl font-black font-mono text-rose-400 drop-shadow-[0_0_16px_rgba(244,63,94,0.8)]">
+              <div className="text-3xl sm:text-5xl font-hud font-black text-rose-400 drop-shadow-[0_0_18px_rgba(244,63,94,0.9)]">
                 {activeFx.title}
               </div>
               {activeFx.subtitle && (
-                <div className="text-xs font-bold text-rose-200/95 mt-0.5">
+                <div className="text-xs font-display font-bold uppercase tracking-wider text-rose-200/95 mt-0.5">
                   {activeFx.subtitle}
                 </div>
               )}

@@ -284,13 +284,56 @@ export function DuelDiskIcon({ className = 'w-4 h-4' }: { className?: string }) 
       <path
         d="M10 38 C10 20, 26 10, 46 12 L56 22 C44 22, 34 28, 30 38 L54 44 L44 54 L14 48 C11 45, 10 42, 10 38 Z"
         fill="currentColor"
-        fillOpacity="0.22"
+        fillOpacity="0.26"
         stroke="currentColor"
         strokeWidth="3.2"
         strokeLinejoin="round"
       />
-      <circle cx="24" cy="36" r="6" stroke="currentColor" strokeWidth="2.8" />
-      <path d="M36 17 L44 19 M32 23 L40 25" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="24" cy="36" r="6" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="2.8" />
+      <path d="M36 17 L44 19 M32 23 L40 25" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Custom AAA Game Nav Icons (Master Duel / Duel Links metallic style) */
+export function NavStoryWorldIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="24" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="3" />
+      <ellipse cx="32" cy="32" rx="11" ry="23" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M9 26 H55 M9 38 H55" stroke="currentColor" strokeWidth="2.2" />
+      <polygon points="32,12 36,24 48,24 38,31 42,43 32,36 22,43 26,31 16,24 28,24" fill="currentColor" fillOpacity="0.88" />
+    </svg>
+  );
+}
+
+export function NavDeckBoxIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <rect x="11" y="13" width="28" height="40" rx="4" transform="rotate(-11 11 13)" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2.8" />
+      <rect x="24" y="11" width="29" height="42" rx="4" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="3" />
+      <rect x="29" y="17" width="19" height="17" rx="2" fill="currentColor" fillOpacity="0.55" />
+      <path d="M30 41 H47 M30 46 H42" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function NavBoosterShopIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <path d="M16 10 L48 10 L50 18 L50 48 L48 56 L16 56 L14 48 L14 18 Z" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M14 18 H50 M14 48 H50" stroke="currentColor" strokeWidth="2.4" />
+      <polygon points="32,23 36,30 43,32 36,35 32,42 28,35 21,32 28,30" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function NavAcademyMoreIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <path d="M32 8 L54 18 L32 28 L10 18 Z" fill="currentColor" fillOpacity="0.32" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M18 24 V42 C18 47 24 52 32 54 C40 52 46 47 46 42 V24" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+      <circle cx="32" cy="36" r="4.5" fill="currentColor" />
     </svg>
   );
 }
@@ -475,27 +518,38 @@ function SubTypeGlyph({ sub }: { sub: string }) {
 export function LevelStars({
   level,
   compact = false,
+  isXyz = false,
 }: {
   level: number;
   compact?: boolean;
+  isXyz?: boolean;
 }) {
+  const starClass = isXyz
+    ? 'bg-gradient-to-br from-slate-900 via-zinc-950 to-black border-amber-300 text-amber-300 shadow-[0_0_6px_rgba(251,191,36,0.55)]'
+    : 'bg-gradient-to-br from-orange-400 via-red-600 to-red-900 border-amber-200/95 text-yellow-200 shadow-sm';
+
   if (compact) {
     return (
-      <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-black text-amber-300">
-        <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-gradient-to-br from-orange-500 to-red-700 border border-amber-200 text-[8px] text-amber-200 leading-none shadow-sm">
+      <span className="inline-flex items-center gap-0.5 font-hud text-[9px] font-black text-amber-300">
+        <span
+          className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border text-[8px] leading-none ${starClass}`}
+        >
           ★
         </span>
-        {level}
+        {isXyz ? `R${level}` : level}
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-0.5 flex-wrap" title={`Nivo ${level}`}>
+    <span
+      className="inline-flex items-center gap-0.5 flex-wrap"
+      title={isXyz ? `Rank ${level}` : `Nivo ${level}`}
+    >
       {Array.from({ length: Math.min(level, 12) }).map((_, i) => (
         <span
           key={i}
-          className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-gradient-to-br from-orange-400 via-red-600 to-red-900 border border-amber-200/90 text-[8px] text-yellow-200 leading-none shadow-sm"
+          className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border text-[8px] leading-none ${starClass}`}
         >
           ★
         </span>
