@@ -191,28 +191,36 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
             </div>
           </div>
 
-          {/* Center: Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 rounded-2xl bg-slate-900/90 border border-white/10 p-1">
+          {/* Center: Desktop Navigation with Framer Motion spring pill */}
+          <nav className="hidden md:flex items-center gap-1 rounded-2xl bg-slate-950/90 border border-amber-400/20 p-1 shadow-inner">
             {desktopNavItems.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
               return (
-                <button
+                <motion.button
                   key={item.id}
                   type="button"
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => {
                     playSfx('click');
                     setTab(item.id);
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                  className={`relative px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition cursor-pointer ${
                     active
-                      ? 'bg-amber-400 text-slate-950 shadow'
-                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                      ? 'text-slate-950'
+                      : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  {item.label}
-                </button>
+                  {active && (
+                    <motion.span
+                      layoutId="desktopNavPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                      className="absolute inset-0 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 shadow-[0_0_16px_rgba(251,191,36,0.55)]"
+                    />
+                  )}
+                  <Icon className="relative z-10 w-3.5 h-3.5" />
+                  <span className="relative z-10">{item.label}</span>
+                </motion.button>
               );
             })}
           </nav>
@@ -393,37 +401,52 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
       </main>
 
       {/* ========================================================
-          LOCKED BOTTOM 5-TAB NATIVE GAME DOCK (edge-to-edge flush!)
+          LOCKED AAA 3D METALLIC BOTTOM DOCK (edge-to-edge flush!)
          ======================================================== */}
       <nav className="md:hidden shrink-0 z-30 game-dock-bottom pb-[max(0.35rem,calc(env(safe-area-inset-bottom)*0.65))]">
-        <div className="grid grid-cols-5 px-2 pt-1.5 pb-0.5 gap-1">
+        <div className="grid grid-cols-5 px-2 pt-1.5 pb-1 gap-1.5">
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const active =
               tab === item.id || (tab === 'PVP' && item.id === 'ARENA');
             return (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
+                whileTap={{ scale: 0.88 }}
                 onClick={() => {
                   playSfx('click');
                   triggerHaptic('light');
                   setTab(item.id);
                 }}
                 className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${
-                  active
-                    ? 'text-amber-300 bg-gradient-to-b from-amber-400/20 to-amber-500/5 border border-amber-400/35 shadow-[0_0_12px_rgba(251,191,36,0.2)]'
-                    : 'text-slate-400 border border-transparent hover:text-slate-200'
+                  active ? 'text-amber-200' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {active && (
-                  <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fbbf24]" />
+                  <motion.div
+                    layoutId="mobileDockActiveGlow"
+                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-b from-amber-400/28 via-amber-500/12 to-transparent border border-amber-300/55 shadow-[0_0_18px_rgba(251,191,36,0.32),inset_0_1px_0_rgba(254,240,138,0.55)]"
+                  >
+                    <span className="absolute -top-[2px] left-1/2 -translate-x-1/2 w-9 h-[3px] rounded-full bg-gradient-to-r from-transparent via-amber-200 to-transparent shadow-[0_0_12px_#fbbf24]" />
+                  </motion.div>
                 )}
-                <Icon className="w-5 h-5" />
-                <span className="text-[10px] font-black tracking-wide">
+                <Icon
+                  className={`relative z-10 w-5 h-5 transition-transform ${
+                    active
+                      ? 'scale-110 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.85)]'
+                      : ''
+                  }`}
+                />
+                <span
+                  className={`relative z-10 text-[10px] font-black tracking-wider ${
+                    active ? 'text-amber-100' : 'text-slate-400'
+                  }`}
+                >
                   {item.label}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

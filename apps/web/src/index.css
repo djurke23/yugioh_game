@@ -87,15 +87,60 @@
     radial-gradient(ellipse at center, #1e1b4b 0%, #451a03 45%, #78350f 75%, #271005 100%);
 }
 
-/* Native Mobile Game Metallic HUD Bars */
+/* Native Mobile Game Metallic HUD Bars (Master Duel / Duel Links AAA Polish) */
 .game-hud-top {
-  background: linear-gradient(180deg, rgba(10, 15, 32, 0.98) 0%, rgba(15, 23, 42, 0.92) 100%);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(251, 191, 36, 0.25);
+  background: linear-gradient(180deg, rgba(6, 11, 26, 0.98) 0%, rgba(12, 20, 42, 0.94) 100%);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.28);
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(251, 191, 36, 0.22);
 }
 
 .game-dock-bottom {
-  background: linear-gradient(0deg, rgba(6, 10, 22, 0.99) 0%, rgba(15, 23, 42, 0.94) 100%);
-  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(251, 191, 36, 0.28);
+  background: linear-gradient(0deg, rgba(4, 7, 18, 0.99) 0%, rgba(12, 20, 40, 0.96) 85%, rgba(20, 32, 62, 0.95) 100%);
+  border-top: 1.5px solid rgba(251, 191, 36, 0.38);
+  box-shadow:
+    0 -10px 32px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(254, 240, 138, 0.32);
+}
+
+/* 3D Chamfered AAA Metallic Game Buttons */
+.ygo-btn-gold {
+  background: linear-gradient(180deg, #fef08a 0%, #fbbf24 38%, #d97706 82%, #b45309 100%);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow:
+    0 5px 0 #78350f,
+    0 12px 30px rgba(245, 158, 11, 0.55),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
+}
+
+.ygo-btn-gold:active {
+  transform: translateY(3px) scale(0.98);
+  box-shadow:
+    0 2px 0 #78350f,
+    0 6px 16px rgba(245, 158, 11, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.ygo-btn-metal {
+  background: linear-gradient(180deg, rgba(30, 41, 74, 0.95) 0%, rgba(11, 18, 36, 0.96) 100%);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow:
+    0 4px 0 rgba(2, 6, 23, 0.95),
+    0 8px 20px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.ygo-btn-metal:active {
+  transform: translateY(2px) scale(0.96);
+}
+
+/* 3D Perspective Menu Stage on Home Screen */
+.ygo-3d-menu-stage {
+  perspective: 860px;
+}
+
+.ygo-3d-console {
+  transform: rotateX(5deg);
+  transform-origin: center bottom;
 }
 
 /* Holographic Scanlines Overlay for 3D Monster Summons */

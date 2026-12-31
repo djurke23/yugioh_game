@@ -257,63 +257,80 @@ export function HomeArenaStage({
       </div>
 
       {/* ========================================================
-          BOTTOM FLOATING DUELIST + BIG "DUEL!" LAUNCH DOCK
+          BOTTOM FLOATING 3D PERSPECTIVE DUELIST + "DUEL!" CONSOLE
          ======================================================== */}
-      <div className="relative z-10 px-3 pb-3 pt-1 space-y-2.5 max-w-lg w-full mx-auto">
-        {/* Compact Active Duelist & Ace Plate */}
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/12 bg-slate-950/75 backdrop-blur-md px-3 py-2">
-          <button
-            type="button"
-            onClick={() => {
-              playSfx('click');
-              onOpenProfile(activeChar.id);
-            }}
-            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+      <div className="relative z-10 px-3 pb-3 pt-1 space-y-2.5 max-w-lg w-full mx-auto ygo-3d-menu-stage">
+        {/* Animated Active Duelist & Ace Plate */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeChar.id}
+            initial={{ opacity: 0, x: -16, scale: 0.97 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 16, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+            className="md-lp-plate border border-amber-400/30 px-3 py-2 flex items-center justify-between gap-2 backdrop-blur-md"
           >
-            <img
-              src={activeChar.portraitUrl}
-              alt={activeChar.name}
-              className="w-10 h-10 rounded-xl object-cover object-top border-2 shrink-0"
-              style={{ borderColor: activeChar.accentColor }}
-            />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs sm:text-sm font-black text-white truncate">
-                  {activeChar.name}
-                </span>
-                <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-mono font-black text-amber-300">
-                  Lv.{lvInfo.level}
-                </span>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                onOpenProfile(activeChar.id);
+              }}
+              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+            >
+              <div
+                className="rounded-xl p-[1.5px] shrink-0 shadow-lg"
+                style={{
+                  background: `linear-gradient(135deg, ${activeChar.accentColor}, #fbbf24)`,
+                }}
+              >
+                <img
+                  src={activeChar.portraitUrl}
+                  alt={activeChar.name}
+                  className="w-10 h-10 rounded-[10px] object-cover object-top"
+                />
               </div>
-              <div className="text-[10px] text-sky-300 font-bold truncate flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-                <span className="truncate">{aceDef.name}</span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs sm:text-sm font-black text-white truncate">
+                    {activeChar.name}
+                  </span>
+                  <span className="rounded bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-mono font-black text-amber-300">
+                    Lv.{lvInfo.level}
+                  </span>
+                </div>
+                <div className="text-[10px] text-sky-300 font-bold truncate flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span className="truncate">{aceDef.name}</span>
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              playSfx('click');
-              onOpenProfile(activeChar.id);
-            }}
-            className="rounded-xl border border-white/15 bg-white/8 hover:bg-white/15 px-2.5 py-1.5 text-[10px] font-bold text-slate-200 flex items-center gap-1 shrink-0 cursor-pointer"
-          >
-            <Info className="w-3.5 h-3.5 text-amber-300" />
-            Profil
-          </button>
-        </div>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={() => {
+                playSfx('click');
+                onOpenProfile(activeChar.id);
+              }}
+              className="ygo-btn-metal border border-amber-400/35 px-3 py-1.5 text-[10px] font-black text-amber-200 flex items-center gap-1 shrink-0 cursor-pointer"
+            >
+              <Info className="w-3.5 h-3.5 text-amber-300" />
+              Profil
+            </motion.button>
+          </motion.div>
+        </AnimatePresence>
 
-        {/* Horizontal Swipeable 9-Duelist Avatar Strip */}
-        <div className="flex items-center gap-2 overflow-x-auto py-0.5 px-1 no-scrollbar">
+        {/* Horizontal Swipeable 10-Duelist Avatar Strip */}
+        <div className="flex items-center gap-2 overflow-x-auto py-1 px-1 no-scrollbar">
           {CHARACTER_LIST.map((ch) => {
             const unlocked = unlockedCharacters.includes(ch.id);
             const selected = activeCharId === ch.id;
             return (
-              <button
+              <motion.button
                 key={ch.id}
                 type="button"
+                whileTap={{ scale: 0.88 }}
                 onClick={() => {
                   playSfx('click');
                   triggerHaptic('light');
@@ -322,7 +339,7 @@ export function HomeArenaStage({
                 }}
                 className={`relative rounded-full p-0.5 transition shrink-0 cursor-pointer ${
                   selected
-                    ? 'scale-110 ring-2 ring-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.7)]'
+                    ? 'scale-110 ring-2 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.85)]'
                     : unlocked
                       ? 'opacity-75 hover:opacity-100'
                       : 'opacity-40'
@@ -342,7 +359,7 @@ export function HomeArenaStage({
                 )}
                 {(ch.era === 'GX' || ch.era === '5DS' || ch.era === 'ZEXAL') && (
                   <span
-                    className={`absolute -top-0.5 -right-0.5 rounded-full px-1 text-[7px] font-black text-white ${
+                    className={`absolute -top-0.5 -right-0.5 rounded-full px-1 text-[7px] font-black text-white shadow ${
                       ch.era === 'ZEXAL'
                         ? 'bg-violet-500'
                         : ch.era === '5DS'
@@ -353,25 +370,26 @@ export function HomeArenaStage({
                     {ch.era === 'ZEXAL' ? 'ZX' : ch.era === '5DS' ? '5D' : 'GX'}
                   </span>
                 )}
-              </button>
+              </motion.button>
             );
           })}
         </div>
 
-        {/* SIGNATURE DUEL LINKS / MASTER DUEL LAUNCH BAR */}
-        <div className="flex items-center gap-2">
-          <button
+        {/* 3D SCULPTED CHAMFERED DUEL LINKS / MASTER DUEL LAUNCH BAR */}
+        <div className="flex items-stretch gap-2 ygo-3d-console">
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.93 }}
             onClick={() => {
               playSfx('click');
               triggerHaptic('light');
               onOpenStory();
             }}
-            className="rounded-2xl border border-amber-400/40 bg-slate-900/92 active:scale-95 px-2.5 py-3 flex flex-col items-center justify-center gap-0.5 text-amber-200 transition cursor-pointer shrink-0 w-[72px] shadow-lg"
+            className="ygo-btn-metal border border-amber-400/50 px-2.5 py-2.5 flex flex-col items-center justify-center gap-0.5 text-amber-200 transition cursor-pointer shrink-0 w-[76px]"
           >
-            <BookOpen className="w-4 h-4 text-amber-400" />
-            <span className="text-[10px] font-black tracking-wide">STORY</span>
-          </button>
+            <BookOpen className="w-4 h-4 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" />
+            <span className="text-[10px] font-black tracking-widest">STORY</span>
+          </motion.button>
 
           <motion.button
             type="button"
@@ -381,31 +399,32 @@ export function HomeArenaStage({
               triggerHaptic('heavy');
               onOpenDuelHub();
             }}
-            className="relative flex-1 overflow-hidden rounded-2xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 border-2 border-yellow-100/95 py-3 px-4 shadow-[0_6px_0_#92400e,0_12px_30px_rgba(245,158,11,0.6)] active:translate-y-1 transition cursor-pointer holo-sheen"
+            className="relative flex-1 overflow-hidden ygo-btn-gold py-2.5 px-4 transition cursor-pointer holo-sheen"
           >
             <div className="flex items-center justify-center gap-2">
               <Play className="w-5 h-5 fill-slate-950 text-slate-950" />
-              <span className="text-lg sm:text-xl font-black tracking-[0.14em] text-slate-950">
+              <span className="text-lg sm:text-xl font-black tracking-[0.16em] text-slate-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]">
                 DUEL!
               </span>
             </div>
             <div className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-950/90 -mt-0.5">
-              Story · Casual · PvP · 1v1
+              Story · Kup · Casual · PvP
             </div>
           </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.93 }}
             onClick={() => {
               playSfx('click');
               triggerHaptic('light');
               onOpenPvp();
             }}
-            className="rounded-2xl border border-emerald-400/40 bg-slate-900/92 active:scale-95 px-2.5 py-3 flex flex-col items-center justify-center gap-0.5 text-emerald-200 transition cursor-pointer shrink-0 w-[72px] shadow-lg"
+            className="ygo-btn-metal border border-emerald-400/50 px-2.5 py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-200 transition cursor-pointer shrink-0 w-[76px]"
           >
-            <Radio className="w-4 h-4 text-emerald-400" />
-            <span className="text-[10px] font-black tracking-wide">PVP</span>
-          </button>
+            <Radio className="w-4 h-4 text-emerald-300 drop-shadow-[0_0_8px_rgba(52,211,153,0.75)]" />
+            <span className="text-[10px] font-black tracking-widest">PVP</span>
+          </motion.button>
         </div>
       </div>
 
