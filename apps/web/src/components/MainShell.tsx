@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { getCharacter, type CharacterId } from '@yugioh/shared';
-import { Settings } from 'lucide-react';
 import { useMissionsStore } from '../stores/missionsStore';
 import {
   getCharacterLevel,
@@ -35,6 +34,7 @@ import {
   RankBadgeIcon,
   YgoAcademyCrestIcon,
   YgoPvpLinkIcon,
+  YgoSettingsGearIcon,
   YgoStoryScrollIcon,
 } from './YgoIcons';
 
@@ -258,7 +258,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
               className="ygo-btn-metal border border-white/20 p-1.5 text-slate-200 hover:text-amber-300 transition cursor-pointer"
               title="Podešavanja"
             >
-              <Settings className="w-4 h-4" />
+              <YgoSettingsGearIcon className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -311,7 +311,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                     [
                       ['ENCYCLOPEDIA', 'Enciklopedija', YgoStoryScrollIcon],
                       ['TUTORIAL', 'Akademija', YgoAcademyCrestIcon],
-                      ['SETTINGS', 'Podešavanja', Settings],
+                      ['SETTINGS', 'Podešavanja', YgoSettingsGearIcon],
                     ] as [
                       MoreSubTab,
                       string,

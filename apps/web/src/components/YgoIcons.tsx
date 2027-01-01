@@ -13,6 +13,291 @@ export type CardSleeveId =
   | 'dark_magician'
   | 'slifer_red';
 
+export type DuelMateId =
+  | 'kuriboh'
+  | 'pot_of_greed'
+  | 'millennium_spirit'
+  | 'blue_eyes_chibi'
+  | 'dark_magician_hat';
+
+export const DUEL_MATES: Record<
+  DuelMateId,
+  {
+    id: DuelMateId;
+    name: string;
+    subtitle: string;
+    quotes: string[];
+  }
+> = {
+  kuriboh: {
+    id: 'kuriboh',
+    name: 'Kuriboh',
+    subtitle: 'Yugijev čupavi zaštitnik',
+    quotes: ['Do-ri-ri! (Kuriboh!)', 'Čuvam tvoje LP!', 'Veruj u Srce Karata!'],
+  },
+  pot_of_greed: {
+    id: 'pot_of_greed',
+    name: 'Pot of Greed',
+    subtitle: 'Legendarna ćup-maskota',
+    quotes: ['Šta radi Pot of Greed?!', 'Vuci 2 karte!', 'Srećan žreb u ruci!'],
+  },
+  millennium_spirit: {
+    id: 'millennium_spirit',
+    name: 'Millennium Spirit',
+    subtitle: 'Zlatna aura Faraona',
+    quotes: ['Vreme je za DUEL!', 'Sudbina je na tvojoj strani!', 'Aktiviraj svoju veštinu!'],
+  },
+  blue_eyes_chibi: {
+    id: 'blue_eyes_chibi',
+    name: 'Blue-Eyes Spirit',
+    subtitle: 'Kaibin beli zmajčić',
+    quotes: ['WHITE LIGHTNING!', '3000 ATK čeka!', 'Pokaži moć zmaja!'],
+  },
+  dark_magician_hat: {
+    id: 'dark_magician_hat',
+    name: 'Arcane Hat',
+    subtitle: 'Šešir Mračnog Maga',
+    quotes: ['DARK MAGIC ATTACK!', 'Magijski krug je spreman!', 'Spremi svoj Ace potez!'],
+  },
+};
+
+export function DuelMateArtwork({
+  mateId = 'kuriboh',
+  accent = '#fbbf24',
+  excited = false,
+  className = 'w-8 h-8',
+}: {
+  mateId?: DuelMateId;
+  accent?: string;
+  excited?: boolean;
+  className?: string;
+}) {
+  switch (mateId) {
+    case 'pot_of_greed':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="pogBody" cx="38%" cy="32%" r="65%">
+              <stop offset="0%" stopColor="#86efac" />
+              <stop offset="55%" stopColor="#16a34a" />
+              <stop offset="100%" stopColor="#14532d" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="32" cy="56" rx="18" ry="4.5" fill={accent} fillOpacity="0.4" />
+          <path d="M21 12 H43 L41 20 C51 24 54 36 49 46 C45 53 39 55 32 55 C25 55 19 53 15 46 C10 36 13 24 23 20 Z" fill="url(#pogBody)" stroke="#fde047" strokeWidth="2.2" />
+          <ellipse cx="32" cy="12" rx="11" ry="3.5" fill="#15803d" stroke="#fde047" strokeWidth="2" />
+          <ellipse cx="25" cy="31" rx="4.5" ry="3.5" fill="#fef9c3" stroke="#14532d" strokeWidth="1.2" />
+          <ellipse cx="39" cy="31" rx="4.5" ry="3.5" fill="#fef9c3" stroke="#14532d" strokeWidth="1.2" />
+          <circle cx="25.5" cy="31" r="1.8" fill="#dc2626" />
+          <circle cx="38.5" cy="31" r="1.8" fill="#dc2626" />
+          <path d="M21 41 Q32 49 43 41" stroke="#fef9c3" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M24 42 V45 M29 44 V47 M35 44 V47 M40 42 V45" stroke="#14532d" strokeWidth="1.3" />
+          {excited && <polygon points="32,1 34,6 39,8 34,10 32,15 30,10 25,8 30,6" fill="#fef08a" />}
+        </svg>
+      );
+    case 'millennium_spirit':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <ellipse cx="32" cy="56" rx="18" ry="4.5" fill="#fbbf24" fillOpacity="0.45" />
+          <circle cx="32" cy="9" r="4" stroke="#fef08a" strokeWidth="2.2" />
+          <polygon points="10,15 54,15 32,54" fill="#f59e0b" stroke="#fef9c3" strokeWidth="2.4" strokeLinejoin="round" />
+          <polygon points="18,20 46,20 32,45" fill="#1e1b4b" stroke="#fde047" strokeWidth="1.4" />
+          <ellipse cx="32" cy="30" rx="8.5" ry="4.2" fill="#020617" stroke="#fef08a" strokeWidth="1.6" />
+          <circle cx="32" cy="30" r="2.4" fill="#fef08a" />
+          {excited && <circle cx="32" cy="30" r="16" stroke="#fef08a" strokeWidth="1.6" strokeDasharray="4 4" />}
+        </svg>
+      );
+    case 'blue_eyes_chibi':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <ellipse cx="32" cy="56" rx="19" ry="4.5" fill="#38bdf8" fillOpacity="0.45" />
+          {/* Dragon Wings */}
+          <path d="M18 32 L4 18 L12 38 Z M46 32 L60 18 L52 38 Z" fill="#7dd3fc" stroke="#e0f2fe" strokeWidth="1.8" strokeLinejoin="round" />
+          {/* Head & Body */}
+          <path d="M22 22 L32 10 L42 22 L46 44 L32 52 L18 44 Z" fill="#e0f2fe" stroke="#38bdf8" strokeWidth="2.2" strokeLinejoin="round" />
+          <polygon points="24,19 20,9 29,15" fill="#bae6fd" stroke="#0284c7" strokeWidth="1.4" />
+          <polygon points="40,19 44,9 35,15" fill="#bae6fd" stroke="#0284c7" strokeWidth="1.4" />
+          {/* Glowing Blue Eyes */}
+          <ellipse cx="26" cy="30" rx="3.8" ry="2.6" fill="#0284c7" />
+          <ellipse cx="38" cy="30" rx="3.8" ry="2.6" fill="#0284c7" />
+          <circle cx="26" cy="30" r="1.4" fill="#e0f2fe" />
+          <circle cx="38" cy="30" r="1.4" fill="#e0f2fe" />
+          {excited && <polygon points="32,1 35,7 41,9 35,11 32,17 29,11 23,9 29,7" fill="#38bdf8" />}
+        </svg>
+      );
+    case 'dark_magician_hat':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <ellipse cx="32" cy="54" rx="22" ry="6" fill="#a855f7" fillOpacity="0.45" />
+          <path d="M8 46 Q32 55 56 46 Q32 39 8 46 Z" fill="#581c87" stroke="#f0abfc" strokeWidth="2.2" />
+          <path d="M18 44 L29 10 L44 16 L38 26 L46 44 Z" fill="#6b21a8" stroke="#e879f9" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M20 40 Q32 45 44 40" stroke="#fbbf24" strokeWidth="3.2" strokeLinecap="round" />
+          <polygon points="32,20 34,25 39,26 34,28 32,33 30,28 25,26 30,25" fill="#fef08a" />
+          {excited && <circle cx="32" cy="26" r="12" stroke="#f0abfc" strokeWidth="1.5" strokeDasharray="3 3" />}
+        </svg>
+      );
+    case 'kuriboh':
+    default:
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="mateFurGlobal" cx="38%" cy="32%" r="65%">
+              <stop offset="0%" stopColor="#fde68a" />
+              <stop offset="50%" stopColor="#b45309" />
+              <stop offset="100%" stopColor="#451a03" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="32" cy="54" rx="20" ry="5" fill={accent} fillOpacity="0.4" />
+          <path
+            d="M32 10 L38 15 L46 13 L47 21 L54 26 L50 34 L54 41 L46 45 L43 52 L34 49 L26 52 L21 46 L12 42 L15 34 L10 27 L18 22 L19 14 L27 16 Z"
+            fill="url(#mateFurGlobal)"
+            stroke={excited ? '#fef08a' : '#f59e0b'}
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <ellipse cx="25" cy="30" rx="4.2" ry={excited ? '5.2' : '4.5'} fill="#fef08a" />
+          <ellipse cx="39" cy="30" rx="4.2" ry={excited ? '5.2' : '4.5'} fill="#fef08a" />
+          <circle cx="25.8" cy="30" r="2.1" fill="#0f172a" />
+          <circle cx="38.2" cy="30" r="2.1" fill="#0f172a" />
+          <circle cx="26.8" cy="28.6" r="0.9" fill="#ffffff" />
+          <circle cx="39.2" cy="28.6" r="0.9" fill="#ffffff" />
+          {excited && (
+            <polygon points="32,2 34,8 40,10 34,12 32,18 30,12 24,10 30,8" fill="#fef08a" />
+          )}
+        </svg>
+      );
+  }
+}
+
+/** 3D Metallic HUD & Filter Emblems (Replaces Remaining Stock Lucide Icons) */
+export function YgoSettingsGearIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <path d="M24 5 L28 11 L35 9 L36 16 L43 19 L39 25 L43 31 L36 34 L35 41 L28 39 L24 45 L20 39 L13 41 L12 34 L5 31 L9 25 L5 19 L12 16 L13 9 L20 11 Z" fill="#1e293b" stroke="#fbbf24" strokeWidth="2.4" strokeLinejoin="round" />
+      <circle cx="24" cy="25" r="7" fill="#020617" stroke="#fef08a" strokeWidth="2.2" />
+      <polygon points="24,20 28,25 24,30 20,25" fill="#fbbf24" />
+    </svg>
+  );
+}
+
+export function YgoHomeGateIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <polygon points="24,5 43,21 38,21 38,41 10,41 10,21 5,21" fill="#1e293b" stroke="#fbbf24" strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M19 41 V27 H29 V41" fill="#0f172a" stroke="#38bdf8" strokeWidth="2.2" />
+      <circle cx="24" cy="17" r="2.6" fill="#fef08a" />
+    </svg>
+  );
+}
+
+export function YgoRestartOrbIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <circle cx="24" cy="24" r="18" fill="#1e1b4b" fillOpacity="0.65" stroke="#fbbf24" strokeWidth="2.8" strokeDasharray="78 24" />
+      <polygon points="10,10 20,12 14,21" fill="#fef08a" />
+      <circle cx="24" cy="24" r="5" fill="#38bdf8" />
+    </svg>
+  );
+}
+
+export function YgoAudioWaveIcon({
+  muted = false,
+  className = 'w-4 h-4',
+}: {
+  muted?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <polygon points="7,18 16,18 26,9 26,39 16,30 7,30" fill={muted ? '#334155' : '#f59e0b'} stroke={muted ? '#64748b' : '#fef08a'} strokeWidth="2.2" strokeLinejoin="round" />
+      {muted ? (
+        <path d="M32 17 L43 31 M43 17 L32 31" stroke="#f43f5e" strokeWidth="3" strokeLinecap="round" />
+      ) : (
+        <path d="M32 16 Q38 24 32 32 M37 11 Q45 24 37 37" stroke="#38bdf8" strokeWidth="2.6" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
+export function YgoMusicNoteCrestIcon({
+  active = true,
+  className = 'w-4 h-4',
+}: {
+  active?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <path d="M18 35 V13 L39 9 V31" stroke={active ? '#38bdf8' : '#64748b'} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="14" cy="36" r="5" fill={active ? '#fbbf24' : '#475569'} />
+      <circle cx="35" cy="32" r="5" fill={active ? '#38bdf8' : '#475569'} />
+    </svg>
+  );
+}
+
+export function YgoDuelLogScrollIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <rect x="9" y="7" width="30" height="34" rx="4" fill="#1e293b" stroke="#fbbf24" strokeWidth="2.5" />
+      <path d="M15 16 H33 M15 23 H33 M15 30 H27" stroke="#fef08a" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function YgoAutoDuelCoreIcon({
+  active = false,
+  className = 'w-4 h-4',
+}: {
+  active?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <polygon points="24,4 42,14 42,34 24,44 6,34 6,14" fill={active ? '#0284c7' : '#1e293b'} stroke={active ? '#fef08a' : '#38bdf8'} strokeWidth="2.6" />
+      <circle cx="24" cy="24" r="7" fill={active ? '#fef08a' : '#38bdf8'} />
+      <circle cx="24" cy="24" r="3" fill="#020617" />
+    </svg>
+  );
+}
+
+export function YgoMonsterSealIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} fill="none" aria-hidden="true">
+      <rect x="4" y="3" width="24" height="26" rx="3" fill="#9a3412" stroke="#fdba74" strokeWidth="2" />
+      <polygon points="16,7 19,14 26,15 20.5,19.5 22,26 16,22.5 10,26 11.5,19.5 6,15 13,14" fill="#fef08a" />
+    </svg>
+  );
+}
+
+export function YgoSpellSealIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} fill="none" aria-hidden="true">
+      <rect x="4" y="3" width="24" height="26" rx="3" fill="#115e59" stroke="#5eead4" strokeWidth="2" />
+      <polygon points="16,7 24,16 16,25 8,16" fill="#2dd4bf" stroke="#ccfbf1" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+export function YgoTrapSealIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} fill="none" aria-hidden="true">
+      <rect x="4" y="3" width="24" height="26" rx="3" fill="#831843" stroke="#f9a8d4" strokeWidth="2" />
+      <circle cx="16" cy="16" r="6.5" stroke="#f472b6" strokeWidth="2.4" />
+      <circle cx="16" cy="16" r="2.4" fill="#fdf2f8" />
+    </svg>
+  );
+}
+
+export function YgoQuizEyeIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <polygon points="24,4 44,24 24,44 4,24" fill="#312e81" stroke="#fbbf24" strokeWidth="2.6" />
+      <path d="M19 19 C19 14, 29 14, 29 19 C29 23, 24 23, 24 27" stroke="#fef08a" strokeWidth="3.2" strokeLinecap="round" />
+      <circle cx="24" cy="33" r="2.4" fill="#fef08a" />
+    </svg>
+  );
+}
+
 export const DUEL_MAT_THEMES: Record<
   DuelMatThemeId,
   {

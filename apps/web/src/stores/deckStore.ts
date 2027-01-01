@@ -142,6 +142,14 @@ interface DeckStore {
     characterId: CharacterId,
     formatId: FormatId,
   ) => CustomDeck;
+  savePresetDeck: (opts: {
+    name: string;
+    formatId: FormatId;
+    characterId: CharacterId;
+    coverCardId?: number;
+    mainDeck: number[];
+    extraDeck: number[];
+  }) => CustomDeck;
   importDeck: (code: string) => CustomDeck | null;
   updateDeck: (deck: CustomDeck) => void;
   deleteDeck: (deckId: string) => void;
@@ -217,6 +225,31 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
       coverCardId: profile.aceCardId,
       mainDeck: [...preset.mainDeck],
       extraDeck: [...preset.extraDeck],
+      updatedAt: Date.now(),
+    };
+    const next = [newDeck, ...get().decks];
+    saveDecks(next);
+    set({ decks: next });
+    return newDeck;
+  },
+
+  savePresetDeck: ({
+    name,
+    formatId,
+    characterId,
+    coverCardId,
+    mainDeck,
+    extraDeck,
+  }) => {
+    const newDeck: CustomDeck = {
+      id: `deck_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      name: name.slice(0, 32),
+      formatId,
+      character: characterId === 'kaiba' ? 'KAIBA' : 'YUGI',
+      characterId,
+      coverCardId: coverCardId ?? mainDeck[0],
+      mainDeck: [...mainDeck],
+      extraDeck: [...extraDeck],
       updatedAt: Date.now(),
     };
     const next = [newDeck, ...get().decks];

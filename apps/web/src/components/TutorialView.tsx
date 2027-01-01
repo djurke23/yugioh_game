@@ -26,27 +26,56 @@ import {
   Trash2,
   Trophy,
 } from 'lucide-react';
+import {
+  ACADEMY_QUIZ_QUESTIONS,
+  RETRO_META_DECKS,
+} from '../data/learnRetroData';
+import { useDeckStore } from '../stores/deckStore';
 import { useDuelStore } from '../stores/duelStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { useReplayStore } from '../stores/replayStore';
 import { useSealedStore } from '../stores/sealedStore';
 import { useSettingsStore } from '../stores/settingsStore';
-import { triggerHaptic } from '../utils/haptics';
+import { triggerGameHaptic, triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import {
   CraftPointIcon,
   DuelGemIcon,
   DuelGoldIcon,
+  YgoAcademyCrestIcon,
   YgoCupTrophyIcon,
+  YgoDuelBladeIcon,
   YgoHintSparkIcon,
+  YgoQuizEyeIcon,
+  YgoRestartOrbIcon,
+  YgoStoryScrollIcon,
 } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
+
+const QUIZ_STORAGE_KEY = 'yugioh_academy_quiz_solved_v1';
+
+function loadSolvedQuizIds(): string[] {
+  try {
+    const raw = localStorage.getItem(QUIZ_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 interface TutorialViewProps {
   onReplayOnboarding: () => void;
 }
 
-type AcademyTab = 'PUZZLES' | 'SEALED' | 'REPLAYS' | 'GUIDES';
+type AcademyTab =
+  | 'PUZZLES'
+  | 'META_DECKS'
+  | 'QUIZ'
+  | 'SEALED'
+  | 'REPLAYS'
+  | 'GUIDES';
 
 const LESSONS = [
   {
@@ -109,6 +138,8 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
   const startPuzzle = useDuelStore((s) => s.startPuzzle);
   const startDuel = useDuelStore((s) => s.startDuel);
   const clearedPuzzles = useProgressionStore((s) => s.clearedPuzzles);
+  const addRewardCurrency = useProgressionStore((s) => s.addRewardCurrency);
+  const savePresetDeck = useDeckStore((s) => s.savePresetDeck);
   const replays = useReplayStore((s) => s.replays);
   const deleteReplay = useReplayStore((s) => s.deleteReplay);
   const [activeReplayId, setActiveReplayId] = useState<string | null>(null);
@@ -125,6 +156,35 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
   const [revealedHints, setRevealedHints] = useState<Record<string, boolean>>(
     {},
   );
+  const [copiedMetaId, setCopiedMetaId] = useState<string | null>(null);
+  const [solvedQuizIds, setSolvedQuizIds] = useState<string[]>(loadSolvedQuizIds);
+  const [quizIndex, setQuizIndex] = useState<number>(0);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+
+  const activeQuiz = ACADEMY_QUIZ_QUESTIONS[quizIndex] ?? ACADEMY_QUIZ_QUESTIONS[0];
+
+  const handleAnswerQuiz = (optIdx: number) => {
+    if (selectedOption !== null) return;
+    setSelectedOption(optIdx);
+    const correct = optIdx === activeQuiz.correctIndex;
+    if (correct) {
+      playSfx('victory');
+      triggerGameHaptic('victory_fanfare');
+      if (!solvedQuizIds.includes(activeQuiz.id)) {
+        const next = [...solvedQuizIds, activeQuiz.id];
+        setSolvedQuizIds(next);
+        try {
+          localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        addRewardCurrency(50, activeQuiz.rewardGems, 0);
+      }
+    } else {
+      playSfx('damage');
+      triggerHaptic('error');
+    }
+  };
 
   const groupedSealedPool = useMemo(() => {
     if (!sealedRun) return [];
@@ -177,31 +237,61 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
     <div className="space-y-4 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-amber-400" />
+          <h2 className="text-xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
+            <YgoAcademyCrestIcon className="w-6 h-6" />
             Duel Academy — Learn Retro+
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Interaktivni 1-Turn Puzzle-ovi sa živim Trenerom, GOAT/Edison Sealed Draft turniri i retro lekcije!
+            Interaktivni 1-Turn Puzzle-ovi sa strelicama, istorijski GOAT/Edison Meta špilovi, Kviz pravila i Sealed Draft!
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex rounded-2xl bg-slate-900 border border-white/10 p-1">
+          <div className="flex flex-wrap gap-1 md-panel p-1">
             <button
               type="button"
               onClick={() => {
                 playSfx('click');
                 setTab('PUZZLES');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1.5 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer ${
                 tab === 'PUZZLES'
-                  ? 'bg-amber-400 text-slate-950'
-                  : 'text-slate-300'
+                  ? 'ygo-btn-gold text-slate-950'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Puzzle className="w-3.5 h-3.5" />
+              <YgoAcademyCrestIcon className="w-3.5 h-3.5" />
               Puzzle ({clearedPuzzles.length}/{DUEL_PUZZLES.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setTab('META_DECKS');
+              }}
+              className={`px-2.5 py-1.5 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer ${
+                tab === 'META_DECKS'
+                  ? 'ygo-btn-gold text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <YgoDuelBladeIcon className="w-3.5 h-3.5" />
+              Meta ({RETRO_META_DECKS.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setTab('QUIZ');
+              }}
+              className={`px-2.5 py-1.5 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer ${
+                tab === 'QUIZ'
+                  ? 'ygo-btn-gold text-slate-950'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <YgoQuizEyeIcon className="w-3.5 h-3.5" />
+              Kviz ({solvedQuizIds.length}/{ACADEMY_QUIZ_QUESTIONS.length})
             </button>
             <button
               type="button"
@@ -209,14 +299,14 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                 playSfx('click');
                 setTab('SEALED');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1.5 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer ${
                 tab === 'SEALED'
-                  ? 'bg-amber-400 text-slate-950'
-                  : 'text-slate-300'
+                  ? 'ygo-btn-gold text-slate-950'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <PackageOpen className="w-3.5 h-3.5" />
-              Sealed Draft
+              Sealed
             </button>
             <button
               type="button"
@@ -224,10 +314,10 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                 playSfx('click');
                 setTab('REPLAYS');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1.5 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer ${
                 tab === 'REPLAYS'
-                  ? 'bg-amber-400 text-slate-950'
-                  : 'text-slate-300'
+                  ? 'ygo-btn-gold text-slate-950'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <Play className="w-3.5 h-3.5" />
@@ -239,13 +329,13 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                 playSfx('click');
                 setTab('GUIDES');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1.5 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer ${
                 tab === 'GUIDES'
-                  ? 'bg-amber-400 text-slate-950'
-                  : 'text-slate-300'
+                  ? 'ygo-btn-gold text-slate-950'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <YgoStoryScrollIcon className="w-3.5 h-3.5" />
               Lekcije
             </button>
           </div>
@@ -257,13 +347,290 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
               resetOnboarding();
               onReplayOnboarding();
             }}
-            className="rounded-xl border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/20 px-3 py-2 text-xs font-bold text-amber-300 flex items-center gap-1.5 cursor-pointer"
+            className="ygo-btn-metal border border-amber-400/40 px-3 py-1.5 text-xs font-display font-bold uppercase text-amber-300 flex items-center gap-1.5 cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <YgoRestartOrbIcon className="w-4 h-4" />
             Uvod
           </button>
         </div>
       </div>
+
+      {/* ========================================================
+          TAB: LEARN RETRO+ HISTORIC META ARCHETYPES (1-TAP PLAY & COPY)
+         ======================================================== */}
+      {tab === 'META_DECKS' && (
+        <div className="space-y-3">
+          <div className="md-panel-gold p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-hud font-bold uppercase tracking-widest text-amber-300">
+                LEARN RETRO+ ARCHETYPE LIBRARY
+              </div>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Isprobaj legendarne istorijske špilove (GOAT 2005, Edison 2010, GX HERO, ZEXAL Rank 4, Cyber OTK) jednim klikom ili ih kopiraj u Deck Builder!
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {RETRO_META_DECKS.map((deck) => {
+              const previewIds = Array.from(
+                new Set([...deck.extraDeck, deck.coverCardId, ...deck.mainDeck]),
+              ).slice(0, 6);
+              const isCopied = copiedMetaId === deck.id;
+              return (
+                <div
+                  key={deck.id}
+                  className="md-panel-gold p-4 flex flex-col justify-between gap-3"
+                  style={{ borderColor: `${deck.accentColor}77` }}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className="px-1.5 py-0.5 text-[9px] font-hud font-black uppercase text-white border"
+                            style={{
+                              borderColor: deck.accentColor,
+                              backgroundColor: `${deck.accentColor}30`,
+                            }}
+                          >
+                            {deck.eraBadge} · {deck.year}
+                          </span>
+                          <span className="bg-amber-400/20 border border-amber-300/40 px-1.5 py-0.5 text-[9px] font-hud font-black text-amber-200">
+                            {deck.tier}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-display font-bold uppercase text-white mt-1">
+                          {deck.name}
+                        </h3>
+                      </div>
+                      <span className="text-[10px] font-hud text-slate-400 shrink-0">
+                        {deck.mainDeck.length}+{deck.extraDeck.length}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {deck.summary}
+                    </p>
+
+                    <div className="bg-slate-950/80 border border-white/10 p-2.5 space-y-1">
+                      <div className="text-[10px] font-hud font-bold uppercase tracking-wider text-sky-300">
+                        KLJUČNI KOMBOI &amp; TAKTIKA
+                      </div>
+                      <ul className="space-y-1 text-[11px] text-slate-200 leading-snug">
+                        {deck.keyCombos.map((c, idx) => (
+                          <li key={idx} className="flex items-start gap-1.5">
+                            <YgoHintSparkIcon className="w-3 h-3 shrink-0 mt-0.5" />
+                            <span>{c}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 no-scrollbar">
+                      {previewIds.map((cid) => (
+                        <YugiohCard key={cid} cardId={cid} size="xs" disabled />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        triggerGameHaptic('summon_slam');
+                        startDuel({
+                          formatId: deck.formatId,
+                          mode: 'VS_AI',
+                          aiDifficulty: 'PRO',
+                          p1CharacterId: deck.characterId,
+                          p2CharacterId: deck.opponentCharacterId,
+                          customDeck: {
+                            id: deck.id,
+                            name: deck.name,
+                            formatId: deck.formatId,
+                            character: deck.characterId === 'kaiba' ? 'KAIBA' : 'YUGI',
+                            characterId: deck.characterId,
+                            coverCardId: deck.coverCardId,
+                            mainDeck: deck.mainDeck,
+                            extraDeck: deck.extraDeck,
+                            updatedAt: Date.now(),
+                          },
+                        });
+                      }}
+                      className="ygo-btn-gold ygo-mode-plaque-3d py-2 px-3 text-[11px] font-hud font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-slate-950" />
+                      IGRAJ ODMAH
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('click');
+                        triggerGameHaptic('card_snap');
+                        savePresetDeck({
+                          name: deck.name,
+                          formatId: deck.formatId,
+                          characterId: deck.characterId,
+                          coverCardId: deck.coverCardId,
+                          mainDeck: deck.mainDeck,
+                          extraDeck: deck.extraDeck,
+                        });
+                        setCopiedMetaId(deck.id);
+                        setTimeout(() => setCopiedMetaId(null), 2400);
+                      }}
+                      className="ygo-btn-metal border border-sky-400/50 py-2 px-3 text-[11px] font-hud font-bold text-sky-200 cursor-pointer"
+                    >
+                      {isCopied ? 'KOPIRANO U ŠPILOVE!' : 'KOPIRAJ ŠPIL'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          TAB: DUEL ACADEMY RULES QUIZ ARENA (12 QUESTIONS + GEMS)
+         ======================================================== */}
+      {tab === 'QUIZ' && activeQuiz && (
+        <div className="space-y-4 max-w-2xl">
+          <div className="md-panel-gold p-4 space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <YgoQuizEyeIcon className="w-6 h-6" />
+                <div>
+                  <div className="text-[10px] font-hud font-bold uppercase tracking-widest text-amber-300">
+                    DUEL ACADEMY KVIZ · PITANJE {quizIndex + 1}/{ACADEMY_QUIZ_QUESTIONS.length}
+                  </div>
+                  <div className="text-xs text-slate-300">
+                    Rešeno: <strong className="text-emerald-300">{solvedQuizIds.length}</strong> / {ACADEMY_QUIZ_QUESTIONS.length} · Kategorija: <strong>{activeQuiz.category}</strong>
+                  </div>
+                </div>
+              </div>
+              <div className="inline-flex items-center gap-1 bg-sky-500/20 border border-sky-400/45 px-2.5 py-1 text-[11px] font-hud font-black text-sky-200">
+                <DuelGemIcon className="w-3.5 h-3.5" />
+                {solvedQuizIds.includes(activeQuiz.id)
+                  ? 'REŠENO'
+                  : `+${activeQuiz.rewardGems} GEMS`}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {ACADEMY_QUIZ_QUESTIONS.map((q, idx) => {
+                const done = solvedQuizIds.includes(q.id);
+                const curr = idx === quizIndex;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setQuizIndex(idx);
+                      setSelectedOption(null);
+                    }}
+                    className={`w-7 h-7 text-[10px] font-hud font-black border cursor-pointer ${
+                      curr
+                        ? 'border-amber-300 bg-amber-400 text-slate-950'
+                        : done
+                          ? 'border-emerald-400/60 bg-emerald-500/25 text-emerald-200'
+                          : 'border-white/15 bg-slate-950/75 text-slate-400'
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="bg-slate-950/85 border border-amber-400/35 p-3.5">
+              <h3 className="text-sm sm:text-base font-display font-bold text-white leading-snug">
+                {activeQuiz.question}
+              </h3>
+            </div>
+
+            <div className="space-y-2">
+              {activeQuiz.options.map((opt, idx) => {
+                const isPicked = selectedOption === idx;
+                const isCorrect = idx === activeQuiz.correctIndex;
+                let cls =
+                  'border-white/15 bg-slate-950/70 text-slate-200 hover:border-amber-400/60';
+                if (selectedOption !== null) {
+                  if (isCorrect) {
+                    cls =
+                      'border-emerald-400 bg-emerald-500/25 text-emerald-100 shadow-[0_0_16px_rgba(16,185,129,0.35)]';
+                  } else if (isPicked) {
+                    cls = 'border-rose-400 bg-rose-500/25 text-rose-100';
+                  } else {
+                    cls = 'border-white/10 bg-slate-950/40 text-slate-500';
+                  }
+                }
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={selectedOption !== null}
+                    onClick={() => handleAnswerQuiz(idx)}
+                    className={`w-full text-left border px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition cursor-pointer ${cls}`}
+                  >
+                    <span className="w-6 h-6 bg-white/10 border border-white/15 flex items-center justify-center font-hud text-[11px] font-black shrink-0">
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>{opt}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedOption !== null && (
+              <div className="space-y-2.5">
+                <div
+                  className={`border p-3 text-xs leading-relaxed ${
+                    selectedOption === activeQuiz.correctIndex
+                      ? 'border-emerald-400/50 bg-emerald-950/50 text-emerald-100'
+                      : 'border-rose-400/50 bg-rose-950/50 text-rose-100'
+                  }`}
+                >
+                  <div className="font-hud font-black uppercase tracking-wider mb-1">
+                    {selectedOption === activeQuiz.correctIndex
+                      ? 'TAČNO! (+50 GOLD & GEMS NAGRADA)'
+                      : 'POGREŠNO — ZVANIČNO PRAVILO:'}
+                  </div>
+                  <p>{activeQuiz.explanation}</p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setSelectedOption(null);
+                    }}
+                    className="ygo-btn-metal border border-white/20 px-3 py-2 text-xs font-hud text-slate-200 cursor-pointer"
+                  >
+                    PONOVI
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setSelectedOption(null);
+                      setQuizIndex(
+                        (quizIndex + 1) % ACADEMY_QUIZ_QUESTIONS.length,
+                      );
+                    }}
+                    className="ygo-btn-gold px-5 py-2 text-xs font-hud font-black text-slate-950 cursor-pointer"
+                  >
+                    SLEDEĆE PITANJE →
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {tab === 'PUZZLES' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">

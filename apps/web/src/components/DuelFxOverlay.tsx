@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Flame, Shield, Sparkles, Swords, Zap } from 'lucide-react';
+import { getCardDefinition } from '@yugioh/shared';
+import { Flame, Shield, Sparkles, Zap } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
 import { hasDedicated3DHologram } from '../three/monsterModels';
 import { ThreeAttackBeam } from './ThreeAttackBeam';
@@ -10,6 +11,16 @@ import {
   YgoHintSparkIcon,
 } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
+
+const ATTRIBUTE_BEAM_COLORS: Record<string, { core: string; glow: string }> = {
+  LIGHT: { core: '#fef9c3', glow: '#38bdf8' },
+  DARK: { core: '#f5d0fe', glow: '#9333ea' },
+  FIRE: { core: '#ffedd5', glow: '#f97316' },
+  WATER: { core: '#e0f2fe', glow: '#06b6d4' },
+  WIND: { core: '#d1fae5', glow: '#10b981' },
+  EARTH: { core: '#fef3c7', glow: '#d97706' },
+  DIVINE: { core: '#fef08a', glow: '#f43f5e' },
+};
 
 /**
  * Master Duel / Duel Links cinematic battle FX layer:
@@ -108,14 +119,19 @@ export function DuelFxOverlay() {
             />
           )}
 
-          {/* ANIME HORIZONTAL CUT-IN STRIP + 3D WEBGL MONSTER HOLOGRAM! */}
+          {/* ANIME HORIZONTAL CUT-IN STRIP + 3D WEBGL MONSTER HOLOGRAM + EXTRA DECK SUMMON VORTEX! */}
           {activeFx.kind === 'ACE_SUMMON' || activeFx.kind === 'SKILL_ACTIVATE' ? (
             <div className="relative w-full h-full flex flex-col items-center justify-end pb-14 sm:pb-20">
+              {/* Signature Anime Extra Deck Summon Vortex Backdrop (Fusion / Synchro / Xyz / Link / Pendulum) */}
+              {activeFx.kind === 'ACE_SUMMON' && activeFx.summonMethod && (
+                <ExtraDeckSummonBackdrop method={activeFx.summonMethod} />
+              )}
+
               {/* Real 3D WebGL Monster Hologram erupting out of a Summoning Portal! */}
               {activeFx.kind === 'ACE_SUMMON' &&
                 activeFx.cardId &&
                 hasDedicated3DHologram(activeFx.cardId) && (
-                  <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]">
+                  <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[1px]">
                     <ThreeSummonHologram cardId={activeFx.cardId} />
                   </div>
                 )}
@@ -336,6 +352,62 @@ export function DuelFxOverlay() {
                 )}
               </div>
             </motion.div>
+          ) : activeFx.kind === 'ATTACK_SLASH' ? (
+            /* MASTER DUEL FULL-ARENA ATTRIBUTE ENERGY BEAM + IMPACT SLASH */
+            (() => {
+              const atkDef = activeFx.cardId
+                ? getCardDefinition(activeFx.cardId)
+                : null;
+              const colors =
+                ATTRIBUTE_BEAM_COLORS[atkDef?.attribute ?? 'LIGHT'] ??
+                ATTRIBUTE_BEAM_COLORS.LIGHT;
+              return (
+                <div className="relative w-full h-full flex items-center justify-center">
+                  {/* Shooting Diagonal Attribute Laser Beam */}
+                  <motion.div
+                    initial={{ scaleX: 0, opacity: 1 }}
+                    animate={{ scaleX: [0, 1.3, 1.5], opacity: [1, 1, 0] }}
+                    transition={{ duration: 0.58, ease: 'easeOut' }}
+                    className="absolute w-[125vw] h-5 -rotate-[24deg] origin-center"
+                    style={{
+                      background: `linear-gradient(90deg, transparent 0%, ${colors.glow} 25%, ${colors.core} 50%, ${colors.glow} 75%, transparent 100%)`,
+                      boxShadow: `0 0 38px ${colors.glow}, 0 0 16px ${colors.core}`,
+                    }}
+                  />
+                  <motion.div
+                    initial={{ scale: 0.25, opacity: 0.95 }}
+                    animate={{ scale: 2.3, opacity: 0 }}
+                    transition={{ duration: 0.55, ease: 'easeOut' }}
+                    className="absolute w-32 h-32 rounded-full border-4"
+                    style={{
+                      borderColor: colors.core,
+                      boxShadow: `0 0 42px ${colors.glow}`,
+                    }}
+                  />
+                  <motion.div
+                    initial={{ y: -22, scale: 0.85, opacity: 0 }}
+                    animate={{ y: 0, scale: 1, opacity: 1 }}
+                    exit={{ y: -14, opacity: 0 }}
+                    className="relative z-10 flex items-center gap-3 px-4 py-2.5 md-panel-gold border-2 border-rose-400/90 bg-slate-950/92 shadow-[0_0_40px_rgba(244,63,94,0.75)]"
+                  >
+                    {activeFx.cardId && (
+                      <YugiohCard cardId={activeFx.cardId} size="xs" disabled />
+                    )}
+                    <div className="text-left">
+                      <div className="flex items-center gap-1.5 text-xs sm:text-sm font-hud font-black tracking-wide text-white">
+                        <YgoDuelBladeIcon className="w-5 h-5" />
+                        <span>{activeFx.title}</span>
+                      </div>
+                      {activeFx.subtitle && (
+                        <div className="text-[11px] font-display font-bold text-amber-200 mt-0.5">
+                          → {activeFx.subtitle}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                </div>
+              );
+            })()
           ) : (
             <motion.div
               initial={{ y: -24, scale: 0.88, opacity: 0 }}
@@ -347,11 +419,9 @@ export function DuelFxOverlay() {
                   ? 'border-emerald-400/80 bg-emerald-950/92'
                   : activeFx.kind === 'TRAP_ACTIVATE'
                     ? 'border-fuchsia-400/80 bg-fuchsia-950/92'
-                    : activeFx.kind === 'ATTACK_SLASH'
-                      ? 'border-rose-400/80 bg-rose-950/92'
-                      : activeFx.kind === 'LP_HEAL'
-                        ? 'border-emerald-300/80 bg-emerald-950/92'
-                        : 'border-amber-400/60 bg-slate-950/94'
+                    : activeFx.kind === 'LP_HEAL'
+                      ? 'border-emerald-300/80 bg-emerald-950/92'
+                      : 'border-amber-400/60 bg-slate-950/94'
               }`}
             >
               {activeFx.cardId && (
@@ -364,9 +434,6 @@ export function DuelFxOverlay() {
                   )}
                   {activeFx.kind === 'TRAP_ACTIVATE' && (
                     <Zap className="w-4 h-4 text-fuchsia-300" />
-                  )}
-                  {activeFx.kind === 'ATTACK_SLASH' && (
-                    <Swords className="w-4 h-4 text-rose-300" />
                   )}
                   {activeFx.kind === 'SET_CARD' && (
                     <Shield className="w-4 h-4 text-amber-300" />
@@ -384,5 +451,98 @@ export function DuelFxOverlay() {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+function ExtraDeckSummonBackdrop({
+  method,
+}: {
+  method: 'FUSION' | 'SYNCHRO' | 'XYZ' | 'LINK' | 'PENDULUM' | 'RITUAL';
+}) {
+  if (method === 'SYNCHRO') {
+    return (
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+        {[0, 1, 2].map((idx) => (
+          <motion.div
+            key={idx}
+            initial={{ scale: 0.25, opacity: 0.95 }}
+            animate={{ scale: 2.3 + idx * 0.45, opacity: 0 }}
+            transition={{ duration: 1.15, delay: idx * 0.14, ease: 'easeOut' }}
+            className="absolute w-44 h-44 rounded-full border-[5px] border-emerald-300 shadow-[0_0_45px_rgba(52,211,153,0.95)]"
+          />
+        ))}
+        <motion.div
+          initial={{ scaleY: 0, opacity: 1 }}
+          animate={{ scaleY: 1, opacity: [1, 0.75, 0] }}
+          transition={{ duration: 0.9 }}
+          className="w-24 h-full bg-gradient-to-b from-transparent via-emerald-200/65 to-transparent blur-md"
+        />
+      </div>
+    );
+  }
+  if (method === 'XYZ') {
+    return (
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden bg-slate-950/55">
+        <motion.div
+          animate={{ rotate: 360, scale: [0.85, 1.15, 0.95] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: 'linear' }}
+          className="w-64 h-64 rounded-full border-4 border-dashed border-amber-300/90 shadow-[0_0_75px_rgba(168,85,247,0.9)] flex items-center justify-center"
+          style={{
+            background:
+              'radial-gradient(circle, #020617 28%, rgba(88,28,135,0.8) 65%, transparent 100%)',
+          }}
+        >
+          <div className="w-20 h-20 rounded-full bg-black border-2 border-amber-300 shadow-[0_0_32px_#fbbf24]" />
+        </motion.div>
+      </div>
+    );
+  }
+  if (method === 'LINK') {
+    return (
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+        <motion.div
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1.25, opacity: [0, 1, 0.35] }}
+          transition={{ duration: 0.95 }}
+          className="w-72 h-72 border-4 border-sky-400 shadow-[0_0_60px_rgba(56,189,248,0.95)] flex items-center justify-center"
+          style={{
+            clipPath:
+              'polygon(25% 5%, 75% 5%, 98% 50%, 75% 95%, 25% 95%, 2% 50%)',
+            background:
+              'radial-gradient(circle, rgba(14,165,233,0.4) 0%, rgba(2,6,23,0.85) 75%)',
+          }}
+        >
+          <div className="text-xs font-hud font-black tracking-[0.26em] text-sky-200 animate-pulse">
+            LINK CIRCUIT
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+  if (method === 'PENDULUM') {
+    return (
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+        <motion.div
+          initial={{ rotate: -38 }}
+          animate={{ rotate: [38, -38, 0] }}
+          transition={{ duration: 1.0, ease: 'easeInOut' }}
+          className="w-2 h-64 bg-gradient-to-b from-amber-300 via-emerald-400 to-rose-500 origin-top shadow-[0_0_35px_rgba(251,191,36,0.95)]"
+        />
+      </div>
+    );
+  }
+  // FUSION / RITUAL swirling violet-blue vortex
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+      <motion.div
+        animate={{ rotate: -360, scale: [0.7, 1.25, 0.95] }}
+        transition={{ duration: 1.4, ease: 'easeOut' }}
+        className="w-64 h-64 rounded-full border-4 border-fuchsia-400/90 shadow-[0_0_70px_rgba(192,38,211,0.9)]"
+        style={{
+          background:
+            'conic-gradient(from 0deg, rgba(192,38,211,0.65), rgba(56,189,248,0.6), rgba(251,191,36,0.5), rgba(192,38,211,0.65))',
+        }}
+      />
+    </div>
   );
 }

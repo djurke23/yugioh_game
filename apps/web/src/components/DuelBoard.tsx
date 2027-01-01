@@ -64,13 +64,21 @@ import { ThreeBattleStadium } from './ThreeBattleStadium';
 import {
   CardBackArtwork,
   DUEL_MAT_THEMES,
+  DUEL_MATES,
   DuelGemIcon,
   DuelGoldIcon,
+  DuelMateArtwork,
   MillenniumEyeIcon,
   YgoAcademyCrestIcon,
+  YgoAudioWaveIcon,
+  YgoAutoDuelCoreIcon,
   YgoDuelBladeIcon,
+  YgoDuelLogScrollIcon,
   YgoHintSparkIcon,
+  YgoHomeGateIcon,
+  YgoMusicNoteCrestIcon,
   YgoPointerArrowIcon,
+  YgoRestartOrbIcon,
   YgoWarningSealIcon,
   type CardSleeveId,
 } from './YgoIcons';
@@ -155,6 +163,7 @@ export function DuelBoard() {
   const setBgmEnabled = useSettingsStore((s) => s.setBgmEnabled);
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
+  const duelMate = useSettingsStore((s) => s.duelMate);
   const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
   const board3dEnabled = useSettingsStore((s) => s.board3dEnabled);
   const setBoard3dEnabled = useSettingsStore((s) => s.setBoard3dEnabled);
@@ -1035,7 +1044,7 @@ export function DuelBoard() {
               className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title="Nazad u meni"
             >
-              <Home className="w-4 h-4" />
+              <YgoHomeGateIcon className="w-4 h-4" />
             </button>
             {mode !== 'ONLINE_PVP' ? (
               <button
@@ -1052,7 +1061,7 @@ export function DuelBoard() {
                 }`}
                 title={activePuzzle ? 'Ponovi Tutorijal / Puzzle' : 'Restartuj duel'}
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <YgoRestartOrbIcon className="w-4 h-4" />
                 {activePuzzle && <span>PONOVI</span>}
               </button>
             ) : (
@@ -1074,11 +1083,7 @@ export function DuelBoard() {
               className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title={sfxEnabled ? 'Isključi zvuk' : 'Uključi zvuk'}
             >
-              {sfxEnabled ? (
-                <Volume2 className="w-4 h-4 text-amber-300" />
-              ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
-              )}
+              <YgoAudioWaveIcon muted={!sfxEnabled} className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -1096,7 +1101,7 @@ export function DuelBoard() {
               }`}
               title={bgmEnabled ? 'Isključi Duel muziku (BGM)' : 'Uključi Duel muziku (BGM)'}
             >
-              <Music className="w-4 h-4" />
+              <YgoMusicNoteCrestIcon active={bgmEnabled} className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -1141,7 +1146,7 @@ export function DuelBoard() {
                 }`}
                 title="Duel Links AUTO-DUEL (Pro AI igra za tebe)"
               >
-                <Bot className="w-3.5 h-3.5" />
+                <YgoAutoDuelCoreIcon active={autoDuel} className="w-4 h-4" />
                 AUTO
               </button>
             )}
@@ -1196,7 +1201,7 @@ export function DuelBoard() {
               className="lg:hidden rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
               title="Duel Log"
             >
-              <ScrollText className="w-4 h-4" />
+              <YgoDuelLogScrollIcon className="w-4 h-4" />
             </button>
             <span className="hidden sm:inline-block rounded-md bg-amber-400/15 border border-amber-400/30 px-2 py-0.5 text-[10px] font-hud font-bold text-amber-300">
               {gameState.format.id === 'CLASSIC_DM'
@@ -2435,16 +2440,11 @@ export function DuelBoard() {
                   onClick={() => {
                     playSfx('click');
                     triggerGameHaptic('card_snap');
-                    const lines = [
-                      'Veruj u Srce Karata!',
-                      'Idemo na pobedu!',
-                      'Do-ri-ri! (Kuriboh)',
-                      'Spremi svoj Ace potez!',
-                    ];
+                    const lines = DUEL_MATES[duelMate]?.quotes ?? ['Idemo na pobedu!'];
                     setMateQuote(lines[Math.floor(Math.random() * lines.length)]);
                     window.setTimeout(() => setMateQuote(null), 2200);
                   }}
-                  title="Duel Mate (Dodirni za reakciju)"
+                  title={`${DUEL_MATES[duelMate]?.name ?? 'Duel Mate'} (Dodirni za reakciju)`}
                   className={`relative w-11 h-11 rounded-full border border-amber-400/55 bg-gradient-to-b from-indigo-950/90 to-slate-950 flex items-center justify-center shadow-[0_0_16px_rgba(251,191,36,0.35)] cursor-pointer active:scale-90 transition ${
                     activeFx?.kind === 'ACE_SUMMON' || activeFx?.kind === 'ATTACK_SLASH'
                       ? 'scale-115 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.9)]'
@@ -2452,7 +2452,12 @@ export function DuelBoard() {
                   }`}
                 >
                   <span className="md-mate-float block">
-                    <DuelMateFigure accent={viewer.accentColor} excited={Boolean(activeFx?.kind === 'ACE_SUMMON' || activeFx?.kind === 'ATTACK_SLASH')} />
+                    <DuelMateArtwork
+                      mateId={duelMate}
+                      accent={viewer.accentColor}
+                      excited={Boolean(activeFx?.kind === 'ACE_SUMMON' || activeFx?.kind === 'ATTACK_SLASH')}
+                      className="w-8 h-8"
+                    />
                   </span>
                   <span className="absolute -bottom-1 px-1 bg-slate-950/95 border border-amber-400/45 text-[6.5px] font-hud font-bold text-amber-300 uppercase">
                     MATE
@@ -2482,13 +2487,15 @@ export function DuelBoard() {
                 return (
                   <motion.div
                     key={card.instanceId}
-                    initial={{ y: 30, opacity: 0, scale: 0.85 }}
+                    initial={{ x: 130, y: -55, opacity: 0, scale: 0.55, rotate: 16 }}
                     animate={{
+                      x: 0,
                       y: 0,
                       opacity: 1,
                       scale: 1,
                       rotate: selectedCardId === card.instanceId ? 0 : fanAngle,
                     }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 22 }}
                     drag={canDrag}
                     dragSnapToOrigin
                     dragElastic={0.18}
@@ -3169,47 +3176,5 @@ function CoachPointerBadge({
       </span>
       <YgoPointerArrowIcon direction={direction} className="w-6 h-6" />
     </div>
-  );
-}
-
-/** Master Duel Style Floating 3D Kuriboh / Millennium Spirit Duel Mate */
-function DuelMateFigure({
-  accent,
-  excited,
-}: {
-  accent: string;
-  excited: boolean;
-}) {
-  return (
-    <svg viewBox="0 0 64 64" className="w-8 h-8" fill="none" aria-hidden="true">
-      <defs>
-        <radialGradient id="mateFur" cx="38%" cy="32%" r="65%">
-          <stop offset="0%" stopColor="#fde68a" />
-          <stop offset="50%" stopColor="#b45309" />
-          <stop offset="100%" stopColor="#451a03" />
-        </radialGradient>
-      </defs>
-      {/* Glowing Pedestal Ring */}
-      <ellipse cx="32" cy="54" rx="20" ry="5" fill={accent} fillOpacity="0.4" />
-      {/* Fluffy Kuriboh Silhouette */}
-      <path
-        d="M32 10 L38 15 L46 13 L47 21 L54 26 L50 34 L54 41 L46 45 L43 52 L34 49 L26 52 L21 46 L12 42 L15 34 L10 27 L18 22 L19 14 L27 16 Z"
-        fill="url(#mateFur)"
-        stroke={excited ? '#fef08a' : '#f59e0b'}
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      {/* Cute Expressive Eyes */}
-      <ellipse cx="25" cy="30" rx="4.2" ry={excited ? '5.2' : '4.5'} fill="#fef08a" />
-      <ellipse cx="39" cy="30" rx="4.2" ry={excited ? '5.2' : '4.5'} fill="#fef08a" />
-      <circle cx="25.8" cy="30" r="2.1" fill="#0f172a" />
-      <circle cx="38.2" cy="30" r="2.1" fill="#0f172a" />
-      <circle cx="26.8" cy="28.6" r="0.9" fill="#ffffff" />
-      <circle cx="39.2" cy="28.6" r="0.9" fill="#ffffff" />
-      {/* Sparkle Aura when excited */}
-      {excited && (
-        <polygon points="32,2 34,8 40,10 34,12 32,18 30,12 24,10 30,8" fill="#fef08a" />
-      )}
-    </svg>
   );
 }

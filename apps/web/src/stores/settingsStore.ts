@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import type { CharacterId, FormatId } from '@yugioh/shared';
-import type { CardSleeveId, DuelMatThemeId } from '../components/YgoIcons';
+import type {
+  CardSleeveId,
+  DuelMatThemeId,
+  DuelMateId,
+} from '../components/YgoIcons';
 import type { DuelWorldId } from '../data/duelWorlds';
 
 export type AnimationSpeed = 'normal' | 'fast';
@@ -89,6 +93,7 @@ interface SettingsState {
   duelMatTheme: DuelMatThemeId;
   cardSleeve: CardSleeveId;
   avatarFrame: AvatarFrameId;
+  duelMate: DuelMateId;
   activeWorld: DuelWorldId;
   chainPromptMode: ChainPromptMode;
   confirmEndPhase: boolean;
@@ -111,6 +116,7 @@ interface SettingsState {
   setDuelMatTheme: (theme: DuelMatThemeId) => void;
   setCardSleeve: (sleeve: CardSleeveId) => void;
   setAvatarFrame: (frame: AvatarFrameId) => void;
+  setDuelMate: (mate: DuelMateId) => void;
   setActiveWorld: (world: DuelWorldId) => void;
   setChainPromptMode: (mode: ChainPromptMode) => void;
   setConfirmEndPhase: (confirm: boolean) => void;
@@ -137,6 +143,7 @@ type PersistedFields = Pick<
   | 'duelMatTheme'
   | 'cardSleeve'
   | 'avatarFrame'
+  | 'duelMate'
   | 'activeWorld'
   | 'chainPromptMode'
   | 'confirmEndPhase'
@@ -160,6 +167,7 @@ const DEFAULTS: PersistedFields = {
   duelMatTheme: 'millennium_gold',
   cardSleeve: 'millennium',
   avatarFrame: 'millennium_gold',
+  duelMate: 'kuriboh',
   activeWorld: 'DM',
   chainPromptMode: 'AUTO',
   confirmEndPhase: true,
@@ -209,6 +217,7 @@ function persistFrom(s: SettingsState): void {
     duelMatTheme: s.duelMatTheme,
     cardSleeve: s.cardSleeve,
     avatarFrame: s.avatarFrame,
+    duelMate: s.duelMate,
     activeWorld: s.activeWorld,
     chainPromptMode: s.chainPromptMode,
     confirmEndPhase: s.confirmEndPhase,
@@ -287,6 +296,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setAvatarFrame: (avatarFrame) => {
     set({ avatarFrame });
+    persistFrom(get());
+  },
+  setDuelMate: (duelMate) => {
+    set({ duelMate });
     persistFrom(get());
   },
   setActiveWorld: (activeWorld) => {

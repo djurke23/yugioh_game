@@ -39,7 +39,13 @@ import {
 import { exportDeckCode, useDeckStore } from '../stores/deckStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { playSfx } from '../utils/soundFx';
-import { CraftPointIcon, YgoWarningSealIcon } from './YgoIcons';
+import {
+  CraftPointIcon,
+  YgoMonsterSealIcon,
+  YgoSpellSealIcon,
+  YgoTrapSealIcon,
+  YgoWarningSealIcon,
+} from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 const SCRIPTED_IDS = new Set([
@@ -1130,12 +1136,15 @@ export function DeckBuilderView() {
                   key={k}
                   type="button"
                   onClick={() => setTypeFilter(k)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border inline-flex items-center gap-1 cursor-pointer ${
                     typeFilter === k
                       ? 'border-amber-400 bg-amber-400/20 text-amber-200'
                       : 'border-white/10 bg-slate-950 text-slate-400'
                   }`}
                 >
+                  {k === 'MONSTER' && <YgoMonsterSealIcon className="w-3.5 h-3.5" />}
+                  {k === 'SPELL' && <YgoSpellSealIcon className="w-3.5 h-3.5" />}
+                  {k === 'TRAP' && <YgoTrapSealIcon className="w-3.5 h-3.5" />}
                   {label}
                 </button>
               ))}

@@ -48,10 +48,14 @@ import {
   CARD_SLEEVES,
   CardBackArtwork,
   DUEL_MAT_THEMES,
+  DUEL_MATES,
   DuelGemIcon,
+  DuelMateArtwork,
   RankBadgeIcon,
+  YgoSettingsGearIcon,
   type CardSleeveId,
   type DuelMatThemeId,
+  type DuelMateId,
 } from './YgoIcons';
 
 interface SettingsViewProps {
@@ -73,6 +77,7 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
   const avatarFrame = useSettingsStore((s) => s.avatarFrame);
+  const duelMate = useSettingsStore((s) => s.duelMate);
   const chainPromptMode = useSettingsStore((s) => s.chainPromptMode);
   const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
   const graphicsQuality = useSettingsStore((s) => s.graphicsQuality);
@@ -91,6 +96,7 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const setDuelMatTheme = useSettingsStore((s) => s.setDuelMatTheme);
   const setCardSleeve = useSettingsStore((s) => s.setCardSleeve);
   const setAvatarFrame = useSettingsStore((s) => s.setAvatarFrame);
+  const setDuelMate = useSettingsStore((s) => s.setDuelMate);
   const setChainPromptMode = useSettingsStore((s) => s.setChainPromptMode);
   const setConfirmEndPhase = useSettingsStore((s) => s.setConfirmEndPhase);
   const setGraphicsQuality = useSettingsStore((s) => s.setGraphicsQuality);
@@ -197,8 +203,8 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   return (
     <div className="space-y-4 pb-6 max-w-2xl">
       <div>
-        <h2 className="text-xl font-black text-white flex items-center gap-2">
-          <Settings className="w-5 h-5 text-amber-400" />
+        <h2 className="text-xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
+          <YgoSettingsGearIcon className="w-6 h-6" />
           Podešavanja &amp; Profil
         </h2>
         <p className="text-xs text-slate-400 mt-0.5">
@@ -404,6 +410,43 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
                         {fr.subtitle}
                       </div>
                     </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-bold text-slate-300">
+              3D Duel Mate Pratioc (pored table)
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {(Object.keys(DUEL_MATES) as DuelMateId[]).map((mid) => {
+                const mate = DUEL_MATES[mid];
+                const active = duelMate === mid;
+                return (
+                  <button
+                    key={mid}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      triggerHaptic('light');
+                      setDuelMate(mid);
+                    }}
+                    className={`rounded-xl border p-1.5 flex flex-col items-center gap-1 cursor-pointer transition ${
+                      active
+                        ? 'border-amber-400 bg-amber-400/18 shadow-[0_0_12px_rgba(251,191,36,0.3)]'
+                        : 'border-white/10 bg-slate-950/65 hover:border-white/25'
+                    }`}
+                  >
+                    <DuelMateArtwork
+                      mateId={mid}
+                      excited={active}
+                      className="w-9 h-9"
+                    />
+                    <span className="text-[8.5px] font-display font-bold text-slate-100 text-center leading-tight truncate w-full">
+                      {mate.name.split(' ')[0]}
+                    </span>
                   </button>
                 );
               })}

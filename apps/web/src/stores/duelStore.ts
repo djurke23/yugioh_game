@@ -60,6 +60,7 @@ export interface DuelFxItem {
   subtitle?: string;
   dialogue?: string;
   cardId?: number;
+  summonMethod?: 'FUSION' | 'SYNCHRO' | 'XYZ' | 'LINK' | 'PENDULUM' | 'RITUAL';
   linkNumber?: number;
   spellSpeed?: number;
   amount?: number;
@@ -222,34 +223,54 @@ function mapEventToFxAndLog(
         ev.summonType === 'SYNCHRO' ||
         ev.summonType === 'XYZ' ||
         ev.summonType === 'RITUAL';
+      const summonMethod: DuelFxItem['summonMethod'] =
+        ev.summonType === 'XYZ' || def.frameType === 'xyz'
+          ? 'XYZ'
+          : ev.summonType === 'SYNCHRO' || def.frameType === 'synchro'
+            ? 'SYNCHRO'
+            : ev.summonType === 'FUSION' || def.frameType === 'fusion'
+              ? 'FUSION'
+              : ev.summonType === 'LINK' || def.frameType === 'link'
+                ? 'LINK'
+                : def.frameType === 'pendulum'
+                  ? 'PENDULUM'
+                  : ev.summonType === 'RITUAL' || def.frameType === 'ritual'
+                    ? 'RITUAL'
+                    : undefined;
+      const isExtraSpectacle = Boolean(summonMethod);
       const label =
-        ev.summonType === 'XYZ'
+        summonMethod === 'XYZ'
           ? 'XYZ SUMMON!'
-          : ev.summonType === 'SYNCHRO'
+          : summonMethod === 'SYNCHRO'
             ? 'SYNCHRO SUMMON!'
-            : ev.summonType === 'RITUAL'
-              ? 'RITUAL SUMMON!'
-              : ev.summonType === 'FUSION'
-                ? 'FUSION SUMMON!'
-                : ev.summonType === 'TRIBUTE'
-                  ? 'TRIBUTE SUMMON!'
-                  : ev.summonType === 'SPECIAL'
-                    ? 'SPECIAL SUMMON!'
-                    : ev.summonType === 'FLIP'
-                      ? 'FLIP SUMMON!'
-                      : 'NORMAL SUMMON';
+            : summonMethod === 'LINK'
+              ? 'LINK SUMMON!'
+              : summonMethod === 'PENDULUM'
+                ? 'PENDULUM SUMMON!'
+                : summonMethod === 'RITUAL'
+                  ? 'RITUAL SUMMON!'
+                  : summonMethod === 'FUSION'
+                    ? 'FUSION SUMMON!'
+                    : ev.summonType === 'TRIBUTE'
+                      ? 'TRIBUTE SUMMON!'
+                      : ev.summonType === 'SPECIAL'
+                        ? 'SPECIAL SUMMON!'
+                        : ev.summonType === 'FLIP'
+                          ? 'FLIP SUMMON!'
+                          : 'NORMAL SUMMON';
       return {
         fx: {
           id: fxSeq++,
-          kind: isAce ? 'ACE_SUMMON' : 'SUMMON',
+          kind: isAce || isExtraSpectacle ? 'ACE_SUMMON' : 'SUMMON',
           title: label,
-          subtitle: `${def.name} · ATK ${def.atk ?? 0} / DEF ${def.def ?? 0}`,
+          subtitle: `${def.name} · ATK ${def.atk ?? 0}${def.frameType === 'link' ? ` / LINK-${def.linkVal ?? 2}` : ` / DEF ${def.def ?? 0}`}`,
           dialogue: isPlayerAce ? charProfile?.aceDialogue : undefined,
           cardId: ev.cardId,
+          summonMethod,
           targetPlayerId: ev.playerId,
         },
         log: `${pName(ev.playerId)} priziva ${def.name} (${ev.summonType}).`,
-        shake: isAce,
+        shake: isAce || isExtraSpectacle,
       };
     }
     case 'MONSTER_SET':
@@ -381,7 +402,19 @@ function mapEventToFxAndLog(
     }
     case 'CARD_DESTROYED': {
       const def = getCardDefinition(ev.cardId);
-      return { log: `${def.name} je uništen (${ev.reason}).` };
+      return {
+        fx:
+          def.cardType === 'MONSTER'
+            ? {
+                id: fxSeq++,
+                kind: 'DESTROY',
+                title: 'UNIŠTENO!',
+                subtitle: def.name,
+                cardId: ev.cardId,
+              }
+            : undefined,
+        log: `${def.name} je uništen (${ev.reason}).`,
+      };
     }
     case 'CONTROL_CHANGED': {
       const def = getCardDefinition(ev.cardId);
