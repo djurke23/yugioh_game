@@ -185,13 +185,22 @@ export function YugiohCard({
                   <AttributeBadge attribute={def.attribute} size="xs" />
                 </div>
               )}
-              {def.cardType === 'MONSTER' && def.level && size !== 'xs' && !badge && (
+              {def.cardType === 'MONSTER' && def.frameType === 'link' && def.linkVal && size !== 'xs' && !badge ? (
+                <div className="absolute top-0.5 right-0.5 pointer-events-none bg-sky-950/92 border border-sky-400/75 rounded px-1 py-[1px] text-[7.5px] font-hud font-black text-sky-200 shadow">
+                  L-{def.linkVal}
+                </div>
+              ) : def.cardType === 'MONSTER' && def.level && size !== 'xs' && !badge ? (
                 <div className="absolute top-0.5 right-0.5 pointer-events-none bg-slate-950/85 border border-amber-300/45 rounded px-1 py-[1px] shadow">
                   <LevelStars
                     level={def.level}
                     compact
                     isXyz={def.frameType === 'xyz'}
                   />
+                </div>
+              ) : null}
+              {def.cardType === 'MONSTER' && def.pendulumScale !== undefined && size !== 'xs' && (
+                <div className="absolute bottom-4 right-0.5 pointer-events-none bg-emerald-950/90 border border-emerald-400/70 rounded px-1 text-[7px] font-hud font-bold text-emerald-200 shadow">
+                  ◆{def.pendulumScale}
                 </div>
               )}
               {def.cardType !== 'MONSTER' && (def.spellType || def.trapType) && size !== 'xs' && (
@@ -275,12 +284,16 @@ function StatBadge({
         ? 'text-rose-400'
         : 'text-sky-200';
 
+  const isLink = def.frameType === 'link';
+
   if (inline) {
     return (
       <div className="flex justify-between items-center bg-black/80 rounded px-1 py-0.5 font-hud font-bold text-[7.5px]">
         <span className={atkColor}>{atk}</span>
         <span className="text-slate-500">/</span>
-        <span className={defColor}>{defense}</span>
+        <span className={isLink ? 'text-sky-300' : defColor}>
+          {isLink ? `L-${def.linkVal ?? 2}` : defense}
+        </span>
       </div>
     );
   }
@@ -293,7 +306,9 @@ function StatBadge({
     >
       <span className={atkColor}>{atk}</span>
       <span className="text-slate-500">/</span>
-      <span className={defColor}>{defense}</span>
+      <span className={isLink ? 'text-sky-300' : defColor}>
+        {isLink ? `L-${def.linkVal ?? 2}` : defense}
+      </span>
     </div>
   );
 }

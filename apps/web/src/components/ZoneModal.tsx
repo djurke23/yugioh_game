@@ -1,6 +1,7 @@
+import { createPortal } from 'react-dom';
 import { getCardDefinition } from '@yugioh/shared';
 import { getCardsInZone } from '@yugioh/engine';
-import { X } from 'lucide-react';
+import { Layers, X } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
 import { YugiohCard } from './YugiohCard';
 
@@ -10,7 +11,7 @@ export function ZoneModal() {
   const openZoneViewer = useDuelStore((s) => s.openZoneViewer);
   const inspectCard = useDuelStore((s) => s.inspectCard);
 
-  if (!gameState || !zoneViewer) return null;
+  if (!gameState || !zoneViewer || typeof document === 'undefined') return null;
 
   const player = gameState.players[zoneViewer.playerId];
   const cards =
@@ -25,31 +26,36 @@ export function ZoneModal() {
 
   const zoneTitle =
     zoneViewer.zone === 'GY'
-      ? 'Graveyard (Groblje)'
+      ? 'GRAVEYARD (GROBLJE)'
       : zoneViewer.zone === 'BANISHED'
-        ? 'Banished (Uklonjene karte)'
-        : 'Extra Deck (Fusion / Synchro)';
+        ? 'BANISHED (UKLONJENE)'
+        : 'EXTRA DECK (FUSION · SYNCHRO · XYZ · LINK)';
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4"
       onClick={() => openZoneViewer(null)}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-white/15 bg-slate-900/95 shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl md-panel-gold shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-slate-950/60">
-          <div>
-            <h3 className="font-bold text-sm text-amber-300">
-              {zoneTitle} — {player.name}
-            </h3>
-            <p className="text-xs text-slate-400">{cards.length} karata</p>
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-amber-400/25 bg-slate-950/90">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-amber-400" />
+            <div>
+              <h3 className="font-display font-bold uppercase tracking-wider text-sm text-amber-300">
+                {zoneTitle} — {player.name}
+              </h3>
+              <p className="text-[10px] font-hud text-slate-400">
+                {cards.length} KARATA · ZADRŽI KARTU ZA 3D PREGLED
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => openZoneViewer(null)}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="ygo-btn-metal border border-white/20 p-1.5 text-slate-200 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -75,7 +81,7 @@ export function ZoneModal() {
                       onHover={() => inspectCard(c.cardId)}
                       onClick={() => inspectCard(c.cardId)}
                     />
-                    <span className="text-[11px] text-center text-slate-200 leading-tight line-clamp-2">
+                    <span className="text-[11px] font-display font-bold text-center text-slate-200 leading-tight line-clamp-2">
                       {def.name}
                     </span>
                   </div>
@@ -85,6 +91,7 @@ export function ZoneModal() {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

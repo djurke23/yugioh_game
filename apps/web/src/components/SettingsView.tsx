@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { CHARACTER_LIST } from '@yugioh/shared';
+import {
+  CAMPAIGN_CHAPTERS,
+  CHARACTER_LIST,
+  DUEL_PUZZLES,
+  getCharacter,
+} from '@yugioh/shared';
 import {
   Cloud,
   CloudDownload,
@@ -29,8 +34,11 @@ import {
   RANK_TIERS,
   useProgressionStore,
 } from '../stores/progressionStore';
+import { useReplayStore } from '../stores/replayStore';
 import {
+  AVATAR_FRAMES,
   useSettingsStore,
+  type AvatarFrameId,
   type ChainPromptMode,
   type GraphicsQuality,
 } from '../stores/settingsStore';
@@ -64,6 +72,7 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const showHints = useSettingsStore((s) => s.showHints);
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
+  const avatarFrame = useSettingsStore((s) => s.avatarFrame);
   const chainPromptMode = useSettingsStore((s) => s.chainPromptMode);
   const confirmEndPhase = useSettingsStore((s) => s.confirmEndPhase);
   const graphicsQuality = useSettingsStore((s) => s.graphicsQuality);
@@ -81,6 +90,7 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const setShowHints = useSettingsStore((s) => s.setShowHints);
   const setDuelMatTheme = useSettingsStore((s) => s.setDuelMatTheme);
   const setCardSleeve = useSettingsStore((s) => s.setCardSleeve);
+  const setAvatarFrame = useSettingsStore((s) => s.setAvatarFrame);
   const setChainPromptMode = useSettingsStore((s) => s.setChainPromptMode);
   const setConfirmEndPhase = useSettingsStore((s) => s.setConfirmEndPhase);
   const setGraphicsQuality = useSettingsStore((s) => s.setGraphicsQuality);
@@ -88,6 +98,18 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
 
   const wins = useProgressionStore((s) => s.wins);
   const losses = useProgressionStore((s) => s.losses);
+  const packsOpened = useProgressionStore((s) => s.packsOpened);
+  const clearedStoryStages = useProgressionStore((s) => s.clearedStoryStages);
+  const clearedPuzzles = useProgressionStore((s) => s.clearedPuzzles);
+  const ownedCards = useProgressionStore((s) => s.ownedCards);
+  const replaysCount = useReplayStore((s) => s.replays.length);
+  const totalGames = wins + losses;
+  const winRate = totalGames > 0 ? Math.round((wins / totalGames) * 100) : 0;
+  const uniqueOwnedCards = Object.values(ownedCards).filter((c) => c > 0).length;
+  const totalStoryStages = CAMPAIGN_CHAPTERS.reduce(
+    (sum, ch) => sum + ch.stages.length,
+    0,
+  );
   const rankInfo = getRankInfo(wins);
   const nextRankTier =
     RANK_TIERS.find((t) => t.minWins > rankInfo.minWins) ?? null;
@@ -258,11 +280,134 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
           />
         </div>
 
-        {/* Visual Personalization: Duel Mat & Card Sleeve */}
-        <div className="rounded-2xl border border-amber-400/25 bg-slate-900/85 p-4 space-y-3.5">
-          <div className="flex items-center gap-2 font-bold text-sm text-amber-200">
+        {/* Duelist Career Stats Card (Master Duel AAA) */}
+        <div className="md-panel-gold p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="font-display font-bold uppercase tracking-wider text-sm text-amber-200 flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-400" />
+              Statistika Karijere
+            </div>
+            <span className="text-[10px] font-hud font-bold uppercase tracking-widest text-sky-300 bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 rounded">
+              WIN RATE {winRate}%
+            </span>
+          </div>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {[
+              { label: 'Pobede', value: `${wins}W`, accent: 'text-emerald-300' },
+              { label: 'Porazi', value: `${losses}L`, accent: 'text-rose-300' },
+              {
+                label: 'Story',
+                value: `${clearedStoryStages.length}/${totalStoryStages}`,
+                accent: 'text-amber-200',
+              },
+              {
+                label: 'Puzzle',
+                value: `${clearedPuzzles.length}/${DUEL_PUZZLES.length}`,
+                accent: 'text-sky-300',
+              },
+              {
+                label: 'Likovi',
+                value: `${unlockedCharacters.length}/${CHARACTER_LIST.length}`,
+                accent: 'text-purple-300',
+              },
+              {
+                label: 'Paketići',
+                value: `${packsOpened}`,
+                accent: 'text-amber-300',
+              },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-lg bg-slate-950/80 border border-white/10 px-2 py-2 text-center"
+              >
+                <div className={`font-hud text-sm font-black ${stat.accent}`}>
+                  {stat.value}
+                </div>
+                <div className="text-[9px] font-display font-bold uppercase tracking-wider text-slate-400 mt-0.5">
+                  {stat.label}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+            <span>
+              Kolekcija:{' '}
+              <strong className="text-slate-200">{uniqueOwnedCards}</strong> unikatnih karata
+            </span>
+            <span>
+              Sačuvane reprize:{' '}
+              <strong className="text-slate-200">{replaysCount}</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Visual Personalization: Avatar Frame, Duel Mat & Card Sleeve */}
+        <div className="md-panel-gold p-4 space-y-3.5">
+          <div className="flex items-center gap-2 font-display font-bold uppercase tracking-wider text-sm text-amber-200">
             <Palette className="w-4 h-4 text-amber-400" />
-            Izgled Arene (Duel Mat &amp; Card Sleeve)
+            Izgled Arene (Okvir Avatara, Duel Mat &amp; Sleeve)
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-bold text-slate-300">
+              Okvir Avatara (Top HUD)
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {(Object.keys(AVATAR_FRAMES) as AvatarFrameId[]).map((fid) => {
+                const fr = AVATAR_FRAMES[fid];
+                const active = avatarFrame === fid;
+                const previewChar = getCharacter(preferredCharacter);
+                return (
+                  <button
+                    key={fid}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      triggerHaptic('light');
+                      setAvatarFrame(fid);
+                    }}
+                    className={`rounded-xl border p-2.5 text-left flex items-center gap-2.5 cursor-pointer transition ${
+                      active
+                        ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_14px_rgba(251,191,36,0.2)]'
+                        : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                    }`}
+                  >
+                    <div
+                      className="w-10 h-10 p-[2.5px] shrink-0"
+                      style={{
+                        clipPath:
+                          'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
+                        background: fr.gradient,
+                        boxShadow: fr.glow,
+                      }}
+                    >
+                      <img
+                        src={previewChar.portraitUrl}
+                        alt={fr.name}
+                        className="w-full h-full object-cover object-top"
+                        style={{
+                          clipPath:
+                            'polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px)',
+                        }}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-white truncate">
+                          {fr.name}
+                        </span>
+                        <span className="text-[8px] font-hud font-bold px-1 py-0.2 rounded bg-white/10 text-amber-200 shrink-0">
+                          {fr.badge}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 truncate">
+                        {fr.subtitle}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="space-y-1.5">
@@ -597,28 +742,39 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
         {/* Default Format & Character */}
         <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 space-y-3">
           <div className="font-bold text-sm text-white">Podrazumevani duel</div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setDefaultFormat('CLASSIC_DM')}
-              className={`rounded-xl border p-2.5 text-xs font-bold cursor-pointer ${
+              className={`rounded-xl border p-2.5 text-[11px] font-bold cursor-pointer ${
                 defaultFormat === 'CLASSIC_DM'
                   ? 'border-amber-400 bg-amber-400/15 text-amber-200'
                   : 'border-white/10 bg-slate-950/60 text-slate-400'
               }`}
             >
-              Classic (8000 LP · 5+5)
+              Classic (8000 · 5+5)
             </button>
             <button
               type="button"
               onClick={() => setDefaultFormat('SPEED_DUEL')}
-              className={`rounded-xl border p-2.5 text-xs font-bold cursor-pointer ${
+              className={`rounded-xl border p-2.5 text-[11px] font-bold cursor-pointer ${
                 defaultFormat === 'SPEED_DUEL'
                   ? 'border-amber-400 bg-amber-400/15 text-amber-200'
                   : 'border-white/10 bg-slate-950/60 text-slate-400'
               }`}
             >
-              Speed Duel (4000 LP · 3+3)
+              Speed (4000 · 3+3)
+            </button>
+            <button
+              type="button"
+              onClick={() => setDefaultFormat('RUSH_DUEL')}
+              className={`rounded-xl border p-2.5 text-[11px] font-bold cursor-pointer ${
+                defaultFormat === 'RUSH_DUEL'
+                  ? 'border-fuchsia-400 bg-fuchsia-400/15 text-fuchsia-200'
+                  : 'border-white/10 bg-slate-950/60 text-slate-400'
+              }`}
+            >
+              Rush (8000 · ∞)
             </button>
           </div>
           <div className="text-[11px] font-bold text-slate-300 pt-1">

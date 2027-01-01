@@ -6,6 +6,45 @@ export type AnimationSpeed = 'normal' | 'fast';
 export type PreferredCharacter = CharacterId;
 export type ChainPromptMode = 'AUTO' | 'ALWAYS' | 'OFF';
 export type GraphicsQuality = 'high' | 'eco';
+export type AvatarFrameId =
+  | 'millennium_gold'
+  | 'kaiba_cyan'
+  | 'shadow_purple'
+  | 'kog_crimson';
+
+export const AVATAR_FRAMES: Record<
+  AvatarFrameId,
+  { name: string; subtitle: string; gradient: string; glow: string; badge: string }
+> = {
+  millennium_gold: {
+    name: 'Millennium Gold',
+    subtitle: 'Faraonski zlatni okvir',
+    gradient: 'linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #78350f 100%)',
+    glow: '0 0 18px rgba(251, 191, 36, 0.55)',
+    badge: 'CLASSIC',
+  },
+  kaiba_cyan: {
+    name: 'KaibaCorp Cyber',
+    subtitle: 'Hologramski plavi okvir',
+    gradient: 'linear-gradient(135deg, #e0f2fe 0%, #38bdf8 52%, #0c4a6e 100%)',
+    glow: '0 0 18px rgba(56, 189, 248, 0.6)',
+    badge: 'CYBER',
+  },
+  shadow_purple: {
+    name: 'Shadow Realm',
+    subtitle: 'Tamna ljubičasta aura',
+    gradient: 'linear-gradient(135deg, #f3e8ff 0%, #a855f7 52%, #3b0764 100%)',
+    glow: '0 0 20px rgba(168, 85, 247, 0.65)',
+    badge: 'ELITE',
+  },
+  kog_crimson: {
+    name: 'King of Games',
+    subtitle: 'Šampionski rubin & zlato',
+    gradient: 'linear-gradient(135deg, #fef08a 0%, #f43f5e 52%, #4c0519 100%)',
+    glow: '0 0 22px rgba(244, 63, 94, 0.72)',
+    badge: 'KOG',
+  },
+};
 
 function normalizeCharacter(val: unknown): CharacterId {
   if (typeof val !== 'string') return 'yugi';
@@ -48,6 +87,7 @@ interface SettingsState {
   showHints: boolean;
   duelMatTheme: DuelMatThemeId;
   cardSleeve: CardSleeveId;
+  avatarFrame: AvatarFrameId;
   chainPromptMode: ChainPromptMode;
   confirmEndPhase: boolean;
   board3dEnabled: boolean;
@@ -68,6 +108,7 @@ interface SettingsState {
   setShowHints: (show: boolean) => void;
   setDuelMatTheme: (theme: DuelMatThemeId) => void;
   setCardSleeve: (sleeve: CardSleeveId) => void;
+  setAvatarFrame: (frame: AvatarFrameId) => void;
   setChainPromptMode: (mode: ChainPromptMode) => void;
   setConfirmEndPhase: (confirm: boolean) => void;
   setBoard3dEnabled: (enabled: boolean) => void;
@@ -92,6 +133,7 @@ type PersistedFields = Pick<
   | 'showHints'
   | 'duelMatTheme'
   | 'cardSleeve'
+  | 'avatarFrame'
   | 'chainPromptMode'
   | 'confirmEndPhase'
   | 'board3dEnabled'
@@ -113,6 +155,7 @@ const DEFAULTS: PersistedFields = {
   showHints: true,
   duelMatTheme: 'millennium_gold',
   cardSleeve: 'millennium',
+  avatarFrame: 'millennium_gold',
   chainPromptMode: 'AUTO',
   confirmEndPhase: true,
   board3dEnabled: true,
@@ -160,6 +203,7 @@ function persistFrom(s: SettingsState): void {
     showHints: s.showHints,
     duelMatTheme: s.duelMatTheme,
     cardSleeve: s.cardSleeve,
+    avatarFrame: s.avatarFrame,
     chainPromptMode: s.chainPromptMode,
     confirmEndPhase: s.confirmEndPhase,
     board3dEnabled: s.board3dEnabled,
@@ -233,6 +277,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setCardSleeve: (cardSleeve) => {
     set({ cardSleeve });
+    persistFrom(get());
+  },
+  setAvatarFrame: (avatarFrame) => {
+    set({ avatarFrame });
     persistFrom(get());
   },
   setChainPromptMode: (chainPromptMode) => {

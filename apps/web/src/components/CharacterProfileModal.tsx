@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   getCardDefinition,
@@ -44,7 +45,9 @@ export function CharacterProfileModal({
   );
   const aceDef = char ? getCardDefinition(char.aceCardId) : null;
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {char && (
         <motion.div
@@ -52,14 +55,14 @@ export function CharacterProfileModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-3.5"
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/88 backdrop-blur-md p-3.5"
         >
           <motion.div
             initial={{ scale: 0.9, y: 18, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.92, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-3xl border border-amber-400/40 bg-slate-900/98 shadow-[0_0_50px_rgba(0,0,0,0.65)]"
+            className="w-full max-w-lg max-h-[88dvh] overflow-y-auto md-panel-gold shadow-[0_0_55px_rgba(0,0,0,0.8)]"
           >
             {/* Top Banner */}
             <div
@@ -85,8 +88,16 @@ export function CharacterProfileModal({
                 />
                 <div className="min-w-0 flex-1 pr-6">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] font-black tracking-wider text-amber-300">
-                      {char.era === 'GX' ? 'YU-GI-OH! GX' : 'DUEL MONSTERS'}
+                    <span className="bg-white/10 border border-amber-400/35 px-2 py-0.5 text-[9.5px] font-hud font-bold tracking-wider text-amber-300">
+                      {char.era === 'DM'
+                        ? 'DUEL MONSTERS'
+                        : char.era === '5DS'
+                          ? "YU-GI-OH! 5D's"
+                          : char.era === 'ARCV'
+                            ? 'YU-GI-OH! ARC-V'
+                            : char.era === 'GORUSH'
+                              ? 'GO RUSH!!'
+                              : `YU-GI-OH! ${char.era}`}
                     </span>
                     <span className="rounded-full bg-slate-950/70 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-300">
                       Lv.{lvInfo.level}
@@ -213,7 +224,7 @@ export function CharacterProfileModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-white/15 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 cursor-pointer"
+                  className="ygo-btn-metal border border-white/20 px-4 py-2 text-xs font-display font-bold uppercase tracking-wider text-slate-200 cursor-pointer"
                 >
                   Zatvori
                 </button>
@@ -224,12 +235,12 @@ export function CharacterProfileModal({
                       onSelectCharacter(char.id);
                       onClose();
                     }}
-                    className="rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950 cursor-pointer"
+                    className="ygo-btn-gold px-4 py-2 text-xs font-hud font-black text-slate-950 cursor-pointer"
                   >
-                    Izaberi ovog Duelistu
+                    IZABERI DUELISTU
                   </button>
                 ) : !unlocked ? (
-                  <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-300">
+                  <span className="inline-flex items-center gap-1 border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-300">
                     <Lock className="w-3.5 h-3.5" />
                     {char.unlockHint} ({char.unlockCostGold}G)
                   </span>
@@ -239,6 +250,7 @@ export function CharacterProfileModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

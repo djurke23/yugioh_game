@@ -81,15 +81,15 @@ export function PromptModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/82 backdrop-blur-md p-3">
       <motion.div
         initial={{ opacity: 0, scale: 0.92, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-xl rounded-2xl border border-amber-400/40 bg-slate-900/95 shadow-2xl overflow-hidden"
+        className="w-full max-w-xl md-panel-gold shadow-2xl overflow-hidden"
       >
-        <div className="bg-gradient-to-r from-amber-500/20 via-indigo-500/20 to-slate-900 px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+        <div className="bg-gradient-to-r from-amber-500/20 via-indigo-950/75 to-slate-950 px-5 py-3.5 border-b border-amber-400/30 flex items-center justify-between gap-2">
           <div>
-            <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
+            <div className="flex items-center gap-2 text-amber-300 font-display font-bold uppercase tracking-wider text-sm">
               {prompt.kind === 'CHAIN_RESPONSE' ? (
                 <Link2 className="w-4 h-4" />
               ) : (

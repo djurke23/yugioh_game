@@ -1010,10 +1010,15 @@ export function DuelBoard() {
                   setPostDialogueDone(false);
                   rematch();
                 }}
-                className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-1.5 text-slate-300 cursor-pointer"
-                title="Restartuj duel"
+                className={`rounded-lg border p-1.5 cursor-pointer flex items-center gap-1 ${
+                  activePuzzle
+                    ? 'border-amber-400/60 bg-amber-400/20 text-amber-200 px-2 text-[10px] font-hud font-bold'
+                    : 'border-white/10 bg-white/5 hover:bg-white/10 text-slate-300'
+                }`}
+                title={activePuzzle ? 'Ponovi Tutorijal / Puzzle' : 'Restartuj duel'}
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-3.5 h-3.5" />
+                {activePuzzle && <span>PONOVI</span>}
               </button>
             ) : (
               <button

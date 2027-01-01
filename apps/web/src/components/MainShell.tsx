@@ -13,7 +13,7 @@ import {
   getRankInfo,
   useProgressionStore,
 } from '../stores/progressionStore';
-import { useSettingsStore } from '../stores/settingsStore';
+import { AVATAR_FRAMES, useSettingsStore } from '../stores/settingsStore';
 import { startBgmMode, stopDuelBgm } from '../utils/bgmEngine';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
@@ -67,6 +67,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
   const preferredCharacter = useSettingsStore((s) => s.preferredCharacter);
   const duelistName = useSettingsStore((s) => s.duelistName);
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
+  const avatarFrame = useSettingsStore((s) => s.avatarFrame);
   const bgmEnabled = useSettingsStore((s) => s.bgmEnabled);
 
   useEffect(() => {
@@ -105,6 +106,8 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
 
   const activeTheme =
     DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
+  const activeFrame =
+    AVATAR_FRAMES[avatarFrame] ?? AVATAR_FRAMES.millennium_gold;
   const activeChar = getCharacter(p1CharId);
   const activeLevel = getCharacterLevel(characterXp[p1CharId] ?? 0).level;
   const rankInfo = getRankInfo(wins);
@@ -170,10 +173,11 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
               title="Profil Dueliste"
             >
               <div
-                className="w-10 h-10 p-[2px] shadow-[0_0_16px_rgba(251,191,36,0.3)]"
+                className="w-10 h-10 p-[2.5px] transition-shadow"
                 style={{
                   clipPath: 'polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px)',
-                  background: `linear-gradient(135deg, #fef08a 0%, ${activeChar.accentColor} 60%, #020617 100%)`,
+                  background: activeFrame.gradient,
+                  boxShadow: activeFrame.glow,
                 }}
               >
                 <img
