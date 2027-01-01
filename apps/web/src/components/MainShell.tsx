@@ -290,6 +290,8 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
               setMoreTab('TUTORIAL');
               setTab('MORE');
             }}
+            onOpenDeckBuilder={() => setTab('DECK_BUILDER')}
+            onOpenShop={() => setTab('SHOP')}
           />
         ) : (
           <div className="max-w-6xl w-full mx-auto px-3 sm:px-4 py-3.5 pb-6">

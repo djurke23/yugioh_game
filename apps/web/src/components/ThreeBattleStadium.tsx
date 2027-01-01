@@ -14,6 +14,7 @@ interface ActiveBoardMonster {
 interface ThreeBattleStadiumProps {
   themeId: DuelMatThemeId;
   climax: boolean;
+  cameraPulse?: boolean;
   aceMonsters: ActiveBoardMonster[];
 }
 
@@ -33,9 +34,12 @@ const THEME_ACCENTS: Record<DuelMatThemeId, number> = {
 export function ThreeBattleStadium({
   themeId,
   climax,
+  cameraPulse = false,
   aceMonsters,
 }: ThreeBattleStadiumProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const pulseRef = useRef(cameraPulse);
+  pulseRef.current = cameraPulse;
   const graphicsQuality = useSettingsStore((s) => s.graphicsQuality);
   const aceKey = aceMonsters
     .map((m) => `${m.side}_${m.slotIndex}_${m.cardId}`)
@@ -208,13 +212,20 @@ export function ThreeBattleStadium({
 
     const clock = new THREE.Clock();
     let rafId = 0;
+    let camZoom = 0;
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
+      const targetZoom = pulseRef.current ? 1 : 0;
+      camZoom += (targetZoom - camZoom) * 0.12;
+
       centerRing.rotation.z = t * (climax ? 0.9 : 0.35);
       camera.position.x = Math.sin(t * 0.25) * 0.35;
+      camera.position.y = 4.2 - camZoom * 0.52;
+      camera.position.z = 7.6 - camZoom * 1.05;
       camera.lookAt(0, 0, -0.4);
+      glow.intensity = 3.8 + camZoom * 2.4;
 
       for (const r of activeRigs) {
         r.update(t);

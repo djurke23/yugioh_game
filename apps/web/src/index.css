@@ -466,3 +466,59 @@
 .coach-halo-ring {
   animation: coachHaloPulse 1.25s ease-out infinite;
 }
+
+/* ========================================================
+   NATIVE iOS GAME FEEL + MASTER DUEL CARD SLAM SHOCKWAVE
+   ======================================================== */
+html,
+body,
+#root {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+input,
+textarea,
+select {
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+@keyframes mdSlamShockwave {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.15);
+    opacity: 0;
+  }
+}
+
+.md-slam-shockwave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68px;
+  height: 68px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: mdSlamShockwave 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes mateFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+.md-mate-float {
+  animation: mateFloat 2.4s ease-in-out infinite;
+}

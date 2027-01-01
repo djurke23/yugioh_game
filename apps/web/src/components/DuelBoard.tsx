@@ -54,7 +54,7 @@ import {
   startDuelBgm,
   stopDuelBgm,
 } from '../utils/bgmEngine';
-import { triggerHaptic } from '../utils/haptics';
+import { triggerGameHaptic, triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { CardInspector } from './CardInspector';
 import { DialogueModal } from './DialogueModal';
@@ -176,7 +176,29 @@ export function DuelBoard() {
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
   const [mobileLogOpen, setMobileLogOpen] = useState(false);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
+  const [mateQuote, setMateQuote] = useState<string | null>(null);
   const viewerBoardRef = useRef<HTMLDivElement | null>(null);
+  const activeFx = useDuelStore((s) => s.activeFx);
+
+  // Native Apple CoreHaptics driver synced with live Duel FX events!
+  useEffect(() => {
+    if (!activeFx) return;
+    if (activeFx.kind === 'ACE_SUMMON' || activeFx.kind === 'SUMMON') {
+      triggerGameHaptic('summon_slam');
+    } else if (activeFx.kind === 'ATTACK_SLASH' || activeFx.kind === 'DAMAGE_HIT') {
+      triggerGameHaptic('attack_impact');
+    } else if (activeFx.kind === 'CHAIN_LINK') {
+      triggerGameHaptic('chain_pulse');
+    } else if (activeFx.kind === 'VICTORY') {
+      triggerGameHaptic('victory_fanfare');
+    } else if (
+      activeFx.kind === 'SPELL_ACTIVATE' ||
+      activeFx.kind === 'TRAP_ACTIVATE' ||
+      activeFx.kind === 'SET_CARD'
+    ) {
+      triggerGameHaptic('card_snap');
+    }
+  }, [activeFx]);
 
   useEffect(() => {
     setEndTurnArmed(false);
@@ -965,6 +987,13 @@ export function DuelBoard() {
     }
   };
 
+  const cameraPulseActive = Boolean(
+    lungingCardId ||
+      activeFx?.kind === 'ACE_SUMMON' ||
+      activeFx?.kind === 'ATTACK_SLASH' ||
+      activeFx?.kind === 'DAMAGE_HIT',
+  );
+
   return (
     <div className="h-dvh w-full flex flex-col lg:flex-row bg-slate-950 text-slate-100 overflow-hidden">
       {/* Main Duel Arena Column (with Screen Shake on heavy impact!) */}
@@ -983,6 +1012,7 @@ export function DuelBoard() {
           <ThreeBattleStadium
             themeId={duelMatTheme}
             climax={isClimax}
+            cameraPulse={cameraPulseActive}
             aceMonsters={activeBoardAces}
           />
         ) : (
@@ -1409,7 +1439,7 @@ export function DuelBoard() {
         <main
           className={`flex-1 flex flex-col justify-center gap-2 px-2 sm:px-4 py-1 max-w-5xl w-full mx-auto transition-transform duration-300 ${
             board3dEnabled ? 'playmat-3d-board' : ''
-          }`}
+          } ${cameraPulseActive ? 'scale-[1.03]' : ''}`}
         >
           {/* OPPONENT SIDE (Master Duel Translucent Hologram Field over 3D Playmat) */}
           <div className="rounded-2xl border border-sky-400/25 bg-slate-950/28 backdrop-blur-[1px] p-1.5 sm:p-2.5 space-y-1.5 shadow-[inset_0_0_24px_rgba(14,165,233,0.12)]">
@@ -1963,15 +1993,15 @@ export function DuelBoard() {
                               });
                             }
                           }}
-                          initial={{ scale: 1.55, y: 28, rotateX: -28, opacity: 0 }}
+                          initial={{ scale: 1.75, y: 54, rotateX: -36, opacity: 0 }}
                           animate={{
-                            scale: lungingCardId === card.instanceId ? 1.22 : 1,
+                            scale: lungingCardId === card.instanceId ? 1.24 : 1,
                             y: lungingCardId === card.instanceId ? -48 : 0,
                             rotateX: 0,
                             opacity: 1,
                             zIndex: lungingCardId === card.instanceId ? 45 : 1,
                           }}
-                          transition={{ type: 'spring', stiffness: 340, damping: 18 }}
+                          transition={{ type: 'spring', stiffness: 360, damping: 18 }}
                           className={`relative touch-none ${
                             coachSpotlightActive && coachStep?.highlightZone === 'FIELD'
                               ? coachStep?.highlightCardId === card.cardId
@@ -1980,6 +2010,11 @@ export function DuelBoard() {
                               : ''
                           }`}
                         >
+                          {/* Master Duel Card Slam Shockwave Ring on Summon */}
+                          <span
+                            key={`slam_${card.instanceId}`}
+                            className="md-slam-shockwave border-2 border-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.95)]"
+                          />
                           {chainLinkMap.get(card.instanceId) && (
                             <ChainLinkSeal
                               linkNumber={chainLinkMap.get(card.instanceId)!}
@@ -2098,11 +2133,15 @@ export function DuelBoard() {
                       {card && (
                         <motion.div
                           key={card.instanceId}
-                          initial={{ scale: 1.35, y: 18, opacity: 0 }}
-                          animate={{ scale: 1, y: 0, opacity: 1 }}
-                          transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                          initial={{ scale: 1.55, y: 34, rotateX: -26, opacity: 0 }}
+                          animate={{ scale: 1, y: 0, rotateX: 0, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 340, damping: 20 }}
                           className="relative"
                         >
+                          <span
+                            key={`stslam_${card.instanceId}`}
+                            className="md-slam-shockwave border-2 border-teal-300 shadow-[0_0_18px_rgba(45,212,191,0.9)]"
+                          />
                           {chainLinkMap.get(card.instanceId) && (
                             <ChainLinkSeal
                               linkNumber={chainLinkMap.get(card.instanceId)!}
@@ -2374,15 +2413,53 @@ export function DuelBoard() {
           }`}
         >
           <div className="max-w-4xl mx-auto space-y-2">
-            <PlayerLpBar
-              name={viewer.name}
-              lp={viewer.lp}
-              maxLp={gameState.format.startingLP}
-              accent={viewer.accentColor}
-              portraitUrl={viewer.portraitUrl}
-              isTurn={gameState.activePlayerId === viewerId}
-              deltas={floatingDeltas.filter((d) => d.playerId === viewerId)}
-            />
+            <div className="flex items-center justify-between gap-2">
+              <PlayerLpBar
+                name={viewer.name}
+                lp={viewer.lp}
+                maxLp={gameState.format.startingLP}
+                accent={viewer.accentColor}
+                portraitUrl={viewer.portraitUrl}
+                isTurn={gameState.activePlayerId === viewerId}
+                deltas={floatingDeltas.filter((d) => d.playerId === viewerId)}
+              />
+              {/* Master Duel Interactive 3D Duel Mate Companion Pedestal */}
+              <div className="relative shrink-0">
+                {mateQuote && (
+                  <div className="pointer-events-none absolute -top-9 right-0 z-40 whitespace-nowrap md-panel-gold px-2 py-0.5 text-[9.5px] font-display font-bold text-amber-200 shadow-lg">
+                    {mateQuote}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerGameHaptic('card_snap');
+                    const lines = [
+                      'Veruj u Srce Karata!',
+                      'Idemo na pobedu!',
+                      'Do-ri-ri! (Kuriboh)',
+                      'Spremi svoj Ace potez!',
+                    ];
+                    setMateQuote(lines[Math.floor(Math.random() * lines.length)]);
+                    window.setTimeout(() => setMateQuote(null), 2200);
+                  }}
+                  title="Duel Mate (Dodirni za reakciju)"
+                  className={`relative w-11 h-11 rounded-full border border-amber-400/55 bg-gradient-to-b from-indigo-950/90 to-slate-950 flex items-center justify-center shadow-[0_0_16px_rgba(251,191,36,0.35)] cursor-pointer active:scale-90 transition ${
+                    activeFx?.kind === 'ACE_SUMMON' || activeFx?.kind === 'ATTACK_SLASH'
+                      ? 'scale-115 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.9)]'
+                      : ''
+                  }`}
+                >
+                  <span className="md-mate-float block">
+                    <DuelMateFigure accent={viewer.accentColor} excited={Boolean(activeFx?.kind === 'ACE_SUMMON' || activeFx?.kind === 'ATTACK_SLASH')} />
+                  </span>
+                  <span className="absolute -bottom-1 px-1 bg-slate-950/95 border border-amber-400/45 text-[6.5px] font-hud font-bold text-amber-300 uppercase">
+                    MATE
+                  </span>
+                </button>
+              </div>
+            </div>
 
             <div className="flex items-end justify-center -space-x-1.5 sm:space-x-1.5 overflow-x-auto no-scrollbar pb-1 pt-3 px-2">
               {viewerHand.map((card, handIdx) => {
@@ -2867,6 +2944,7 @@ function AnimatedLpNumber({ value }: { value: number }) {
       if (now - lastTickSound > 75 && t < 0.92) {
         lastTickSound = now;
         playSfx('lp_tick');
+        triggerGameHaptic('lp_drain');
       }
       if (t < 1) raf = requestAnimationFrame(tick);
     };
@@ -3091,5 +3169,47 @@ function CoachPointerBadge({
       </span>
       <YgoPointerArrowIcon direction={direction} className="w-6 h-6" />
     </div>
+  );
+}
+
+/** Master Duel Style Floating 3D Kuriboh / Millennium Spirit Duel Mate */
+function DuelMateFigure({
+  accent,
+  excited,
+}: {
+  accent: string;
+  excited: boolean;
+}) {
+  return (
+    <svg viewBox="0 0 64 64" className="w-8 h-8" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="mateFur" cx="38%" cy="32%" r="65%">
+          <stop offset="0%" stopColor="#fde68a" />
+          <stop offset="50%" stopColor="#b45309" />
+          <stop offset="100%" stopColor="#451a03" />
+        </radialGradient>
+      </defs>
+      {/* Glowing Pedestal Ring */}
+      <ellipse cx="32" cy="54" rx="20" ry="5" fill={accent} fillOpacity="0.4" />
+      {/* Fluffy Kuriboh Silhouette */}
+      <path
+        d="M32 10 L38 15 L46 13 L47 21 L54 26 L50 34 L54 41 L46 45 L43 52 L34 49 L26 52 L21 46 L12 42 L15 34 L10 27 L18 22 L19 14 L27 16 Z"
+        fill="url(#mateFur)"
+        stroke={excited ? '#fef08a' : '#f59e0b'}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* Cute Expressive Eyes */}
+      <ellipse cx="25" cy="30" rx="4.2" ry={excited ? '5.2' : '4.5'} fill="#fef08a" />
+      <ellipse cx="39" cy="30" rx="4.2" ry={excited ? '5.2' : '4.5'} fill="#fef08a" />
+      <circle cx="25.8" cy="30" r="2.1" fill="#0f172a" />
+      <circle cx="38.2" cy="30" r="2.1" fill="#0f172a" />
+      <circle cx="26.8" cy="28.6" r="0.9" fill="#ffffff" />
+      <circle cx="39.2" cy="28.6" r="0.9" fill="#ffffff" />
+      {/* Sparkle Aura when excited */}
+      {excited && (
+        <polygon points="32,2 34,8 40,10 34,12 32,18 30,12 24,10 30,8" fill="#fef08a" />
+      )}
+    </svg>
   );
 }
