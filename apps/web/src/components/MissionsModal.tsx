@@ -9,7 +9,12 @@ import {
 } from '../stores/missionsStore';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
-import { CraftPointIcon, DuelGemIcon, DuelGoldIcon } from './YgoIcons';
+import {
+  CraftPointIcon,
+  DuelGemIcon,
+  DuelGoldIcon,
+  YgoHintSparkIcon,
+} from './YgoIcons';
 
 interface MissionsModalProps {
   open: boolean;
@@ -110,8 +115,9 @@ export function MissionsModal({ open, onClose }: MissionsModalProps) {
                 </div>
 
                 {loginToast && (
-                  <div className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/40 px-2.5 py-1 text-center">
-                    🎉 {loginToast}
+                  <div className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/40 px-2.5 py-1 flex items-center justify-center gap-1.5">
+                    <YgoHintSparkIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{loginToast}</span>
                   </div>
                 )}
 

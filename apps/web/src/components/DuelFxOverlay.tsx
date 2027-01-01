@@ -4,7 +4,11 @@ import { useDuelStore } from '../stores/duelStore';
 import { hasDedicated3DHologram } from '../three/monsterModels';
 import { ThreeAttackBeam } from './ThreeAttackBeam';
 import { ThreeSummonHologram } from './ThreeSummonHologram';
-import { MillenniumEyeIcon } from './YgoIcons';
+import {
+  MillenniumEyeIcon,
+  YgoDuelBladeIcon,
+  YgoHintSparkIcon,
+} from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 /**
@@ -237,9 +241,10 @@ export function DuelFxOverlay() {
                 initial={{ scale: 1.15, opacity: 1 }}
                 animate={{ scale: 0.5, opacity: 0 }}
                 transition={{ duration: 0.55 }}
-                className="relative z-10 px-4 py-2 rounded-2xl border border-rose-400/70 bg-slate-950/90 text-xs font-black text-rose-200 shadow-2xl"
+                className="relative z-10 px-4 py-2 rounded-2xl border border-rose-400/70 bg-slate-950/90 text-xs font-hud font-black text-rose-200 shadow-2xl flex items-center gap-1.5"
               >
-                💥 {activeFx.subtitle ?? activeFx.title}
+                <YgoDuelBladeIcon className="w-4 h-4" />
+                <span>{activeFx.subtitle ?? activeFx.title}</span>
               </motion.div>
             </div>
           ) : activeFx.kind === 'COIN_FLIP' ? (
@@ -295,8 +300,9 @@ export function DuelFxOverlay() {
                 </span>
               </motion.div>
               <div className="rounded-2xl border border-violet-400/70 bg-slate-950/95 px-4 py-1.5 text-center shadow-2xl">
-                <div className="text-sm font-black text-amber-300">
-                  🎲 {activeFx.title}
+                <div className="text-sm font-hud font-black text-amber-300 flex items-center justify-center gap-1.5">
+                  <YgoHintSparkIcon className="w-4 h-4" />
+                  <span>{activeFx.title}</span>
                 </div>
               </div>
             </motion.div>

@@ -67,6 +67,11 @@ import {
   DuelGemIcon,
   DuelGoldIcon,
   MillenniumEyeIcon,
+  YgoAcademyCrestIcon,
+  YgoDuelBladeIcon,
+  YgoHintSparkIcon,
+  YgoPointerArrowIcon,
+  YgoWarningSealIcon,
   type CardSleeveId,
 } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
@@ -1233,32 +1238,64 @@ export function DuelBoard() {
 
         {/* Reconnect Grace Banner (Online PvP) */}
         {disconnectedPlayer && !gameState.winnerId && (
-          <div className="mx-3 mt-1.5 rounded-xl border border-amber-400/50 bg-amber-950/70 px-3 py-1.5 text-center text-xs font-bold text-amber-200 animate-pulse">
-            ⚠️ {disconnectedPlayer.name} je privremeno izgubio vezu — čekanje na povratak (
-            {disconnectedPlayer.disconnectSecondsLeft ?? 90}s)...
+          <div className="mx-3 mt-1.5 rounded-xl border border-amber-400/50 bg-amber-950/70 px-3 py-1.5 text-center text-xs font-bold text-amber-200 animate-pulse flex items-center justify-center gap-1.5">
+            <YgoWarningSealIcon className="w-4 h-4 shrink-0" />
+            <span>
+              {disconnectedPlayer.name} je privremeno izgubio vezu — čekanje na povratak (
+              {disconnectedPlayer.disconnectSecondsLeft ?? 90}s)...
+            </span>
           </div>
         )}
 
         {/* Translucent Dimming Curtain during Interactive Tutorial Coach Spotlight */}
         {coachSpotlightActive && (
-          <div className="pointer-events-none fixed inset-0 z-[22] bg-slate-950/60 transition-opacity" />
+          <div className="pointer-events-none fixed inset-0 z-[22] bg-slate-950/72 backdrop-blur-[1.5px] transition-opacity" />
         )}
 
         {/* Live Duel Academy Mentor Coach Card (Always Bright Above Dimming Curtain!) */}
         {activePuzzle && !gameState.winnerId && (
-          <div className="relative z-[38] px-3 py-2 bg-gradient-to-r from-indigo-950/98 via-violet-950/98 to-slate-950/98 border-b-2 border-amber-400/70 shadow-[0_6px_28px_rgba(0,0,0,0.7)] space-y-1.5">
+          <div className="relative z-[46] px-3 py-2 bg-gradient-to-r from-indigo-950/98 via-violet-950/98 to-slate-950/98 border-b-2 border-amber-400/80 shadow-[0_6px_30px_rgba(0,0,0,0.8)] space-y-1.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                <img
-                  src="/portraits/yugi.jpg"
-                  alt="Mentor"
-                  className="w-9 h-9 rounded-xl object-cover object-top border-2 border-amber-300 shrink-0 shadow"
-                />
+                <div className="relative shrink-0">
+                  <img
+                    src="/portraits/yugi.jpg"
+                    alt="Mentor"
+                    className="w-10 h-10 object-cover object-top border-2 border-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.45)]"
+                    style={{
+                      clipPath:
+                        'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
+                    }}
+                  />
+                  <YgoAcademyCrestIcon className="w-4 h-4 absolute -bottom-1 -right-1 drop-shadow" />
+                </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-slate-950 uppercase">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="bg-gradient-to-r from-amber-300 to-amber-500 px-1.5 py-0.5 text-[9px] font-hud font-black text-slate-950 uppercase">
                       {coachStep ? coachStep.stepLabel : 'PUZZLE'}
                     </span>
+                    {(() => {
+                      const m = coachStep?.stepLabel.match(/(\d+)\s*\/\s*(\d+)/);
+                      if (!m) return null;
+                      const curr = Number(m[1]);
+                      const total = Number(m[2]);
+                      return (
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: total }, (_, idx) => (
+                            <span
+                              key={idx}
+                              className={`h-1.5 w-4 transition-all ${
+                                idx + 1 < curr
+                                  ? 'bg-emerald-400'
+                                  : idx + 1 === curr
+                                    ? 'bg-amber-300 shadow-[0_0_8px_#fbbf24]'
+                                    : 'bg-white/15'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                   {coachStep ? (
                     <div className="mt-1 space-y-0.5">
@@ -1266,8 +1303,12 @@ export function DuelBoard() {
                         <strong className="text-sky-300">Šta radi:</strong>{' '}
                         {coachStep.whatItDoes}
                       </div>
-                      <div className="text-[11px] font-black text-amber-200 leading-snug">
-                        👉 {coachStep.doThis}
+                      <div className="text-[11px] font-black text-amber-200 leading-snug flex items-center gap-1">
+                        <YgoPointerArrowIcon
+                          direction="right"
+                          className="w-3.5 h-3.5 shrink-0"
+                        />
+                        <span>{coachStep.doThis}</span>
                       </div>
                     </div>
                   ) : (
@@ -1284,13 +1325,13 @@ export function DuelBoard() {
                     playSfx('click');
                     setCoachEnabled((v) => !v);
                   }}
-                  className={`rounded-lg border px-2 py-0.5 text-[9px] font-black cursor-pointer ${
+                  className={`border px-2 py-0.5 text-[9px] font-hud font-black cursor-pointer ${
                     coachEnabled
                       ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
                       : 'border-white/15 bg-white/5 text-slate-400'
                   }`}
                 >
-                  Trener:{coachEnabled ? 'ON' : 'OFF'}
+                  TRENER:{coachEnabled ? 'ON' : 'OFF'}
                 </button>
                 <div className="flex items-center gap-1">
                   <button
@@ -1299,9 +1340,10 @@ export function DuelBoard() {
                       playSfx('click');
                       setPuzzleHintOpen((v) => !v);
                     }}
-                    className="rounded-lg border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 text-[9px] font-black text-amber-200 cursor-pointer"
+                    className="border border-amber-400/45 bg-amber-400/15 px-2 py-0.5 text-[9px] font-hud font-black text-amber-200 inline-flex items-center gap-1 cursor-pointer"
                   >
-                    {puzzleHintOpen ? 'Sakrij' : '💡'}
+                    <YgoHintSparkIcon className="w-3 h-3" />
+                    {puzzleHintOpen ? 'SAKRJ' : 'SAVET'}
                   </button>
                   <button
                     type="button"
@@ -1309,16 +1351,17 @@ export function DuelBoard() {
                       playSfx('click');
                       rematch();
                     }}
-                    className="rounded-lg border border-white/15 bg-white/10 px-2 py-0.5 text-[9px] font-bold text-slate-200 cursor-pointer"
+                    className="border border-white/15 bg-white/10 px-2 py-0.5 text-[9px] font-hud font-bold text-slate-200 cursor-pointer"
                   >
-                    Reset
+                    RESET
                   </button>
                 </div>
               </div>
             </div>
             {puzzleHintOpen && (
-              <div className="w-full rounded-xl bg-slate-950/90 border border-amber-400/35 px-2.5 py-1.5 text-[11px] text-amber-100 leading-snug">
-                💡 {activePuzzle.hint}
+              <div className="w-full bg-slate-950/90 border border-amber-400/40 px-2.5 py-1.5 text-[11px] text-amber-100 leading-snug flex items-start gap-1.5">
+                <YgoHintSparkIcon className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{activePuzzle.hint}</span>
               </div>
             )}
           </div>
@@ -1460,10 +1503,17 @@ export function DuelBoard() {
                         targetId: null,
                       });
                     }}
-                    className="absolute inset-0 z-20 border-2 border-rose-400 bg-rose-600/38 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 shadow-[0_0_32px_rgba(244,63,94,0.85)] animate-pulse cursor-pointer"
+                    className={`absolute inset-0 z-20 border-2 border-rose-400 bg-rose-600/42 backdrop-blur-[2px] flex flex-col items-center justify-center gap-0.5 shadow-[0_0_32px_rgba(244,63,94,0.85)] cursor-pointer ${
+                      coachSpotlightActive && coachStep?.highlightZone === 'OPP_FIELD'
+                        ? 'coach-halo-ring border-amber-300'
+                        : 'animate-pulse'
+                    }`}
                   >
+                    {coachSpotlightActive && coachStep?.highlightZone === 'OPP_FIELD' && (
+                      <CoachPointerBadge label="DIREKTAN NAPAD!" />
+                    )}
                     <span className="text-xs sm:text-sm font-hud font-black tracking-wider text-white flex items-center gap-1.5 drop-shadow">
-                      <Swords className="w-4 h-4 text-amber-300" />
+                      <YgoDuelBladeIcon className="w-5 h-5" />
                       DIREKTAN NAPAD!
                     </span>
                     {attackerStats && (
@@ -1481,6 +1531,10 @@ export function DuelBoard() {
                       ? getBattlePrediction(card.instanceId)
                       : null;
                   const chainNo = card ? chainLinkMap.get(card.instanceId) : undefined;
+                  const isCoachOppTarget =
+                    Boolean(card) &&
+                    coachSpotlightActive &&
+                    coachStep?.highlightZone === 'OPP_FIELD';
                   return (
                     <ZoneSlot key={slot} label="MON">
                       {card && (
@@ -1492,11 +1546,21 @@ export function DuelBoard() {
                             scale: lungingCardId === card.instanceId ? 1.22 : 1,
                             y: lungingCardId === card.instanceId ? 44 : 0,
                             opacity: 1,
-                            zIndex: lungingCardId === card.instanceId ? 45 : 1,
+                            zIndex:
+                              lungingCardId === card.instanceId
+                                ? 45
+                                : isCoachOppTarget
+                                  ? 40
+                                  : 1,
                           }}
                           transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-                          className="relative"
+                          className={`relative ${
+                            isCoachOppTarget ? 'coach-halo-ring rounded-lg' : ''
+                          }`}
                         >
+                          {isCoachOppTarget && (
+                            <CoachPointerBadge label="NAPADNI METU!" />
+                          )}
                           {chainNo && <ChainLinkSeal linkNumber={chainNo} />}
                           <YugiohCard
                             cardId={card.cardId}
@@ -1605,94 +1669,91 @@ export function DuelBoard() {
               {/* 5D's Synchro Summon Button(s) when Tuner + non-Tuner Levels match! */}
               {summonableSynchros.map((syn) => {
                 const sDef = getCardDefinition(syn.cardId);
+                const isCoachTarget =
+                  coachSpotlightActive && coachStep?.highlightButton === 'SYNCHRO';
                 return (
-                  <button
-                    key={syn.instanceId}
-                    type="button"
-                    onClick={() => {
-                      playSfx('ace_summon');
-                      performAction({
-                        type: 'SYNCHRO_SUMMON',
-                        playerId: viewerId,
-                        synchroInstanceId: syn.instanceId,
-                      });
-                    }}
-                    className={`rounded-lg bg-gradient-to-r from-slate-100 via-emerald-200 to-white px-2.5 py-1.5 text-[11px] font-black text-slate-950 shadow-[0_0_18px_rgba(167,243,208,0.8)] animate-pulse flex items-center gap-1 cursor-pointer ${
-                      coachStep?.highlightButton === 'SYNCHRO'
-                        ? 'ring-2 ring-amber-300 scale-105'
-                        : ''
-                    }`}
-                    title={`Synchro Summon: ${sDef.name}`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>
-                      {coachStep?.highlightButton === 'SYNCHRO' ? '👆 ' : ''}
-                      Synchro: {sDef.name.split(' ')[0]}
-                    </span>
-                  </button>
+                  <div key={syn.instanceId} className="relative">
+                    {isCoachTarget && <CoachPointerBadge label="SYNCHRO SUMMON!" />}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        performAction({
+                          type: 'SYNCHRO_SUMMON',
+                          playerId: viewerId,
+                          synchroInstanceId: syn.instanceId,
+                        });
+                      }}
+                      className={`rounded-lg bg-gradient-to-r from-slate-100 via-emerald-200 to-white px-2.5 py-1.5 text-[11px] font-black text-slate-950 shadow-[0_0_18px_rgba(167,243,208,0.8)] flex items-center gap-1 cursor-pointer ${
+                        isCoachTarget ? 'coach-halo-ring ring-2 ring-amber-300 scale-105' : 'animate-pulse'
+                      }`}
+                      title={`Synchro Summon: ${sDef.name}`}
+                    >
+                      <YgoHintSparkIcon className="w-3.5 h-3.5" />
+                      <span>Synchro: {sDef.name.split(' ')[0]}</span>
+                    </button>
+                  </div>
                 );
               })}
 
               {/* ZEXAL Xyz Summon Button(s) when 2 monsters share the same Level as Rank! */}
               {summonableXyz.map((xyz) => {
                 const xDef = getCardDefinition(xyz.cardId);
+                const isCoachTarget =
+                  coachSpotlightActive && coachStep?.highlightButton === 'XYZ';
                 return (
-                  <button
-                    key={xyz.instanceId}
-                    type="button"
-                    onClick={() => {
-                      playSfx('ace_summon');
-                      performAction({
-                        type: 'XYZ_SUMMON',
-                        playerId: viewerId,
-                        xyzInstanceId: xyz.instanceId,
-                      });
-                    }}
-                    className={`rounded-lg bg-gradient-to-r from-slate-950 via-violet-950 to-slate-950 border border-amber-400 px-2.5 py-1.5 text-[11px] font-black text-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.75)] animate-pulse flex items-center gap-1 cursor-pointer ${
-                      coachStep?.highlightButton === 'XYZ'
-                        ? 'ring-2 ring-amber-300 scale-105'
-                        : ''
-                    }`}
-                    title={`Xyz Summon: ${xDef.name}`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                    <span>
-                      {coachStep?.highlightButton === 'XYZ' ? '👆 ' : ''}
-                      XYZ: {xDef.name.replace('Number 39: ', '')}
-                    </span>
-                  </button>
+                  <div key={xyz.instanceId} className="relative">
+                    {isCoachTarget && <CoachPointerBadge label="XYZ SUMMON!" />}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        performAction({
+                          type: 'XYZ_SUMMON',
+                          playerId: viewerId,
+                          xyzInstanceId: xyz.instanceId,
+                        });
+                      }}
+                      className={`rounded-lg bg-gradient-to-r from-slate-950 via-violet-950 to-slate-950 border border-amber-400 px-2.5 py-1.5 text-[11px] font-black text-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.75)] flex items-center gap-1 cursor-pointer ${
+                        isCoachTarget ? 'coach-halo-ring ring-2 ring-amber-300 scale-105' : 'animate-pulse'
+                      }`}
+                      title={`Xyz Summon: ${xDef.name}`}
+                    >
+                      <YgoHintSparkIcon className="w-3.5 h-3.5" />
+                      <span>XYZ: {xDef.name.replace('Number 39: ', '')}</span>
+                    </button>
+                  </div>
                 );
               })}
 
               {/* VRAINS 1-Tap Link Summon Buttons! */}
               {summonableLinks.map((lnk) => {
                 const lDef = getCardDefinition(lnk.cardId);
+                const isCoachTarget =
+                  coachSpotlightActive && coachStep?.highlightButton === 'LINK';
                 return (
-                  <button
-                    key={lnk.instanceId}
-                    type="button"
-                    onClick={() => {
-                      playSfx('link_summon');
-                      triggerHaptic('heavy');
-                      performAction({
-                        type: 'LINK_SUMMON',
-                        playerId: viewerId,
-                        linkInstanceId: lnk.instanceId,
-                      });
-                    }}
-                    className={`ygo-btn-cyan px-2.5 py-1.5 text-[10.5px] font-hud font-black text-slate-950 shadow-[0_0_20px_rgba(56,189,248,0.85)] animate-pulse flex items-center gap-1 cursor-pointer ${
-                      coachStep?.highlightButton === 'LINK'
-                        ? 'ring-2 ring-amber-300 scale-105'
-                        : ''
-                    }`}
-                    title={`Link Summon: ${lDef.name}`}
-                  >
-                    <Link2 className="w-3.5 h-3.5" />
-                    <span>
-                      {coachStep?.highlightButton === 'LINK' ? '👆 ' : ''}
-                      LINK: {lDef.name}
-                    </span>
-                  </button>
+                  <div key={lnk.instanceId} className="relative">
+                    {isCoachTarget && <CoachPointerBadge label="LINK SUMMON!" />}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('link_summon');
+                        triggerHaptic('heavy');
+                        performAction({
+                          type: 'LINK_SUMMON',
+                          playerId: viewerId,
+                          linkInstanceId: lnk.instanceId,
+                        });
+                      }}
+                      className={`ygo-btn-cyan px-2.5 py-1.5 text-[10.5px] font-hud font-black text-slate-950 shadow-[0_0_20px_rgba(56,189,248,0.85)] flex items-center gap-1 cursor-pointer ${
+                        isCoachTarget ? 'coach-halo-ring ring-2 ring-amber-300 scale-105' : 'animate-pulse'
+                      }`}
+                      title={`Link Summon: ${lDef.name}`}
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>LINK: {lDef.name}</span>
+                    </button>
+                  </div>
                 );
               })}
 
@@ -1728,26 +1789,31 @@ export function DuelBoard() {
                 )}
 
               {canEnterBattle && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSfx('phase_change');
-                    triggerHaptic('medium');
-                    performAction({
-                      type: 'CHANGE_PHASE',
-                      playerId: viewerId,
-                      nextPhase: 'BATTLE',
-                    });
-                  }}
-                  className={`ygo-btn-crimson px-3 py-1.5 text-xs font-hud font-black text-white flex items-center gap-1 cursor-pointer shadow ${
-                    coachStep?.highlightButton === 'BATTLE'
-                      ? 'ring-2 ring-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.95)] animate-bounce'
-                      : ''
-                  }`}
-                >
-                  <Swords className="w-3.5 h-3.5" />
-                  {coachStep?.highlightButton === 'BATTLE' ? '👆 BATTLE!' : 'BATTLE'}
-                </button>
+                <div className="relative">
+                  {coachSpotlightActive && coachStep?.highlightButton === 'BATTLE' && (
+                    <CoachPointerBadge label="UĐI U BATTLE!" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('phase_change');
+                      triggerHaptic('medium');
+                      performAction({
+                        type: 'CHANGE_PHASE',
+                        playerId: viewerId,
+                        nextPhase: 'BATTLE',
+                      });
+                    }}
+                    className={`ygo-btn-crimson px-3 py-1.5 text-xs font-hud font-black text-white flex items-center gap-1 cursor-pointer shadow ${
+                      coachSpotlightActive && coachStep?.highlightButton === 'BATTLE'
+                        ? 'coach-halo-ring ring-2 ring-amber-300 scale-105'
+                        : ''
+                    }`}
+                  >
+                    <YgoDuelBladeIcon className="w-4 h-4" />
+                    BATTLE
+                  </button>
+                </div>
               )}
               {canEnterMain2 && (
                 <button
@@ -1906,18 +1972,30 @@ export function DuelBoard() {
                             zIndex: lungingCardId === card.instanceId ? 45 : 1,
                           }}
                           transition={{ type: 'spring', stiffness: 340, damping: 18 }}
-                          className="relative touch-none"
+                          className={`relative touch-none ${
+                            coachSpotlightActive && coachStep?.highlightZone === 'FIELD'
+                              ? coachStep?.highlightCardId === card.cardId
+                                ? 'coach-halo-ring rounded-lg z-30'
+                                : 'opacity-40 brightness-50'
+                              : ''
+                          }`}
                         >
                           {chainLinkMap.get(card.instanceId) && (
                             <ChainLinkSeal
                               linkNumber={chainLinkMap.get(card.instanceId)!}
                             />
                           )}
-                          {coachStep?.highlightCardId === card.cardId && (
-                            <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-amber-300 px-1.5 py-0.5 text-[9px] font-black text-slate-950 shadow-lg animate-bounce whitespace-nowrap">
-                              👆 DODIRNI
-                            </span>
-                          )}
+                          {coachSpotlightActive &&
+                            coachStep?.highlightZone === 'FIELD' &&
+                            coachStep?.highlightCardId === card.cardId && (
+                              <CoachPointerBadge
+                                label={
+                                  gameState.phase === 'BATTLE'
+                                    ? 'NAPADNI OVIM!'
+                                    : 'DODIRNI OVDE!'
+                                }
+                              />
+                            )}
                           <YugiohCard
                             cardId={card.cardId}
                             faceDown={!card.faceUp}
@@ -2136,28 +2214,34 @@ export function DuelBoard() {
 
               <div className="flex flex-wrap items-center gap-1.5">
                 {selectedActions?.canNormalSummon && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      performAction({
-                        type: 'NORMAL_SUMMON',
-                        playerId: viewerId,
-                        cardInstanceId: selectedInstance.instanceId,
-                        position: 'ATK',
-                        faceUp: true,
-                      })
-                    }
-                    className={`rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 cursor-pointer ${
-                      coachStep?.highlightAction === 'SUMMON'
-                        ? 'ring-2 ring-white shadow-[0_0_22px_rgba(251,191,36,0.95)] animate-bounce'
-                        : ''
-                    }`}
-                  >
-                    {coachStep?.highlightAction === 'SUMMON' ? '👆 ' : ''}
-                    {selectedActions.tributesNeeded > 0
-                      ? `Tribute (${selectedActions.tributesNeeded}★)`
-                      : 'Summon'}
-                  </button>
+                  <div className="relative">
+                    {coachSpotlightActive && coachStep?.highlightAction === 'SUMMON' && (
+                      <CoachPointerBadge label="KLIKNI OVDE!" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        performAction({
+                          type: 'NORMAL_SUMMON',
+                          playerId: viewerId,
+                          cardInstanceId: selectedInstance.instanceId,
+                          position: 'ATK',
+                          faceUp: true,
+                        })
+                      }
+                      className={`ygo-btn-gold px-3.5 py-1.5 text-xs font-hud font-black text-slate-950 cursor-pointer ${
+                        coachSpotlightActive && coachStep?.highlightAction === 'SUMMON'
+                          ? 'coach-halo-ring ring-2 ring-white scale-105'
+                          : coachSpotlightActive && coachStep?.highlightZone === 'ACTION_MENU'
+                            ? 'opacity-45'
+                            : ''
+                      }`}
+                    >
+                      {selectedActions.tributesNeeded > 0
+                        ? `Tribute (${selectedActions.tributesNeeded}★)`
+                        : 'Summon'}
+                    </button>
+                  </div>
                 )}
 
                 {selectedActions?.canSetMonster && (
@@ -2213,26 +2297,31 @@ export function DuelBoard() {
                 )}
 
                 {selectedActions?.canActivate && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      performAction({
-                        type: 'ACTIVATE_CARD',
-                        playerId: viewerId,
-                        cardInstanceId: selectedInstance.instanceId,
-                      })
-                    }
-                    className={`rounded-lg bg-emerald-400 hover:bg-emerald-300 px-3 py-1.5 text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer ${
-                      coachStep?.highlightAction === 'ACTIVATE'
-                        ? 'ring-2 ring-white shadow-[0_0_22px_rgba(52,211,153,0.95)] animate-bounce'
-                        : ''
-                    }`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {coachStep?.highlightAction === 'ACTIVATE'
-                      ? '👆 Aktiviraj!'
-                      : 'Aktiviraj'}
-                  </button>
+                  <div className="relative">
+                    {coachSpotlightActive && coachStep?.highlightAction === 'ACTIVATE' && (
+                      <CoachPointerBadge label="AKTIVIRAJ!" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        performAction({
+                          type: 'ACTIVATE_CARD',
+                          playerId: viewerId,
+                          cardInstanceId: selectedInstance.instanceId,
+                        })
+                      }
+                      className={`rounded-lg bg-emerald-400 hover:bg-emerald-300 px-3.5 py-1.5 text-xs font-hud font-black text-slate-950 flex items-center gap-1 cursor-pointer ${
+                        coachSpotlightActive && coachStep?.highlightAction === 'ACTIVATE'
+                          ? 'coach-halo-ring ring-2 ring-white scale-105'
+                          : coachSpotlightActive && coachStep?.highlightZone === 'ACTION_MENU'
+                            ? 'opacity-45'
+                            : ''
+                      }`}
+                    >
+                      <YgoHintSparkIcon className="w-3.5 h-3.5" />
+                      Aktiviraj
+                    </button>
+                  </div>
                 )}
 
                 {selectedActions?.canSetSpellTrap && (
@@ -2339,18 +2428,20 @@ export function DuelBoard() {
                     className={`relative ${canDrag ? 'touch-none' : ''} transition-transform duration-200 ${
                       selectedCardId === card.instanceId
                         ? 'z-30 -translate-y-3'
-                        : coachStep?.highlightCardId === card.cardId
-                          ? 'z-20 -translate-y-2.5 ring-2 ring-amber-300 rounded-xl shadow-[0_0_20px_rgba(251,191,36,0.85)]'
+                        : coachSpotlightActive && coachStep?.highlightZone === 'HAND'
+                          ? coachStep?.highlightCardId === card.cardId
+                            ? 'z-30 -translate-y-3.5 coach-halo-ring rounded-xl'
+                            : 'opacity-35 brightness-50 scale-95'
                           : playable
                             ? 'z-10 -translate-y-1.5'
                             : ''
                     }`}
                   >
-                    {coachStep?.highlightCardId === card.cardId && (
-                      <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-amber-300 px-1.5 py-0.5 text-[9px] font-black text-slate-950 shadow-lg animate-bounce whitespace-nowrap">
-                        👆 OVDE
-                      </span>
-                    )}
+                    {coachSpotlightActive &&
+                      coachStep?.highlightZone === 'HAND' &&
+                      coachStep?.highlightCardId === card.cardId && (
+                        <CoachPointerBadge label="DODIRNI KARTU!" />
+                      )}
                     <YugiohCard
                       cardId={card.cardId}
                       size="md"
@@ -2975,5 +3066,30 @@ function ZonePile({
         </span>
       </div>
     </button>
+  );
+}
+
+function CoachPointerBadge({
+  label,
+  direction = 'down',
+  position = 'top',
+}: {
+  label: string;
+  direction?: 'down' | 'up';
+  position?: 'top' | 'bottom';
+}) {
+  return (
+    <div
+      className={`pointer-events-none absolute left-1/2 z-[60] flex flex-col items-center gap-0.5 whitespace-nowrap ${
+        position === 'top'
+          ? '-top-12 coach-arrow-bob'
+          : '-bottom-12 coach-arrow-bob-up flex-col-reverse'
+      }`}
+    >
+      <span className="px-2 py-0.5 bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 border border-white text-[9px] font-hud font-black uppercase tracking-wider text-slate-950 shadow-[0_0_18px_rgba(251,191,36,0.95)]">
+        {label}
+      </span>
+      <YgoPointerArrowIcon direction={direction} className="w-6 h-6" />
+    </div>
   );
 }

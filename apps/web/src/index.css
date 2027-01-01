@@ -387,3 +387,82 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ========================================================
+   3D BEVELED MASTER DUEL MODE PLAQUES & MEDAL HOUSINGS
+   ======================================================== */
+.ygo-mode-plaque-3d {
+  position: relative;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  box-shadow:
+    0 6px 0 rgba(2, 6, 20, 0.92),
+    0 12px 26px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 90ms ease, filter 120ms ease;
+}
+
+.ygo-mode-plaque-3d:active {
+  transform: translateY(3px) scale(0.99);
+  box-shadow:
+    0 2px 0 rgba(2, 6, 20, 0.95),
+    0 5px 14px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.ygo-3d-medal {
+  clip-path: polygon(22% 0%, 78% 0%, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0% 78%, 0% 22%);
+  box-shadow:
+    0 5px 14px rgba(0, 0, 0, 0.6),
+    inset 0 2px 2px rgba(255, 255, 255, 0.55),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* ========================================================
+   FULL INTERACTIVE TUTORIAL SPOTLIGHT & ANIMATED ARROWS
+   ======================================================== */
+@keyframes coachArrowBob {
+  0%, 100% {
+    transform: translate(-50%, 0px) scale(1);
+    filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.95));
+  }
+  50% {
+    transform: translate(-50%, -9px) scale(1.08);
+    filter: drop-shadow(0 0 20px rgba(254, 240, 138, 1));
+  }
+}
+
+@keyframes coachArrowBobUp {
+  0%, 100% {
+    transform: translate(-50%, 0px) scale(1);
+    filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.95));
+  }
+  50% {
+    transform: translate(-50%, 9px) scale(1.08);
+    filter: drop-shadow(0 0 20px rgba(254, 240, 138, 1));
+  }
+}
+
+@keyframes coachHaloPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.92), 0 0 22px rgba(251, 191, 36, 0.78);
+  }
+  70% {
+    box-shadow: 0 0 0 11px rgba(251, 191, 36, 0), 0 0 34px rgba(254, 240, 138, 0.95);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0), 0 0 22px rgba(251, 191, 36, 0.78);
+  }
+}
+
+.coach-arrow-bob {
+  animation: coachArrowBob 0.85s ease-in-out infinite;
+}
+
+.coach-arrow-bob-up {
+  animation: coachArrowBobUp 0.85s ease-in-out infinite;
+}
+
+.coach-halo-ring {
+  animation: coachHaloPulse 1.25s ease-out infinite;
+}

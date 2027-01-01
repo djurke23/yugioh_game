@@ -338,17 +338,334 @@ export function NavAcademyMoreIcon({ className = 'w-5 h-5' }: { className?: stri
   );
 }
 
+/** ========================================================
+ *  3D METALLIC YU-GI-OH! EMBLEM SUITE (Zero Stock Icons / Zero Emojis)
+ *  ======================================================== */
+
+/** 3D Golden Millennium Tablet / Star Chip Emblem (Anime Story Mode) */
+export function YgoStoryScrollIcon({ className = 'w-7 h-7' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ygoStoryGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fef9c3" />
+          <stop offset="48%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#78350f" />
+        </linearGradient>
+        <linearGradient id="ygoStoryCore" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#451a03" />
+          <stop offset="100%" stopColor="#0f172a" />
+        </linearGradient>
+      </defs>
+      <path d="M12 10 L52 10 L56 18 L56 50 L48 58 L16 58 L8 50 L8 18 Z" fill="url(#ygoStoryGold)" stroke="#fef08a" strokeWidth="2.2" />
+      <path d="M16 15 L48 15 L50 20 L50 47 L44 53 L20 53 L14 47 L14 20 Z" fill="url(#ygoStoryCore)" stroke="#fbbf24" strokeWidth="1.4" />
+      <polygon points="32,19 36.2,29 47,30 38.8,36.8 41.4,47.5 32,41.6 22.6,47.5 25.2,36.8 17,30 27.8,29" fill="url(#ygoStoryGold)" stroke="#fef9c3" strokeWidth="1.2" strokeLinejoin="round" />
+      <circle cx="32" cy="34" r="3.5" fill="#fef9c3" />
+    </svg>
+  );
+}
+
+/** 3D Crossed Duelist Blades + Crystal Core (Casual / Free Duel & Battle) */
+export function YgoDuelBladeIcon({ className = 'w-7 h-7' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ygoBladeSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#f8fafc" />
+          <stop offset="45%" stopColor="#7dd3fc" />
+          <stop offset="100%" stopColor="#0369a1" />
+        </linearGradient>
+        <linearGradient id="ygoBladeGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="100%" stopColor="#b45309" />
+        </linearGradient>
+      </defs>
+      <path d="M10 10 L22 14 L50 42 L42 50 L14 22 Z" fill="url(#ygoBladeSteel)" stroke="#e0f2fe" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M54 10 L42 14 L14 42 L22 50 L50 22 Z" fill="url(#ygoBladeSteel)" stroke="#e0f2fe" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M10 44 L20 54 M54 44 L44 54" stroke="url(#ygoBladeGold)" strokeWidth="4.5" strokeLinecap="round" />
+      <polygon points="32,20 42,32 32,44 22,32" fill="url(#ygoBladeGold)" stroke="#fef9c3" strokeWidth="1.8" />
+      <polygon points="32,26 37,32 32,38 27,32" fill="#38bdf8" />
+    </svg>
+  );
+}
+
+/** 3D KaibaCorp Duel Network Link Globe (Online PvP) */
+export function YgoPvpLinkIcon({ className = 'w-7 h-7' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ygoPvpGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#a7f3d0" />
+          <stop offset="50%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#064e3b" />
+        </linearGradient>
+      </defs>
+      <polygon points="32,5 55,18 55,46 32,59 9,46 9,18" fill="url(#ygoPvpGrad)" fillOpacity="0.28" stroke="#6ee7b7" strokeWidth="2.8" />
+      <circle cx="32" cy="32" r="15" fill="#022c22" stroke="#34d399" strokeWidth="2.2" />
+      <ellipse cx="32" cy="32" rx="7" ry="15" stroke="#6ee7b7" strokeWidth="1.8" />
+      <path d="M17 32 H47 M20 24 H44 M20 40 H44" stroke="#34d399" strokeWidth="1.5" />
+      <circle cx="32" cy="9" r="3.5" fill="#fef08a" />
+      <circle cx="52" cy="44" r="3.5" fill="#fef08a" />
+      <circle cx="12" cy="44" r="3.5" fill="#fef08a" />
+    </svg>
+  );
+}
+
+/** 3D Dual Duel Disk Clash Emblem (Local 1v1 Hotseat) */
+export function YgoHotseatClashIcon({ className = 'w-7 h-7' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ygoVsPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#f5d0fe" />
+          <stop offset="50%" stopColor="#c026d3" />
+          <stop offset="100%" stopColor="#4a044e" />
+        </linearGradient>
+      </defs>
+      <polygon points="8,16 30,10 26,52 10,46" fill="url(#ygoVsPurple)" stroke="#f5d0fe" strokeWidth="2" strokeLinejoin="round" />
+      <polygon points="56,16 34,10 38,52 54,46" fill="#1e1b4b" stroke="#38bdf8" strokeWidth="2" strokeLinejoin="round" />
+      <polygon points="32,16 37,29 49,32 37,35 32,48 27,35 15,32 27,29" fill="#fef08a" stroke="#78350f" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+/** 3D Duel Academy Tri-Dorm Crest (Academy / Puzzles / Mentor Coach) */
+export function YgoAcademyCrestIcon({ className = 'w-7 h-7' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ygoAcadRim" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="50%" stopColor="#a855f7" />
+          <stop offset="100%" stopColor="#312e81" />
+        </linearGradient>
+      </defs>
+      <path d="M32 6 L54 15 V33 C54 46 44 54 32 59 C20 54 10 46 10 33 V15 Z" fill="#1e1b4b" stroke="url(#ygoAcadRim)" strokeWidth="3.2" strokeLinejoin="round" />
+      <path d="M32 13 L46 19 V32 C46 41 40 47 32 51 C24 47 18 41 18 32 V19 Z" fill="#312e81" stroke="#c4b5fd" strokeWidth="1.4" />
+      {/* 3 Dorm Bars: Obelisk Blue, Ra Yellow, Slifer Red */}
+      <rect x="22" y="23" width="5" height="17" rx="1.5" fill="#38bdf8" />
+      <rect x="29.5" y="19" width="5" height="24" rx="1.5" fill="#fbbf24" />
+      <rect x="37" y="23" width="5" height="17" rx="1.5" fill="#f43f5e" />
+    </svg>
+  );
+}
+
+/** 3D Battle City Golden Millennium Cup Trophy (Replaces Trophy Emoji) */
+export function YgoCupTrophyIcon({ className = 'w-7 h-7' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ygoCupGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fef9c3" />
+          <stop offset="45%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#92400e" />
+        </linearGradient>
+      </defs>
+      <path d="M18 12 H46 V26 C46 35 40 41 32 42 C24 41 18 35 18 26 Z" fill="url(#ygoCupGold)" stroke="#fef08a" strokeWidth="2.2" />
+      <path d="M18 16 H10 C10 26 14 31 19 31 M46 16 H54 C54 26 50 31 45 31" stroke="#fbbf24" strokeWidth="3.2" strokeLinecap="round" />
+      <rect x="28" y="41" width="8" height="9" fill="#d97706" />
+      <path d="M20 50 H44 L47 56 H17 Z" fill="url(#ygoCupGold)" stroke="#fef08a" strokeWidth="1.8" strokeLinejoin="round" />
+      <polygon points="32,17 34.4,23 41,23.6 36,27.8 37.5,34 32,30.6 26.5,34 28,27.8 23,23.6 29.6,23" fill="#fef9c3" />
+    </svg>
+  );
+}
+
+/** 3D Conquest Pharaoh Crown Crest */
+export function YgoConquestFlagIcon({ className = 'w-6 h-6' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ygoCrownGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#c7d2fe" />
+          <stop offset="50%" stopColor="#6366f1" />
+          <stop offset="100%" stopColor="#1e1b4b" />
+        </linearGradient>
+      </defs>
+      <path d="M8 46 L14 18 L25 30 L32 12 L39 30 L50 18 L56 46 Z" fill="url(#ygoCrownGrad)" stroke="#fef08a" strokeWidth="2.4" strokeLinejoin="round" />
+      <rect x="10" y="46" width="44" height="7" rx="2" fill="#f59e0b" stroke="#fef9c3" strokeWidth="1.6" />
+      <circle cx="32" cy="34" r="4" fill="#fef08a" />
+    </svg>
+  );
+}
+
+/** 3D Duel Links Dimensional World Gate Ring */
+export function YgoWorldGateIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="ygoGateVortex" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#e0f2fe" />
+          <stop offset="50%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#1e1b4b" />
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="32" r="26" fill="url(#ygoGateVortex)" fillOpacity="0.32" stroke="#fbbf24" strokeWidth="3.2" />
+      <circle cx="32" cy="32" r="18" stroke="#38bdf8" strokeWidth="2.4" strokeDasharray="6 4" />
+      <polygon points="32,12 37,27 52,32 37,37 32,52 27,37 12,32 27,27" fill="#fef08a" />
+    </svg>
+  );
+}
+
+/** 3D Golden Millennium Mission Seal (Replaces Award/Gift stock icons) */
+export function YgoMissionEmblemIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <polygon points="32,6 54,18 54,46 32,58 10,46 10,18" fill="#065f46" stroke="#34d399" strokeWidth="3" />
+      <polygon points="32,15 36.5,26.5 49,27.5 39.5,35.5 42.5,47.5 32,41 21.5,47.5 24.5,35.5 15,27.5 27.5,26.5" fill="#fef08a" />
+    </svg>
+  );
+}
+
+/** 3D Hologram Prism (Replaces Box icon for 3D Summon) */
+export function YgoHologramCubeIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <polygon points="32,6 56,19 32,32 8,19" fill="#fef08a" fillOpacity="0.85" stroke="#fde047" strokeWidth="2" />
+      <polygon points="8,19 32,32 32,58 8,45" fill="#f59e0b" fillOpacity="0.65" stroke="#fbbf24" strokeWidth="2" />
+      <polygon points="56,19 32,32 32,58 56,45" fill="#38bdf8" fillOpacity="0.55" stroke="#7dd3fc" strokeWidth="2" />
+    </svg>
+  );
+}
+
+/** 3D Glowing Golden Millennium Pointer Arrow (Replaces all hand/finger emojis in Tutorial!) */
+export function YgoPointerArrowIcon({
+  direction = 'down',
+  className = 'w-7 h-7',
+}: {
+  direction?: 'down' | 'up' | 'right' | 'left';
+  className?: string;
+}) {
+  const rot =
+    direction === 'up'
+      ? 'rotate-180'
+      : direction === 'right'
+        ? '-rotate-90'
+        : direction === 'left'
+          ? 'rotate-90'
+          : '';
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      className={`${className} ${rot}`}
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="ygoArrowGold" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#fef9c3" />
+          <stop offset="55%" stopColor="#fbbf24" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M23 6 H41 V30 H54 L32 58 L10 30 H23 Z"
+        fill="url(#ygoArrowGold)"
+        stroke="#fffbeb"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path d="M28 12 H36 V34 H43 L32 48 L21 34 H28 Z" fill="#fef08a" fillOpacity="0.55" />
+    </svg>
+  );
+}
+
+/** 3D Crimson Trap/Alert Seal (Replaces warning emojis) */
+export function YgoWarningSealIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <polygon points="24,4 45,40 3,40" fill="#7f1d1d" stroke="#fbbf24" strokeWidth="3" strokeLinejoin="round" />
+      <rect x="22" y="16" width="4" height="12" rx="1.5" fill="#fef08a" />
+      <circle cx="24" cy="33" r="2.4" fill="#fef08a" />
+    </svg>
+  );
+}
+
+/** 3D Millennium Light Crystal (Replaces lightbulb/spark/target emojis) */
+export function YgoHintSparkIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+      <polygon points="24,3 30,18 45,24 30,30 24,45 18,30 3,24 18,18" fill="#fbbf24" stroke="#fef9c3" strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="24" cy="24" r="5" fill="#ffffff" />
+    </svg>
+  );
+}
+
+/** Custom 3D Era Crest for Each of the 8 Yu-Gi-Oh! Worlds */
+export function YgoEraCrest({
+  era,
+  className = 'w-6 h-6',
+}: {
+  era: 'DM' | 'GX' | '5DS' | 'ZEXAL' | 'ARCV' | 'VRAINS' | 'SEVENS' | 'GORUSH';
+  className?: string;
+}) {
+  switch (era) {
+    case 'DM':
+      return <MillenniumPuzzleIcon className={className} />;
+    case 'GX':
+      return <YgoAcademyCrestIcon className={className} />;
+    case '5DS':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="24" fill="#064e3b" stroke="#6ee7b7" strokeWidth="3" />
+          <circle cx="32" cy="32" r="14" stroke="#fef08a" strokeWidth="2.6" />
+          <polygon points="32,12 36,28 52,32 36,36 32,52 28,36 12,32 28,28" fill="#a7f3d0" />
+        </svg>
+      );
+    case 'ZEXAL':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="24" fill="#1e1b4b" stroke="#c084fc" strokeWidth="3" />
+          <circle cx="32" cy="32" r="12" fill="#020617" stroke="#fbbf24" strokeWidth="3" />
+          <circle cx="32" cy="32" r="5" fill="#fef08a" />
+          <circle cx="17" cy="20" r="4" fill="#38bdf8" />
+          <circle cx="47" cy="44" r="4" fill="#f43f5e" />
+        </svg>
+      );
+    case 'ARCV':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <line x1="32" y1="6" x2="32" y2="24" stroke="#fef08a" strokeWidth="3" />
+          <polygon points="32,20 50,36 32,56 14,36" fill="#be123c" stroke="#fda4af" strokeWidth="2.6" />
+          <polygon points="32,26 42,36 32,48 22,36" fill="#34d399" />
+        </svg>
+      );
+    case 'VRAINS':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <polygon points="32,6 54,19 54,45 32,58 10,45 10,19" fill="#0c4a6e" stroke="#38bdf8" strokeWidth="3" />
+          <polygon points="32,16 45,24 45,40 32,48 19,40 19,24" fill="#0284c7" stroke="#bae6fd" strokeWidth="2" />
+          <circle cx="32" cy="32" r="5" fill="#fef08a" />
+        </svg>
+      );
+    case 'SEVENS':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="24" fill="#7c2d12" stroke="#fbbf24" strokeWidth="3" />
+          <path d="M18 20 H46 L27 48" stroke="#fef08a" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'GORUSH':
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="24" fill="#083344" stroke="#22d3ee" strokeWidth="3" />
+          <path d="M14 40 Q32 10 50 40 Q32 30 14 40 Z" fill="#67e8f9" stroke="#fef08a" strokeWidth="2" />
+          <circle cx="32" cy="24" r="4.5" fill="#fef08a" />
+        </svg>
+      );
+  }
+}
+
 const ATTRIBUTE_VISUALS: Record<
   Attribute,
   { bg: string; ring: string; label: string; glyph: string }
 > = {
-  DARK: { bg: 'from-purple-700 via-fuchsia-950 to-slate-950', ring: 'border-purple-300/80', label: 'DARK', glyph: '☾' },
-  LIGHT: { bg: 'from-amber-200 via-yellow-500 to-amber-700', ring: 'border-yellow-100', label: 'LIGHT', glyph: '☀' },
-  FIRE: { bg: 'from-orange-400 via-red-600 to-rose-950', ring: 'border-orange-200', label: 'FIRE', glyph: '🔥' },
-  WATER: { bg: 'from-cyan-300 via-sky-600 to-blue-950', ring: 'border-cyan-200', label: 'WATER', glyph: '💧' },
-  EARTH: { bg: 'from-amber-500 via-yellow-800 to-stone-950', ring: 'border-amber-300', label: 'EARTH', glyph: '◆' },
-  WIND: { bg: 'from-emerald-300 via-emerald-600 to-teal-950', ring: 'border-emerald-200', label: 'WIND', glyph: '༄' },
-  DIVINE: { bg: 'from-yellow-200 via-amber-500 to-red-800', ring: 'border-yellow-100', label: 'DIVINE', glyph: '✦' },
+  DARK: { bg: 'from-purple-700 via-fuchsia-950 to-slate-950', ring: 'border-purple-300/80', label: 'DARK', glyph: 'D' },
+  LIGHT: { bg: 'from-amber-200 via-yellow-500 to-amber-700', ring: 'border-yellow-100', label: 'LIGHT', glyph: 'L' },
+  FIRE: { bg: 'from-orange-400 via-red-600 to-rose-950', ring: 'border-orange-200', label: 'FIRE', glyph: 'F' },
+  WATER: { bg: 'from-cyan-300 via-sky-600 to-blue-950', ring: 'border-cyan-200', label: 'WATER', glyph: 'W' },
+  EARTH: { bg: 'from-amber-500 via-yellow-800 to-stone-950', ring: 'border-amber-300', label: 'EARTH', glyph: 'E' },
+  WIND: { bg: 'from-emerald-300 via-emerald-600 to-teal-950', ring: 'border-emerald-200', label: 'WIND', glyph: 'N' },
+  DIVINE: { bg: 'from-yellow-200 via-amber-500 to-red-800', ring: 'border-yellow-100', label: 'DIVINE', glyph: 'V' },
 };
 
 export function AttributeBadge({

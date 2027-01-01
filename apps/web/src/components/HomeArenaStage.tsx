@@ -8,18 +8,18 @@ import {
   type CharacterId,
 } from '@yugioh/shared';
 import {
-  Award,
-  Box,
-  GraduationCap,
+  ChevronDown,
   Info,
   Lock,
   Palette,
   Play,
-  Radio,
-  Sparkles,
-  Swords,
   X,
 } from 'lucide-react';
+import {
+  getCharactersForWorld,
+  getDuelWorld,
+  type DuelWorldId,
+} from '../data/duelWorlds';
 import {
   getCharacterLevel,
   useProgressionStore,
@@ -29,11 +29,21 @@ import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { ThreeArenaCanvas } from './ThreeArenaCanvas';
 import { ThreeSummonHologram } from './ThreeSummonHologram';
+import { WorldSwitcherModal } from './WorldSwitcherModal';
 import {
   CARD_SLEEVES,
   CardBackArtwork,
   DUEL_MAT_THEMES,
   MillenniumPuzzleIcon,
+  YgoAcademyCrestIcon,
+  YgoDuelBladeIcon,
+  YgoEraCrest,
+  YgoHintSparkIcon,
+  YgoHologramCubeIcon,
+  YgoMissionEmblemIcon,
+  YgoPvpLinkIcon,
+  YgoStoryScrollIcon,
+  YgoWorldGateIcon,
   type CardSleeveId,
   type DuelMatThemeId,
 } from './YgoIcons';
@@ -67,19 +77,47 @@ export function HomeArenaStage({
   const duelMatTheme = useSettingsStore((s) => s.duelMatTheme);
   const cardSleeve = useSettingsStore((s) => s.cardSleeve);
   const defaultFormat = useSettingsStore((s) => s.defaultFormat);
+  const activeWorld = useSettingsStore((s) => s.activeWorld);
   const setDuelMatTheme = useSettingsStore((s) => s.setDuelMatTheme);
   const setCardSleeve = useSettingsStore((s) => s.setCardSleeve);
   const setDefaultFormat = useSettingsStore((s) => s.setDefaultFormat);
+  const setActiveWorld = useSettingsStore((s) => s.setActiveWorld);
 
   const [themeOpen, setThemeOpen] = useState(false);
+  const [worldGateOpen, setWorldGateOpen] = useState(false);
+  const [showAllRoster, setShowAllRoster] = useState(false);
   const [previewSummon, setPreviewSummon] = useState(false);
   const [quoteVisible, setQuoteVisible] = useState(false);
+
+  const activeWorldInfo = getDuelWorld(activeWorld);
+  const worldRoster = getCharactersForWorld(activeWorld);
+  const displayedRoster = showAllRoster ? CHARACTER_LIST : worldRoster;
 
   const activeChar = getCharacter(activeCharId);
   const lvInfo = getCharacterLevel(characterXp[activeCharId] ?? 0);
   const aceDef = getCardDefinition(activeChar.aceCardId);
   const activeMat =
     DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
+
+  const handleSelectWorld = (worldId: DuelWorldId, explicitCharId?: CharacterId) => {
+    setActiveWorld(worldId);
+    setShowAllRoster(false);
+    const wInfo = getDuelWorld(worldId);
+    if (worldId === 'SEVENS' || worldId === 'GORUSH') {
+      setDefaultFormat('RUSH_DUEL');
+    } else if (defaultFormat === 'RUSH_DUEL') {
+      setDefaultFormat(wInfo.defaultFormat);
+    }
+    if (explicitCharId && unlockedCharacters.includes(explicitCharId)) {
+      onSelectCharacter(explicitCharId);
+      return;
+    }
+    const roster = getCharactersForWorld(worldId);
+    const firstUnlocked = roster.find((c) => unlockedCharacters.includes(c.id));
+    if (firstUnlocked) {
+      onSelectCharacter(firstUnlocked.id);
+    }
+  };
 
   const triggerCharacterQuote = () => {
     playSfx('click');
@@ -91,13 +129,13 @@ export function HomeArenaStage({
   return (
     <div className="relative h-full w-full overflow-hidden flex flex-col justify-between bg-[#020614]">
       {/* ========================================================
-          ATMOSPHERIC PLAYMAT BACKDROP + STEADY 3D ACE STAGE
+          ATMOSPHERIC WORLD + PLAYMAT BACKDROP & STEADY 3D ACE STAGE
          ======================================================== */}
       <img
-        src={activeMat.matImage}
+        src={activeWorldInfo.bannerImage || activeMat.matImage}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.16] scale-105 blur-[1px]"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-[0.22] scale-105 blur-[1px]"
       />
       <div
         className="absolute inset-0"
@@ -112,87 +150,135 @@ export function HomeArenaStage({
       </div>
 
       {/* Top & bottom cinematic readability vignette */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#020614]/88 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#020614]/90 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#020614] via-[#020614]/92 to-transparent" />
 
       {/* ========================================================
-          MASTER DUEL COMPACT TOP UTILITY STRIP (Chamfered Metal)
+          DUEL LINKS WORLD GATE BAR + TOP UTILITY STRIP
          ======================================================== */}
-      <div className="relative z-10 px-3 pt-2 flex items-center justify-between gap-2 pointer-events-none">
-        <div className="flex items-center gap-1.5 pointer-events-auto">
+      <div className="relative z-10 px-3 pt-2 space-y-1.5 pointer-events-none">
+        {/* Duel Links World Selector Pill */}
+        <div className="flex items-center justify-between gap-2 pointer-events-auto max-w-xl mx-auto">
           <button
             type="button"
             onClick={() => {
               playSfx('click');
-              onOpenMissions();
-            }}
-            className="ygo-btn-metal border border-emerald-400/50 px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider text-emerald-200 inline-flex items-center gap-1 cursor-pointer"
-          >
-            <Award className="w-3.5 h-3.5 text-emerald-300" />
-            Misije
-            {claimableMissions > 0 && (
-              <span className="rounded-sm bg-rose-500 px-1 text-[9px] font-hud font-black text-white animate-pulse">
-                {claimableMissions}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              playSfx('ace_summon');
               triggerHaptic('medium');
-              setPreviewSummon(true);
+              setWorldGateOpen(true);
             }}
-            className="ygo-btn-metal border border-amber-400/50 px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider text-amber-200 inline-flex items-center gap-1 cursor-pointer"
-            title="Testiraj 3D Hologram Summon animaciju"
+            className="flex-1 md-panel-gold px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.98] transition"
+            style={{
+              borderColor: `${activeWorldInfo.accentColor}88`,
+            }}
           >
-            <Box className="w-3.5 h-3.5 text-amber-300" />
-            3D Summon
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                className="w-7 h-7 ygo-3d-medal flex items-center justify-center shrink-0"
+                style={{
+                  background: `linear-gradient(135deg, ${activeWorldInfo.accentColor}, #0f172a)`,
+                }}
+              >
+                <YgoEraCrest era={activeWorld} className="w-5 h-5" />
+              </div>
+              <div className="text-left min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-display font-bold uppercase tracking-wider text-white truncate">
+                    {activeWorldInfo.name}
+                  </span>
+                  <span className="text-[8.5px] font-hud font-bold px-1 py-0.2 bg-white/10 text-amber-300 shrink-0">
+                    {worldRoster.length} LIK.
+                  </span>
+                </div>
+                <div className="text-[9.5px] text-slate-300 truncate">
+                  {activeWorldInfo.location}
+                </div>
+              </div>
+            </div>
+            <div className="inline-flex items-center gap-1 ygo-btn-cyan px-2 py-1 text-[9.5px] font-hud font-black text-slate-950 shrink-0">
+              <YgoWorldGateIcon className="w-3.5 h-3.5" />
+              <span>SVETOVI</span>
+              <ChevronDown className="w-3 h-3" />
+            </div>
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => {
-              playSfx('click');
-              setDefaultFormat(
-                defaultFormat === 'CLASSIC_DM'
-                  ? 'SPEED_DUEL'
-                  : defaultFormat === 'SPEED_DUEL'
-                    ? 'RUSH_DUEL'
-                    : 'CLASSIC_DM',
-              );
-            }}
-            className={`ygo-btn-metal border px-2.5 py-1 text-[10px] font-hud font-bold cursor-pointer ${
-              defaultFormat === 'RUSH_DUEL'
-                ? 'border-amber-300 text-amber-300'
-                : 'border-sky-400/50 text-sky-200'
-            }`}
-          >
-            {defaultFormat === 'CLASSIC_DM'
-              ? '8000 LP'
-              : defaultFormat === 'SPEED_DUEL'
-                ? '4000 LP'
-                : 'RUSH ∞'}
-          </button>
+        {/* Utility Row: Misije, 3D Summon, Format, Podloga */}
+        <div className="flex items-center justify-between gap-2 pointer-events-none max-w-xl mx-auto">
+          <div className="flex items-center gap-1.5 pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                onOpenMissions();
+              }}
+              className="ygo-btn-metal border border-emerald-400/50 px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider text-emerald-200 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <YgoMissionEmblemIcon className="w-3.5 h-3.5" />
+              Misije
+              {claimableMissions > 0 && (
+                <span className="rounded-sm bg-rose-500 px-1 text-[9px] font-hud font-black text-white animate-pulse">
+                  {claimableMissions}
+                </span>
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              playSfx('click');
-              setThemeOpen((v) => !v);
-            }}
-            className={`ygo-btn-metal border px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition ${
-              themeOpen
-                ? 'border-amber-300 text-amber-200'
-                : 'border-white/25 text-slate-200'
-            }`}
-          >
-            <Palette className="w-3.5 h-3.5 text-amber-300" />
-            Podloga
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('ace_summon');
+                triggerHaptic('medium');
+                setPreviewSummon(true);
+              }}
+              className="ygo-btn-metal border border-amber-400/50 px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider text-amber-200 inline-flex items-center gap-1.5 cursor-pointer"
+              title="Testiraj 3D Hologram Summon animaciju"
+            >
+              <YgoHologramCubeIcon className="w-3.5 h-3.5" />
+              3D Summon
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setDefaultFormat(
+                  defaultFormat === 'CLASSIC_DM'
+                    ? 'SPEED_DUEL'
+                    : defaultFormat === 'SPEED_DUEL'
+                      ? 'RUSH_DUEL'
+                      : 'CLASSIC_DM',
+                );
+              }}
+              className={`ygo-btn-metal border px-2.5 py-1 text-[10px] font-hud font-bold cursor-pointer ${
+                defaultFormat === 'RUSH_DUEL'
+                  ? 'border-amber-300 text-amber-300'
+                  : 'border-sky-400/50 text-sky-200'
+              }`}
+            >
+              {defaultFormat === 'CLASSIC_DM'
+                ? '8000 LP'
+                : defaultFormat === 'SPEED_DUEL'
+                  ? '4000 LP'
+                  : 'RUSH ∞'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setThemeOpen((v) => !v);
+              }}
+              className={`ygo-btn-metal border px-2.5 py-1 text-[10px] font-display font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition ${
+                themeOpen
+                  ? 'border-amber-300 text-amber-200'
+                  : 'border-white/25 text-slate-200'
+              }`}
+            >
+              <Palette className="w-3.5 h-3.5 text-amber-300" />
+              Podloga
+            </button>
+          </div>
         </div>
       </div>
 
@@ -288,90 +374,104 @@ export function HomeArenaStage({
           BOTTOM MASTER DUEL / DUEL LINKS ILLUSTRATED LOBBY CONSOLE
          ======================================================== */}
       <div className="relative z-10 px-3 pb-2.5 pt-1 space-y-2 max-w-xl w-full mx-auto ygo-3d-menu-stage">
-        {/* Active Duelist Plate + Tap-for-Quote Portrait */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeChar.id}
-            initial={{ opacity: 0, x: -14 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 14 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="md-panel-gold px-3 py-2 flex items-center justify-between gap-2.5"
+        {/* Active Duelist Plate (Instant Swap — No Fade Lag) */}
+        <div className="md-panel-gold px-3 py-2 flex items-center justify-between gap-2.5">
+          <button
+            type="button"
+            onClick={triggerCharacterQuote}
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+            title="Tapni za citat dueliste"
           >
-            <button
-              type="button"
-              onClick={triggerCharacterQuote}
-              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
-              title="Tapni za citat dueliste"
-            >
-              <div
-                className="w-11 h-11 p-[2px] shrink-0 shadow-[0_0_16px_rgba(251,191,36,0.45)] group-active:scale-95 transition"
-                style={{
-                  clipPath: 'polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px)',
-                  background: `linear-gradient(135deg, #fef08a, ${activeChar.accentColor})`,
-                }}
-              >
-                <img
-                  src={activeChar.portraitUrl}
-                  alt={activeChar.name}
-                  className="w-full h-full object-cover object-top"
-                  style={{
-                    clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
-                  }}
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm sm:text-base font-display font-bold uppercase tracking-wider text-white truncate">
-                    {activeChar.name}
-                  </span>
-                  <span className="bg-amber-400/20 border border-amber-400/50 px-1.5 py-0.5 text-[9px] font-hud font-black text-amber-300">
-                    LV.{lvInfo.level}
-                  </span>
-                </div>
-                <div className="text-[11px] text-sky-300 font-bold truncate flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span className="truncate">{aceDef.name}</span>
-                </div>
-              </div>
-            </button>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.92 }}
-              onClick={() => {
-                playSfx('click');
-                onOpenProfile(activeChar.id);
+            <div
+              className="w-11 h-11 p-[2px] shrink-0 shadow-[0_0_16px_rgba(251,191,36,0.45)] group-active:scale-95 transition"
+              style={{
+                clipPath: 'polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px)',
+                background: `linear-gradient(135deg, #fef08a, ${activeChar.accentColor})`,
               }}
-              className="ygo-btn-metal border border-amber-400/45 px-3 py-1.5 text-[10px] font-display font-bold uppercase tracking-wider text-amber-200 flex items-center gap-1 shrink-0 cursor-pointer"
             >
-              <Info className="w-3.5 h-3.5 text-amber-300" />
-              Veštine
-            </motion.button>
-          </motion.div>
-        </AnimatePresence>
+              <img
+                src={activeChar.portraitUrl}
+                alt={activeChar.name}
+                className="w-full h-full object-cover object-top"
+                style={{
+                  clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
+                }}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm sm:text-base font-display font-bold uppercase tracking-wider text-white truncate">
+                  {activeChar.name}
+                </span>
+                <span className="bg-amber-400/20 border border-amber-400/50 px-1.5 py-0.5 text-[9px] font-hud font-black text-amber-300">
+                  LV.{lvInfo.level}
+                </span>
+              </div>
+              <div className="text-[11px] text-sky-300 font-bold truncate flex items-center gap-1">
+                <YgoHintSparkIcon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{aceDef.name}</span>
+              </div>
+            </div>
+          </button>
 
-        {/* Horizontal Swipeable 10-Duelist Roster Strip */}
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('click');
+              onOpenProfile(activeChar.id);
+            }}
+            className="ygo-btn-metal border border-amber-400/45 px-3 py-1.5 text-[10px] font-display font-bold uppercase tracking-wider text-amber-200 flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+          >
+            <Info className="w-3.5 h-3.5 text-amber-300" />
+            Veštine
+          </button>
+        </div>
+
+        {/* World Duelist Roster Strip (Filtered by Active Duel Links World + Quick All-Worlds Toggle) */}
         <div className="flex items-center gap-2 overflow-x-auto py-0.5 px-1 no-scrollbar">
-          {CHARACTER_LIST.map((ch) => {
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('click');
+              setShowAllRoster((v) => !v);
+            }}
+            className={`shrink-0 px-2 py-1.5 border text-[9px] font-hud font-bold uppercase tracking-wider cursor-pointer ${
+              showAllRoster
+                ? 'border-amber-300 bg-amber-400/20 text-amber-200'
+                : 'border-sky-400/40 bg-slate-950/85 text-sky-300'
+            }`}
+            style={{
+              clipPath: 'polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px)',
+            }}
+            title="Prikaži likove ovog sveta ili sve likove"
+          >
+            {showAllRoster
+              ? `SVI (${CHARACTER_LIST.length})`
+              : `${activeWorldInfo.shortLabel} (${worldRoster.length})`}
+          </button>
+
+          {displayedRoster.map((ch) => {
             const unlocked = unlockedCharacters.includes(ch.id);
             const selected = activeCharId === ch.id;
             return (
-              <motion.button
+              <button
                 key={ch.id}
                 type="button"
-                whileTap={{ scale: 0.88 }}
                 onClick={() => {
                   playSfx('click');
                   triggerHaptic('light');
-                  if (unlocked) onSelectCharacter(ch.id);
-                  else onOpenProfile(ch.id);
+                  if (unlocked) {
+                    if (ch.era !== activeWorld) setActiveWorld(ch.era);
+                    onSelectCharacter(ch.id);
+                  } else {
+                    onOpenProfile(ch.id);
+                  }
                 }}
-                className={`relative p-[2px] transition shrink-0 cursor-pointer ${
+                className={`relative p-[2px] shrink-0 active:scale-90 cursor-pointer ${
                   selected
                     ? 'scale-110 shadow-[0_0_18px_rgba(251,191,36,0.85)]'
                     : unlocked
-                      ? 'opacity-75 hover:opacity-100'
+                      ? 'opacity-80 hover:opacity-100'
                       : 'opacity-40'
                 }`}
                 style={{
@@ -395,7 +495,7 @@ export function HomeArenaStage({
                     <Lock className="w-3.5 h-3.5 text-slate-300" />
                   </span>
                 )}
-                {ch.era !== 'DM' && (
+                {showAllRoster && ch.era !== 'DM' && (
                   <span
                     className={`absolute top-0 right-0 px-1 text-[7px] font-hud font-black text-white shadow ${
                       ch.era === 'ZEXAL'
@@ -428,85 +528,83 @@ export function HomeArenaStage({
                                 : 'GX'}
                   </span>
                 )}
-              </motion.button>
+              </button>
             );
           })}
         </div>
 
-        {/* MASTER DUEL ILLUSTRATED MODE TILES + HUGE GOLDEN DUEL! BUTTON */}
+        {/* MASTER DUEL ILLUSTRATED MODE TILES + HUGE 3D GOLDEN DUEL! BUTTON */}
         <div className="space-y-2 ygo-3d-console">
           {/* Primary Full-Width Master Duel Launch Bar */}
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.97 }}
             onClick={() => {
               playSfx('ace_summon');
               triggerHaptic('heavy');
               onOpenDuelHub();
             }}
-            className="relative w-full overflow-hidden ygo-btn-gold py-3 px-5 transition cursor-pointer holo-sheen flex items-center justify-between"
+            className="relative w-full overflow-hidden ygo-btn-gold ygo-mode-plaque-3d py-3 px-4 cursor-pointer holo-sheen flex items-center justify-between"
           >
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 bg-slate-950/20 border border-slate-950/30 flex items-center justify-center">
-                <Swords className="w-5 h-5 text-slate-950" />
+              <div className="w-10 h-10 ygo-3d-medal bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 flex items-center justify-center shrink-0">
+                <YgoDuelBladeIcon className="w-6 h-6" />
               </div>
               <div className="text-left">
                 <div className="text-xl sm:text-2xl font-hud font-black tracking-[0.16em] text-slate-950 leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
                   DUEL!
                 </div>
-                <div className="text-[10px] font-display font-bold uppercase tracking-[0.16em] text-amber-950/90 mt-0.5">
-                  Ranked · Kup · Casual · AI
+                <div className="text-[10px] font-display font-bold uppercase tracking-[0.14em] text-amber-950/95 mt-0.5">
+                  Story · Kup · Casual · Rush · 1v1
                 </div>
               </div>
             </div>
-            <div className="inline-flex items-center gap-1 bg-slate-950/85 text-amber-300 px-3 py-1.5 text-[10px] font-hud font-bold tracking-wider">
+            <div className="inline-flex items-center gap-1 bg-slate-950/90 text-amber-300 px-3 py-1.5 text-[10px] font-hud font-bold tracking-wider border border-amber-300/40">
               <Play className="w-3.5 h-3.5 fill-amber-300" />
               IGRAJ
             </div>
-          </motion.button>
+          </button>
 
           {/* 3 Illustrated Master Duel Artwork Mode Tiles */}
           <div className="grid grid-cols-3 gap-2">
             {/* SOLO / STORY WORLD */}
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.95 }}
               onClick={() => {
                 playSfx('click');
                 triggerHaptic('light');
                 onOpenStory();
               }}
-              className="relative h-16 overflow-hidden border border-amber-400/50 bg-slate-950 text-left cursor-pointer group"
+              className="relative h-16 overflow-hidden border border-amber-400/55 bg-slate-950 text-left cursor-pointer active:scale-95 group"
               style={{
                 clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
               }}
             >
               <img
-                src="/assets/worlds/duelist_kingdom.jpg"
+                src={activeWorldInfo.bannerImage}
                 alt="Story"
                 className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-transparent" />
               <div className="relative z-10 h-full p-2 flex flex-col justify-end">
-                <div className="text-[9px] font-hud font-bold text-amber-300 tracking-wider leading-none">
-                  5 SVETOVA
+                <div className="text-[9px] font-hud font-bold text-amber-300 tracking-wider leading-none flex items-center gap-1">
+                  <YgoStoryScrollIcon className="w-3 h-3" />
+                  8 SVETOVA
                 </div>
                 <div className="text-xs sm:text-sm font-display font-bold uppercase tracking-wider text-white leading-tight">
                   STORY SOLO
                 </div>
               </div>
-            </motion.button>
+            </button>
 
             {/* DUEL ACADEMY */}
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.95 }}
               onClick={() => {
                 playSfx('click');
                 triggerHaptic('light');
                 onOpenAcademy();
               }}
-              className="relative h-16 overflow-hidden border border-violet-400/50 bg-slate-950 text-left cursor-pointer group"
+              className="relative h-16 overflow-hidden border border-violet-400/55 bg-slate-950 text-left cursor-pointer active:scale-95 group"
               style={{
                 clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
               }}
@@ -519,25 +617,24 @@ export function HomeArenaStage({
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-transparent" />
               <div className="relative z-10 h-full p-2 flex flex-col justify-end">
                 <div className="text-[9px] font-hud font-bold text-violet-300 tracking-wider leading-none flex items-center gap-1">
-                  <GraduationCap className="w-3 h-3" />
-                  PUZZLE
+                  <YgoAcademyCrestIcon className="w-3 h-3" />
+                  9 PUZZLE
                 </div>
                 <div className="text-xs sm:text-sm font-display font-bold uppercase tracking-wider text-white leading-tight">
                   AKADEMIJA
                 </div>
               </div>
-            </motion.button>
+            </button>
 
             {/* ONLINE PVP */}
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.95 }}
               onClick={() => {
                 playSfx('click');
                 triggerHaptic('light');
                 onOpenPvp();
               }}
-              className="relative h-16 overflow-hidden border border-emerald-400/50 bg-slate-950 text-left cursor-pointer group"
+              className="relative h-16 overflow-hidden border border-emerald-400/55 bg-slate-950 text-left cursor-pointer active:scale-95 group"
               style={{
                 clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
               }}
@@ -550,17 +647,27 @@ export function HomeArenaStage({
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-transparent" />
               <div className="relative z-10 h-full p-2 flex flex-col justify-end">
                 <div className="text-[9px] font-hud font-bold text-emerald-300 tracking-wider leading-none flex items-center gap-1">
-                  <Radio className="w-3 h-3" />
+                  <YgoPvpLinkIcon className="w-3 h-3" />
                   ONLINE
                 </div>
                 <div className="text-xs sm:text-sm font-display font-bold uppercase tracking-wider text-white leading-tight">
                   PVP ARENA
                 </div>
               </div>
-            </motion.button>
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Duel Links 8-World Switcher Portal */}
+      <WorldSwitcherModal
+        open={worldGateOpen}
+        activeWorld={activeWorld}
+        activeCharId={activeCharId}
+        onClose={() => setWorldGateOpen(false)}
+        onSelectWorld={handleSelectWorld}
+        onOpenProfile={onOpenProfile}
+      />
 
       {/* Fullscreen Interactive 3D Hologram Summon Preview Overlay (portaled to body) */}
       {typeof document !== 'undefined' &&

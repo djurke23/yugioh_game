@@ -1,12 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { getCharacter, type CharacterId } from '@yugioh/shared';
-import {
-  BookOpen,
-  GraduationCap,
-  Radio,
-  Settings,
-} from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { useMissionsStore } from '../stores/missionsStore';
 import {
   getCharacterLevel,
@@ -17,10 +11,17 @@ import { AVATAR_FRAMES, useSettingsStore } from '../stores/settingsStore';
 import { startBgmMode, stopDuelBgm } from '../utils/bgmEngine';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { CampaignView } from './CampaignView';
 import { CharacterProfileModal } from './CharacterProfileModal';
+import { DeckBuilderView } from './DeckBuilderView';
+import { EncyclopediaView } from './EncyclopediaView';
 import { HomeArenaStage } from './HomeArenaStage';
 import { MissionsModal } from './MissionsModal';
 import { PlayModeHubModal } from './PlayModeHubModal';
+import { PvpLobbyView } from './PvpLobbyView';
+import { SettingsView } from './SettingsView';
+import { ShopView } from './ShopView';
+import { TutorialView } from './TutorialView';
 import {
   DUEL_MAT_THEMES,
   DuelDiskIcon,
@@ -32,29 +33,10 @@ import {
   NavDeckBoxIcon,
   NavStoryWorldIcon,
   RankBadgeIcon,
+  YgoAcademyCrestIcon,
+  YgoPvpLinkIcon,
+  YgoStoryScrollIcon,
 } from './YgoIcons';
-
-const CampaignView = lazy(() =>
-  import('./CampaignView').then((m) => ({ default: m.CampaignView })),
-);
-const DeckBuilderView = lazy(() =>
-  import('./DeckBuilderView').then((m) => ({ default: m.DeckBuilderView })),
-);
-const EncyclopediaView = lazy(() =>
-  import('./EncyclopediaView').then((m) => ({ default: m.EncyclopediaView })),
-);
-const PvpLobbyView = lazy(() =>
-  import('./PvpLobbyView').then((m) => ({ default: m.PvpLobbyView })),
-);
-const SettingsView = lazy(() =>
-  import('./SettingsView').then((m) => ({ default: m.SettingsView })),
-);
-const ShopView = lazy(() =>
-  import('./ShopView').then((m) => ({ default: m.ShopView })),
-);
-const TutorialView = lazy(() =>
-  import('./TutorialView').then((m) => ({ default: m.TutorialView })),
-);
 
 type NavTab = 'ARENA' | 'PVP' | 'CAMPAIGN' | 'SHOP' | 'DECK_BUILDER' | 'MORE';
 type MoreSubTab = 'ENCYCLOPEDIA' | 'TUTORIAL' | 'SETTINGS';
@@ -119,7 +101,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
   }[] = [
     { id: 'ARENA', label: 'ARENA', icon: DuelDiskIcon },
     { id: 'CAMPAIGN', label: 'STORY', icon: NavStoryWorldIcon },
-    { id: 'PVP', label: 'PVP', icon: Radio },
+    { id: 'PVP', label: 'PVP', icon: YgoPvpLinkIcon },
     { id: 'DECK_BUILDER', label: 'ŠPILOVI', icon: NavDeckBoxIcon },
     { id: 'SHOP', label: 'SHOP', icon: NavBoosterShopIcon },
     { id: 'MORE', label: 'AKADEMIJA', icon: NavAcademyMoreIcon },
@@ -216,36 +198,28 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
             </div>
           </div>
 
-          {/* Center: Desktop Navigation with Framer Motion spring pill */}
+          {/* Center: Instant Desktop Navigation (Zero Fade/Lag) */}
           <nav className="hidden md:flex items-center gap-1 md-panel p-1">
             {desktopNavItems.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
               return (
-                <motion.button
+                <button
                   key={item.id}
                   type="button"
-                  whileTap={{ scale: 0.94 }}
                   onClick={() => {
                     playSfx('click');
                     setTab(item.id);
                   }}
-                  className={`relative px-3.5 py-1.5 text-xs font-display font-bold tracking-wider flex items-center gap-1.5 transition cursor-pointer ${
+                  className={`relative px-3.5 py-1.5 text-xs font-display font-bold tracking-wider flex items-center gap-1.5 cursor-pointer ${
                     active
-                      ? 'text-slate-950'
+                      ? 'ygo-btn-gold text-slate-950'
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="desktopNavPill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                      className="absolute inset-0 ygo-btn-gold"
-                    />
-                  )}
                   <Icon className="relative z-10 w-4 h-4" />
                   <span className="relative z-10">{item.label}</span>
-                </motion.button>
+                </button>
               );
             })}
           </nav>
@@ -319,114 +293,63 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
           />
         ) : (
           <div className="max-w-6xl w-full mx-auto px-3 sm:px-4 py-3.5 pb-6">
-            <Suspense
-              fallback={
-                <div className="flex items-center justify-center py-20 text-xs font-bold text-amber-300 animate-pulse">
-                  Učitavanje arene...
+            {tab === 'PVP' && <PvpLobbyView />}
+            {tab === 'CAMPAIGN' && (
+              <CampaignView
+                key={`campaign_${campaignKey}`}
+                initialMode={campaignInitialMode}
+              />
+            )}
+            {tab === 'SHOP' && <ShopView />}
+            {tab === 'DECK_BUILDER' && <DeckBuilderView />}
+            {tab === 'MORE' && (
+              <div className="space-y-4">
+                <div className="inline-flex md-panel p-1 gap-1">
+                  {(
+                    [
+                      ['ENCYCLOPEDIA', 'Enciklopedija', YgoStoryScrollIcon],
+                      ['TUTORIAL', 'Akademija', YgoAcademyCrestIcon],
+                      ['SETTINGS', 'Podešavanja', Settings],
+                    ] as [
+                      MoreSubTab,
+                      string,
+                      React.ComponentType<{ className?: string }>,
+                    ][]
+                  ).map(([id, label, Icon]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        playSfx('click');
+                        setMoreTab(id);
+                      }}
+                      className={`px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
+                        moreTab === id
+                          ? 'ygo-btn-gold text-slate-950'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {label}
+                    </button>
+                  ))}
                 </div>
-              }
-            >
-              <AnimatePresence mode="wait">
-              {tab === 'PVP' && (
-                <motion.div
-                  key="pvp"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                >
-                  <PvpLobbyView />
-                </motion.div>
-              )}
 
-              {tab === 'CAMPAIGN' && (
-                <motion.div
-                  key={`campaign_${campaignKey}`}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                >
-                  <CampaignView initialMode={campaignInitialMode} />
-                </motion.div>
-              )}
-
-              {tab === 'SHOP' && (
-                <motion.div
-                  key="shop"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                >
-                  <ShopView />
-                </motion.div>
-              )}
-
-              {tab === 'DECK_BUILDER' && (
-                <motion.div
-                  key="deckbuilder"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                >
-                  <DeckBuilderView />
-                </motion.div>
-              )}
-
-              {tab === 'MORE' && (
-                <motion.div
-                  key="more"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="space-y-4"
-                >
-                  <div className="inline-flex rounded-2xl bg-slate-900 border border-white/10 p-1">
-                    {(
-                      [
-                        ['ENCYCLOPEDIA', 'Enciklopedija', BookOpen],
-                        ['TUTORIAL', 'Akademija', GraduationCap],
-                        ['SETTINGS', 'Podešavanja', Settings],
-                      ] as [
-                        MoreSubTab,
-                        string,
-                        React.ComponentType<{ className?: string }>,
-                      ][]
-                    ).map(([id, label, Icon]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => {
-                          playSfx('click');
-                          setMoreTab(id);
-                        }}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                          moreTab === id
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'text-slate-300'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {moreTab === 'ENCYCLOPEDIA' && <EncyclopediaView />}
-                  {moreTab === 'TUTORIAL' && (
-                    <TutorialView onReplayOnboarding={onReplayOnboarding} />
-                  )}
-                  {moreTab === 'SETTINGS' && (
-                    <SettingsView onReplayOnboarding={onReplayOnboarding} />
-                  )}
-                </motion.div>
-              )}
-              </AnimatePresence>
-            </Suspense>
+                {moreTab === 'ENCYCLOPEDIA' && <EncyclopediaView />}
+                {moreTab === 'TUTORIAL' && (
+                  <TutorialView onReplayOnboarding={onReplayOnboarding} />
+                )}
+                {moreTab === 'SETTINGS' && (
+                  <SettingsView onReplayOnboarding={onReplayOnboarding} />
+                )}
+              </div>
+            )}
           </div>
         )}
       </main>
 
       {/* ========================================================
-          LOCKED AAA KONAMI MASTER DUEL METALLIC BOTTOM DOCK
+          LOCKED AAA KONAMI MASTER DUEL METALLIC BOTTOM DOCK (INSTANT SWITCH!)
          ======================================================== */}
       <nav className="md:hidden shrink-0 z-30 game-dock-bottom pb-[max(0.3rem,calc(env(safe-area-inset-bottom)*0.65))]">
         <div className="grid grid-cols-5 px-2 pt-1.5 pb-1 gap-1.5">
@@ -435,33 +358,30 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
             const active =
               tab === item.id || (tab === 'PVP' && item.id === 'ARENA');
             return (
-              <motion.button
+              <button
                 key={item.id}
                 type="button"
-                whileTap={{ scale: 0.9 }}
                 onClick={() => {
                   playSfx('click');
                   triggerHaptic('light');
                   setTab(item.id);
                 }}
-                className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 transition cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 active:scale-95 cursor-pointer ${
                   active ? 'text-amber-200' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {active && (
-                  <motion.div
-                    layoutId="mobileDockActiveGlow"
-                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                    className="absolute inset-0 bg-gradient-to-b from-amber-400/30 via-amber-500/12 to-sky-950/30 border border-amber-300/65 shadow-[0_0_20px_rgba(251,191,36,0.35),inset_0_1px_0_rgba(254,240,138,0.65)]"
+                  <div
+                    className="absolute inset-0 bg-gradient-to-b from-amber-400/32 via-amber-500/14 to-sky-950/35 border border-amber-300/70 shadow-[0_0_20px_rgba(251,191,36,0.38),inset_0_1px_0_rgba(254,240,138,0.7)]"
                     style={{
                       clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
                     }}
                   >
                     <span className="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[3px] bg-gradient-to-r from-transparent via-amber-200 to-transparent shadow-[0_0_12px_#fbbf24]" />
-                  </motion.div>
+                  </div>
                 )}
                 <Icon
-                  className={`relative z-10 w-5 h-5 transition-transform ${
+                  className={`relative z-10 w-5 h-5 ${
                     active
                       ? 'scale-110 text-amber-300 drop-shadow-[0_0_10px_rgba(251,191,36,0.9)]'
                       : 'opacity-80'
@@ -474,7 +394,7 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
                 >
                   {item.label}
                 </span>
-              </motion.button>
+              </button>
             );
           })}
         </div>

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { CharacterId, FormatId } from '@yugioh/shared';
 import type { CardSleeveId, DuelMatThemeId } from '../components/YgoIcons';
+import type { DuelWorldId } from '../data/duelWorlds';
 
 export type AnimationSpeed = 'normal' | 'fast';
 export type PreferredCharacter = CharacterId;
@@ -88,6 +89,7 @@ interface SettingsState {
   duelMatTheme: DuelMatThemeId;
   cardSleeve: CardSleeveId;
   avatarFrame: AvatarFrameId;
+  activeWorld: DuelWorldId;
   chainPromptMode: ChainPromptMode;
   confirmEndPhase: boolean;
   board3dEnabled: boolean;
@@ -109,6 +111,7 @@ interface SettingsState {
   setDuelMatTheme: (theme: DuelMatThemeId) => void;
   setCardSleeve: (sleeve: CardSleeveId) => void;
   setAvatarFrame: (frame: AvatarFrameId) => void;
+  setActiveWorld: (world: DuelWorldId) => void;
   setChainPromptMode: (mode: ChainPromptMode) => void;
   setConfirmEndPhase: (confirm: boolean) => void;
   setBoard3dEnabled: (enabled: boolean) => void;
@@ -134,6 +137,7 @@ type PersistedFields = Pick<
   | 'duelMatTheme'
   | 'cardSleeve'
   | 'avatarFrame'
+  | 'activeWorld'
   | 'chainPromptMode'
   | 'confirmEndPhase'
   | 'board3dEnabled'
@@ -156,6 +160,7 @@ const DEFAULTS: PersistedFields = {
   duelMatTheme: 'millennium_gold',
   cardSleeve: 'millennium',
   avatarFrame: 'millennium_gold',
+  activeWorld: 'DM',
   chainPromptMode: 'AUTO',
   confirmEndPhase: true,
   board3dEnabled: true,
@@ -204,6 +209,7 @@ function persistFrom(s: SettingsState): void {
     duelMatTheme: s.duelMatTheme,
     cardSleeve: s.cardSleeve,
     avatarFrame: s.avatarFrame,
+    activeWorld: s.activeWorld,
     chainPromptMode: s.chainPromptMode,
     confirmEndPhase: s.confirmEndPhase,
     board3dEnabled: s.board3dEnabled,
@@ -281,6 +287,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setAvatarFrame: (avatarFrame) => {
     set({ avatarFrame });
+    persistFrom(get());
+  },
+  setActiveWorld: (activeWorld) => {
+    set({ activeWorld });
     persistFrom(get());
   },
   setChainPromptMode: (chainPromptMode) => {

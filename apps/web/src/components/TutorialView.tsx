@@ -33,7 +33,13 @@ import { useSealedStore } from '../stores/sealedStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
-import { CraftPointIcon, DuelGemIcon, DuelGoldIcon } from './YgoIcons';
+import {
+  CraftPointIcon,
+  DuelGemIcon,
+  DuelGoldIcon,
+  YgoCupTrophyIcon,
+  YgoHintSparkIcon,
+} from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 interface TutorialViewProps {
@@ -315,8 +321,9 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-100">
-                    🎯 {pz.objective}
+                  <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-100 flex items-start gap-1.5">
+                    <YgoHintSparkIcon className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{pz.objective}</span>
                   </div>
 
                   <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
@@ -326,9 +333,12 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                   </div>
 
                   {hintShown && (
-                    <div className="rounded-xl border border-white/10 bg-slate-950/85 px-3 py-2 text-[11px] text-slate-200 leading-relaxed">
-                      💡 <strong className="text-amber-300">Savet:</strong>{' '}
-                      {pz.hint}
+                    <div className="rounded-xl border border-white/10 bg-slate-950/85 px-3 py-2 text-[11px] text-slate-200 leading-relaxed flex items-start gap-1.5">
+                      <YgoHintSparkIcon className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>
+                        <strong className="text-amber-300">Savet:</strong>{' '}
+                        {pz.hint}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -464,10 +474,15 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                         <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
                           AKTIVNI SEALED TURNIR · {rules.name} ({rules.year})
                         </div>
-                        <h3 className="text-base font-black text-white mt-0.5">
-                          {sealedRun.completed
-                            ? '🏆 ŠAMPION SEALED TURNIRA!'
-                            : nextOpp?.title}
+                        <h3 className="text-base font-black text-white mt-0.5 flex items-center gap-1.5">
+                          {sealedRun.completed ? (
+                            <>
+                              <YgoCupTrophyIcon className="w-5 h-5" />
+                              ŠAMPION SEALED TURNIRA!
+                            </>
+                          ) : (
+                            nextOpp?.title
+                          )}
                         </h3>
                       </div>
                       <button
@@ -711,8 +726,11 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                           {rep.formatId === 'CLASSIC_DM' ? '8000 LP' : '4000 LP'} · T{rep.turns}
                         </span>
                       </div>
-                      <div className="text-[11px] text-emerald-300 font-bold mt-0.5">
-                        🏆 Pobednik: {rep.winnerName} · Max Hit: {rep.maxHit} · Summons: {rep.summons}
+                      <div className="text-[11px] text-emerald-300 font-bold mt-0.5 flex items-center gap-1.5">
+                        <YgoCupTrophyIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Pobednik: {rep.winnerName} · Max Hit: {rep.maxHit} · Summons: {rep.summons}
+                        </span>
                       </div>
                     </div>
 

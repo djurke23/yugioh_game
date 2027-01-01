@@ -30,6 +30,11 @@ import {
 } from '../stores/progressionStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
+import {
+  YgoCupTrophyIcon,
+  YgoDuelBladeIcon,
+  YgoPvpLinkIcon,
+} from './YgoIcons';
 
 export function PvpLobbyView() {
   const serverUrl = useMultiplayerStore((s) => s.serverUrl);
@@ -217,9 +222,10 @@ export function PvpLobbyView() {
                 playSfx('click');
                 setServerUrl('https://yugioh-pvp-server.onrender.com');
               }}
-              className="ygo-btn-metal border border-amber-400/40 px-2 py-0.5 text-[10px] font-hud text-amber-200 cursor-pointer"
+              className="ygo-btn-metal border border-amber-400/40 px-2 py-0.5 text-[10px] font-hud text-amber-200 inline-flex items-center gap-1 cursor-pointer"
             >
-              ☁️ Render Cloud
+              <YgoPvpLinkIcon className="w-3.5 h-3.5" />
+              Render Cloud
             </button>
             <button
               type="button"
@@ -227,9 +233,10 @@ export function PvpLobbyView() {
                 playSfx('click');
                 setServerUrl('http://localhost:3001');
               }}
-              className="ygo-btn-metal border border-white/20 px-2 py-0.5 text-[10px] font-hud text-slate-300 cursor-pointer"
+              className="ygo-btn-metal border border-white/20 px-2 py-0.5 text-[10px] font-hud text-slate-300 inline-flex items-center gap-1 cursor-pointer"
             >
-              🏠 Local Wi-Fi
+              <Wifi className="w-3 h-3 text-sky-300" />
+              Local Wi-Fi
             </button>
             <span className="font-mono text-slate-300">
               {pingResult ?? 'Izaberi Cloud ili Local URL pa klikni POVEŽI SE.'}
@@ -385,9 +392,10 @@ export function PvpLobbyView() {
                       turnTimerSeconds: 90,
                     });
                   }}
-                  className="w-full rounded-xl bg-emerald-400 hover:bg-emerald-300 py-2.5 text-xs font-black text-slate-950 cursor-pointer shadow"
+                  className="ygo-btn-cyan w-full py-2.5 text-xs font-hud font-black text-slate-950 cursor-pointer shadow inline-flex items-center justify-center gap-1.5"
                 >
-                  ⚡ Pronađi Quick Match ({formatId === 'SPEED_DUEL' ? 'Speed Duel' : 'Classic'})
+                  <YgoDuelBladeIcon className="w-4 h-4" />
+                  Pronađi Quick Match ({formatId === 'SPEED_DUEL' ? 'Speed Duel' : 'Classic'})
                 </button>
               )}
             </div>
@@ -696,8 +704,9 @@ export function PvpLobbyView() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="md-panel-gold p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="text-xs font-hud font-bold uppercase tracking-widest text-amber-300">
-              🏆 GLOBAL LEADERBOARD
+            <div className="text-xs font-hud font-bold uppercase tracking-widest text-amber-300 inline-flex items-center gap-1.5">
+              <YgoCupTrophyIcon className="w-4 h-4" />
+              GLOBAL LEADERBOARD
             </div>
             <span className="text-[10px] font-hud text-slate-300">
               TVOJ SKOR: {myWins}W / {myLosses}L · {myRank.label}
@@ -743,8 +752,9 @@ export function PvpLobbyView() {
 
         <div className="md-panel-cyan p-4 flex flex-col justify-between gap-3">
           <div className="space-y-1.5">
-            <div className="text-xs font-hud font-bold uppercase tracking-widest text-sky-300">
-              🤝 POZOVI PRIJATELJA (4G / 5G / WI-FI)
+            <div className="text-xs font-hud font-bold uppercase tracking-widest text-sky-300 inline-flex items-center gap-1.5">
+              <YgoPvpLinkIcon className="w-4 h-4" />
+              POZOVI PRIJATELJA (4G / 5G / WI-FI)
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
               Napravi privatnu sobu i pošalji drugaru 6-cifreni kod ili podeli direktan poziv. Sve partije sinhronizuju špilove, rank i reprize na oblaku (Podešavanja → Cloud Sync).

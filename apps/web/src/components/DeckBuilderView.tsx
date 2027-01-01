@@ -39,7 +39,7 @@ import {
 import { exportDeckCode, useDeckStore } from '../stores/deckStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { playSfx } from '../utils/soundFx';
-import { CraftPointIcon } from './YgoIcons';
+import { CraftPointIcon, YgoWarningSealIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 const SCRIPTED_IDS = new Set([
@@ -797,13 +797,18 @@ export function DeckBuilderView() {
                       <YugiohCard key={`${id}_${idx}`} cardId={id} size="xs" />
                     ))}
                   </div>
-                  <div className="text-[10px] text-slate-300">
+                  <div className="text-[10px] text-slate-300 flex items-center gap-1.5">
                     {testHand.some((id) => {
                       const d = getCardDefinition(id);
                       return d.cardType === 'MONSTER' && (d.level ?? 4) <= 4;
-                    })
-                      ? '✓ Imaš bar 1 čudovište za Normal Summon (Lv 1–4) u 1. potezu!'
-                      : '⚠️ Nemaš Lv 1–4 čudovište u početnoj ruci (moguć brick).'}
+                    }) ? (
+                      'Imaš bar 1 čudovište za Normal Summon (Lv 1–4) u 1. potezu!'
+                    ) : (
+                      <>
+                        <YgoWarningSealIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>Nemaš Lv 1–4 čudovište u početnoj ruci (moguć brick).</span>
+                      </>
+                    )}
                   </div>
                 </motion.div>
               )}
@@ -867,8 +872,9 @@ export function DeckBuilderView() {
                     </span>
                   </div>
                   {analytics.highBrickRisk && (
-                    <div className="text-[10px] text-amber-300 font-semibold">
-                      ⚠️ Visok udeo Tribute čudovišta (★5+) — dodaj više ★1–4 čudovišta.
+                    <div className="text-[10px] text-amber-300 font-semibold flex items-center gap-1.5">
+                      <YgoWarningSealIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span>Visok udeo Tribute čudovišta (★5+) — dodaj više ★1–4 čudovišta.</span>
                     </div>
                   )}
                 </div>
@@ -925,7 +931,10 @@ export function DeckBuilderView() {
                     ) : (
                       <ul className="space-y-0.5">
                         {retroReport.violations.slice(0, 3).map((v, idx) => (
-                          <li key={idx}>⛔ {v}</li>
+                          <li key={idx} className="flex items-center gap-1">
+                            <YgoWarningSealIcon className="w-3.5 h-3.5 shrink-0" />
+                            <span>{v}</span>
+                          </li>
                         ))}
                         {retroReport.violations.length > 3 && (
                           <li>… i još {retroReport.violations.length - 3} kršenja banliste.</li>

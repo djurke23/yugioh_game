@@ -5,6 +5,10 @@ import { getEffectiveStats } from '@yugioh/engine';
 import { Link2, ShieldAlert } from 'lucide-react';
 import { useDuelStore } from '../stores/duelStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import {
+  YgoAcademyCrestIcon,
+  YgoPointerArrowIcon,
+} from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
 export function PromptModal() {
@@ -143,8 +147,9 @@ export function PromptModal() {
               className="w-8 h-8 rounded-lg object-cover object-top border border-amber-300 shrink-0"
             />
             <div className="text-[11px] leading-snug">
-              <span className="font-black text-amber-300 mr-1.5">
-                🎓 TRENER:
+              <span className="font-hud font-black text-amber-300 mr-1.5 inline-flex items-center gap-1 align-middle">
+                <YgoAcademyCrestIcon className="w-3.5 h-3.5" />
+                TRENER:
               </span>
               <span className="text-white font-semibold">
                 {prompt.kind === 'CHAIN_RESPONSE'
@@ -222,9 +227,12 @@ export function PromptModal() {
                       className="relative flex flex-col items-center gap-1 w-24"
                     >
                       {isTutorialMode && !isSelected && selected.length < min && (
-                        <span className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 z-20 rounded-full bg-amber-300 px-1.5 py-0.5 text-[8px] font-black text-slate-950 shadow animate-bounce whitespace-nowrap">
-                          👇 IZABERI
-                        </span>
+                        <div className="pointer-events-none absolute -top-11 left-1/2 z-20 flex flex-col items-center gap-0.5 coach-arrow-bob whitespace-nowrap">
+                          <span className="bg-amber-300 border border-white px-1.5 py-0.5 text-[8px] font-hud font-black text-slate-950 shadow">
+                            IZABERI
+                          </span>
+                          <YgoPointerArrowIcon direction="down" className="w-5 h-5" />
+                        </div>
                       )}
                       <YugiohCard
                         cardId={inst.cardId}
@@ -249,20 +257,28 @@ export function PromptModal() {
                 <span className="text-xs text-slate-400">
                   Izabrano: <strong className="text-amber-300">{selected.length}</strong> / {min === max ? min : `${min}-${max}`}
                 </span>
-                <button
-                  type="button"
-                  disabled={selected.length < min || selected.length > max}
-                  onClick={confirmSelection}
-                  className={`rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 text-sm font-black text-slate-950 transition cursor-pointer ${
-                    isTutorialMode && selected.length >= min
-                      ? 'ring-2 ring-yellow-100 shadow-[0_0_22px_rgba(251,191,36,0.9)] animate-pulse'
-                      : ''
-                  }`}
-                >
-                  {isTutorialMode && selected.length >= min
-                    ? '👆 Potvrdi izbor!'
-                    : 'Potvrdi izbor'}
-                </button>
+                <div className="relative">
+                  {isTutorialMode && selected.length >= min && (
+                    <div className="pointer-events-none absolute -top-11 left-1/2 z-20 flex flex-col items-center gap-0.5 coach-arrow-bob whitespace-nowrap">
+                      <span className="bg-amber-300 border border-white px-1.5 py-0.5 text-[8px] font-hud font-black text-slate-950 shadow">
+                        POTVRDI!
+                      </span>
+                      <YgoPointerArrowIcon direction="down" className="w-5 h-5" />
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    disabled={selected.length < min || selected.length > max}
+                    onClick={confirmSelection}
+                    className={`ygo-btn-gold disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 text-sm font-hud font-black text-slate-950 transition cursor-pointer ${
+                      isTutorialMode && selected.length >= min
+                        ? 'coach-halo-ring ring-2 ring-yellow-100'
+                        : ''
+                    }`}
+                  >
+                    Potvrdi izbor
+                  </button>
+                </div>
               </div>
             </div>
           )}

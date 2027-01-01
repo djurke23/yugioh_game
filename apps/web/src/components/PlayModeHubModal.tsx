@@ -12,20 +12,12 @@ import {
 } from '@yugioh/shared';
 import type { AiDifficulty } from '@yugioh/engine';
 import {
-  BookOpen,
-  Bot,
   ChevronLeft,
   ChevronRight,
-  Crown,
   Dices,
-  GraduationCap,
   Lock,
   Play,
-  Radio,
   RotateCcw,
-  Swords,
-  Trophy,
-  Users,
   X,
 } from 'lucide-react';
 import { useCupStore } from '../stores/cupStore';
@@ -38,7 +30,16 @@ import {
 import { useSettingsStore } from '../stores/settingsStore';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
-import { MillenniumEyeIcon } from './YgoIcons';
+import {
+  MillenniumEyeIcon,
+  YgoAcademyCrestIcon,
+  YgoConquestFlagIcon,
+  YgoCupTrophyIcon,
+  YgoDuelBladeIcon,
+  YgoHotseatClashIcon,
+  YgoPvpLinkIcon,
+  YgoStoryScrollIcon,
+} from './YgoIcons';
 
 type HubScreen = 'GATE' | 'CASUAL' | 'LOCAL_1V1' | 'CUP';
 
@@ -211,7 +212,7 @@ export function PlayModeHubModal({
             </div>
 
             {/* ========================================
-                SCREEN 1: MASTER DUEL / DUEL LINKS GATE
+                SCREEN 1: 3D MASTER DUEL / DUEL LINKS GATE
                ======================================== */}
             {screen === 'GATE' && (
               <div className="p-4 space-y-3">
@@ -224,27 +225,33 @@ export function PlayModeHubModal({
                     handleClose();
                     onGoStory('ANIME_STORY');
                   }}
-                  className="w-full text-left rounded-2xl border border-amber-400/45 bg-gradient-to-r from-amber-500/20 via-orange-950/50 to-slate-950 hover:border-amber-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                  className="ygo-mode-plaque-3d w-full overflow-hidden text-left border border-amber-400/65 bg-gradient-to-r from-amber-600/30 via-slate-900/95 to-slate-950 p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
-                      <BookOpen className="w-6 h-6" />
+                  <img
+                    src="/assets/worlds/duelist_kingdom.jpg"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition duration-300"
+                  />
+                  <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                    <div className="w-13 h-13 ygo-3d-medal bg-gradient-to-br from-amber-300 via-amber-600 to-amber-950 flex items-center justify-center shrink-0">
+                      <YgoStoryScrollIcon className="w-8 h-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-black text-sm sm:text-base text-white">
+                        <span className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
                           ANIME STORY MODE
                         </span>
-                        <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-black text-amber-300">
+                        <span className="bg-amber-400/25 border border-amber-300/50 px-1.5 py-0.5 text-[8.5px] font-hud font-black text-amber-200">
                           CANON
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                        8 Anime Svetova (DM · GX · 5D&apos;s · ZEXAL · ARC-V · VRAINS · RUSH ∞) — 18 likova i 24 kanonske borbe sa pravim špilovima!
+                        8 Anime Svetova (DM · GX · 5D&apos;s · ZEXAL · ARC-V · VRAINS · RUSH ∞) — 18 likova i 24 kanonske borbe!
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-amber-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                  <ChevronRight className="relative z-10 w-5 h-5 text-amber-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
                 {/* 2. CASUAL / FREE MATCH */}
@@ -255,22 +262,33 @@ export function PlayModeHubModal({
                     triggerHaptic('light');
                     setScreen('CASUAL');
                   }}
-                  className="w-full text-left rounded-2xl border border-sky-400/45 bg-gradient-to-r from-sky-500/20 via-indigo-950/50 to-slate-950 hover:border-sky-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                  className="ygo-mode-plaque-3d w-full overflow-hidden text-left border border-sky-400/65 bg-gradient-to-r from-sky-600/30 via-slate-900/95 to-slate-950 p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
-                      <Bot className="w-6 h-6" />
+                  <img
+                    src="/assets/worlds/battle_city.jpg"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition duration-300"
+                  />
+                  <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                    <div className="w-13 h-13 ygo-3d-medal bg-gradient-to-br from-sky-300 via-blue-600 to-slate-950 flex items-center justify-center shrink-0">
+                      <YgoDuelBladeIcon className="w-8 h-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-black text-sm sm:text-base text-white">
-                        CASUAL / FREE MATCH
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
+                          CASUAL / FREE MATCH
+                        </span>
+                        <span className="bg-sky-400/20 border border-sky-300/50 px-1.5 py-0.5 text-[8.5px] font-hud font-black text-sky-200">
+                          PRO AI
+                        </span>
                       </div>
                       <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                        Slobodan duel protiv AI-ja — biraš svog lika, custom ili kanonski špil, Skill, protivnika i format (Classic / Speed).
+                        Slobodan duel protiv AI-ja — biraš lika, custom ili kanonski špil, Skill i format (Classic / Speed / Rush).
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-sky-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                  <ChevronRight className="relative z-10 w-5 h-5 text-sky-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
                 {/* 3. ONLINE MULTIPLAYER (PvP) */}
@@ -282,18 +300,24 @@ export function PlayModeHubModal({
                     handleClose();
                     onGoPvp();
                   }}
-                  className="w-full text-left rounded-2xl border border-emerald-400/45 bg-gradient-to-r from-emerald-500/20 via-teal-950/50 to-slate-950 hover:border-emerald-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                  className="ygo-mode-plaque-3d w-full overflow-hidden text-left border border-emerald-400/65 bg-gradient-to-r from-emerald-600/30 via-slate-900/95 to-slate-950 p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
-                      <Radio className="w-6 h-6" />
+                  <img
+                    src="/assets/worlds/vrains_nexus.jpg"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition duration-300"
+                  />
+                  <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                    <div className="w-13 h-13 ygo-3d-medal bg-gradient-to-br from-emerald-300 via-teal-600 to-emerald-950 flex items-center justify-center shrink-0">
+                      <YgoPvpLinkIcon className="w-8 h-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-black text-sm sm:text-base text-white">
+                        <span className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
                           ONLINE MULTIPLAYER (PvP)
                         </span>
-                        <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-300">
+                        <span className="bg-emerald-400/25 border border-emerald-300/50 px-1.5 py-0.5 text-[8.5px] font-hud font-black text-emerald-200">
                           LIVE
                         </span>
                       </div>
@@ -302,7 +326,7 @@ export function PlayModeHubModal({
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                  <ChevronRight className="relative z-10 w-5 h-5 text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
                 {/* 4. LOCAL 1v1 (CO-OP / HOTSEAT) */}
@@ -313,14 +337,14 @@ export function PlayModeHubModal({
                     triggerHaptic('light');
                     setScreen('LOCAL_1V1');
                   }}
-                  className="w-full text-left rounded-2xl border border-purple-400/45 bg-gradient-to-r from-purple-500/20 via-fuchsia-950/45 to-slate-950 hover:border-purple-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                  className="ygo-mode-plaque-3d w-full overflow-hidden text-left border border-fuchsia-400/60 bg-gradient-to-r from-fuchsia-600/28 via-slate-900/95 to-slate-950 p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-400 to-fuchsia-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
-                      <Users className="w-6 h-6" />
+                  <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                    <div className="w-13 h-13 ygo-3d-medal bg-gradient-to-br from-fuchsia-300 via-purple-600 to-indigo-950 flex items-center justify-center shrink-0">
+                      <YgoHotseatClashIcon className="w-8 h-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-black text-sm sm:text-base text-white">
+                      <div className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
                         LOCAL 1v1 (HOTSEAT / CO-OP)
                       </div>
                       <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
@@ -328,7 +352,7 @@ export function PlayModeHubModal({
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-purple-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                  <ChevronRight className="relative z-10 w-5 h-5 text-fuchsia-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
                 {/* 5. DUEL ACADEMY (LEARN RETRO+ PUZZLES & SEALED DRAFT) */}
@@ -340,27 +364,33 @@ export function PlayModeHubModal({
                     handleClose();
                     onGoAcademy();
                   }}
-                  className="w-full text-left rounded-2xl border border-violet-400/45 bg-gradient-to-r from-violet-500/20 via-indigo-950/50 to-slate-950 hover:border-violet-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                  className="ygo-mode-plaque-3d w-full overflow-hidden text-left border border-violet-400/65 bg-gradient-to-r from-violet-600/30 via-slate-900/95 to-slate-950 p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-400 to-indigo-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
-                      <GraduationCap className="w-6 h-6" />
+                  <img
+                    src="/assets/worlds/gx_academy.jpg"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition duration-300"
+                  />
+                  <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                    <div className="w-13 h-13 ygo-3d-medal bg-gradient-to-br from-violet-300 via-indigo-600 to-slate-950 flex items-center justify-center shrink-0">
+                      <YgoAcademyCrestIcon className="w-8 h-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-black text-sm sm:text-base text-white">
-                          DUEL ACADEMY (LEARN RETRO+)
+                        <span className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
+                          DUEL ACADEMY
                         </span>
-                        <span className="rounded bg-violet-400/20 px-1.5 py-0.5 text-[9px] font-black text-violet-200">
-                          PUZZLE &amp; DRAFT
+                        <span className="bg-violet-400/25 border border-violet-300/50 px-1.5 py-0.5 text-[8.5px] font-hud font-black text-violet-200">
+                          9 PUZZLE &amp; DRAFT
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                        6 interaktivnih 1-Turn Duel Puzzle-ova sa živim Trenerom + GOAT 2005 &amp; Edison 2010 Sealed Draft 3-rundni turnir!
+                        9 interaktivnih 1-Turn Duel Puzzle-ova sa živim Trenerom i strelicama + GOAT &amp; Edison Sealed Draft!
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-violet-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                  <ChevronRight className="relative z-10 w-5 h-5 text-violet-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
                 {/* 5b. BATTLE CITY 8-PLAYER KNOCKOUT CUP */}
@@ -371,27 +401,28 @@ export function PlayModeHubModal({
                     triggerHaptic('medium');
                     setScreen('CUP');
                   }}
-                  className="w-full text-left rounded-2xl border border-rose-400/45 bg-gradient-to-r from-rose-500/20 via-amber-950/45 to-slate-950 hover:border-rose-300 p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] cursor-pointer group"
+                  className="ygo-mode-plaque-3d w-full overflow-hidden text-left border border-rose-400/65 bg-gradient-to-r from-rose-600/30 via-slate-900/95 to-slate-950 p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-400 to-amber-500 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
-                      <Crown className="w-6 h-6" />
+                  <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                    <div className="w-13 h-13 ygo-3d-medal bg-gradient-to-br from-amber-300 via-rose-500 to-rose-950 flex items-center justify-center shrink-0">
+                      <YgoCupTrophyIcon className="w-8 h-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-black text-sm sm:text-base text-white">
+                        <span className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
                           BATTLE CITY KNOCKOUT KUP
                         </span>
-                        <span className="rounded bg-rose-400/25 px-1.5 py-0.5 text-[9px] font-black text-rose-200">
-                          🏆 {cupChampionships}
+                        <span className="inline-flex items-center gap-1 bg-rose-400/25 border border-rose-300/50 px-1.5 py-0.5 text-[8.5px] font-hud font-black text-rose-100">
+                          <YgoCupTrophyIcon className="w-3 h-3" />
+                          {cupChampionships}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                        3 runde na ispadanje (Četvrtfinale → Polufinale → Finale) protiv nasumičnih rivala za +750 Gold, +150 Gems i +80 CP!
+                        3 runde na ispadanje (Četvrtfinale → Polufinale → Finale) za +750 Gold, +150 Gems i +80 CP!
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-rose-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                  <ChevronRight className="relative z-10 w-5 h-5 text-rose-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
                 {/* 6. CONQUEST PROGRESSION */}
@@ -402,12 +433,14 @@ export function PlayModeHubModal({
                     handleClose();
                     onGoStory('CONQUEST');
                   }}
-                  className="w-full text-left rounded-2xl border border-white/15 bg-slate-950/75 hover:border-indigo-400/50 px-4 py-3 flex items-center justify-between gap-3 transition cursor-pointer"
+                  className="ygo-mode-plaque-3d w-full text-left border border-indigo-400/45 bg-gradient-to-r from-indigo-950/90 via-slate-900/95 to-slate-950 px-4 py-3 flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <Trophy className="w-5 h-5 text-indigo-400 shrink-0" />
+                    <div className="w-9 h-9 ygo-3d-medal bg-gradient-to-br from-indigo-300 via-indigo-600 to-slate-950 flex items-center justify-center shrink-0">
+                      <YgoConquestFlagIcon className="w-5 h-5" />
+                    </div>
                     <div>
-                      <div className="font-bold text-xs text-indigo-200">
+                      <div className="font-display font-bold uppercase tracking-wider text-xs text-indigo-200">
                         CONQUEST KAMPANJA (Tvoj Sopstveni Špil)
                       </div>
                       <div className="text-[10px] text-slate-400">
@@ -415,7 +448,7 @@ export function PlayModeHubModal({
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-indigo-300 shrink-0" />
                 </button>
               </div>
             )}
@@ -427,15 +460,15 @@ export function PlayModeHubModal({
               <div className="p-4 space-y-4">
                 {!cup ? (
                   <div className="space-y-4">
-                    <div className="rounded-2xl border border-amber-400/35 bg-slate-950/75 p-4 text-center space-y-2">
-                      <Crown className="w-10 h-10 text-amber-300 mx-auto" />
-                      <div className="text-base font-black text-white">
+                    <div className="md-panel-gold p-4 text-center space-y-2">
+                      <YgoCupTrophyIcon className="w-12 h-12 mx-auto" />
+                      <div className="text-base font-display font-bold uppercase tracking-wider text-white">
                         Battle City Kup (3 Runde na ispadanje)
                       </div>
                       <p className="text-xs text-slate-300 leading-relaxed">
                         Izaberi format i započni žreb za 8-igrača Knockout Kup! Osvoji 3 uzastopne pobede za <strong>+750 Gold, +150 Gems &amp; +80 CP</strong>!
                       </p>
-                      <div className="text-[11px] font-mono font-black text-amber-300">
+                      <div className="text-[11px] font-hud font-black text-amber-300">
                         Osvojeni Kupovi: {cupChampionships}
                       </div>
                     </div>
@@ -449,7 +482,7 @@ export function PlayModeHubModal({
                             playSfx('click');
                             setFormatId(id);
                           }}
-                          className={`rounded-xl border p-2.5 text-xs font-black cursor-pointer ${
+                          className={`border p-2.5 text-xs font-hud font-bold cursor-pointer ${
                             formatId === id
                               ? 'border-amber-400 bg-amber-400/15 text-amber-200'
                               : 'border-white/10 bg-slate-950/70 text-slate-400'
@@ -467,18 +500,19 @@ export function PlayModeHubModal({
                         triggerHaptic('heavy');
                         startNewCup(p1CharId, formatId);
                       }}
-                      className="w-full rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-rose-400 py-3.5 text-sm font-black text-slate-950 shadow-xl cursor-pointer"
+                      className="ygo-btn-gold ygo-mode-plaque-3d w-full py-3.5 text-sm font-hud font-black text-slate-950 shadow-xl cursor-pointer"
                     >
-                      Izvuci Žreb &amp; Pokreni Kup!
+                      IZVUCI ŽREB &amp; POKRENI KUP!
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                      <span className="text-xs font-hud font-black uppercase tracking-wider text-amber-300 inline-flex items-center gap-1.5">
+                        {cup.completed && <YgoCupTrophyIcon className="w-4 h-4" />}
                         {FORMAT_CONFIGS[cup.formatId].name} ·{' '}
                         {cup.completed
-                          ? '🏆 ŠAMPION KUPA!'
+                          ? 'ŠAMPION KUPA!'
                           : cup.eliminated
                             ? 'ELIMINISAN'
                             : `RUNDA ${cup.roundIndex + 1}/3`}
@@ -489,7 +523,7 @@ export function PlayModeHubModal({
                           playSfx('click');
                           resetCup();
                         }}
-                        className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-slate-200 flex items-center gap-1 cursor-pointer"
+                        className="ygo-btn-metal border border-white/15 px-2.5 py-1 text-[11px] font-bold text-slate-200 flex items-center gap-1 cursor-pointer"
                       >
                         <RotateCcw className="w-3 h-3" /> Novi žreb
                       </button>
@@ -507,7 +541,7 @@ export function PlayModeHubModal({
                           return (
                             <div
                               key={rLabel}
-                              className={`rounded-2xl border p-2.5 flex flex-col items-center text-center gap-1.5 ${
+                              className={`border p-2.5 flex flex-col items-center text-center gap-1.5 ${
                                 done
                                   ? 'border-emerald-400/50 bg-emerald-950/35'
                                   : active
@@ -515,7 +549,7 @@ export function PlayModeHubModal({
                                     : 'border-white/10 bg-slate-950/60 opacity-55'
                               }`}
                             >
-                              <span className="text-[9px] font-black uppercase text-slate-300">
+                              <span className="text-[9px] font-hud font-black uppercase text-slate-300">
                                 {rLabel}
                               </span>
                               <img
@@ -524,12 +558,12 @@ export function PlayModeHubModal({
                                 className="w-11 h-11 rounded-full object-cover object-top border-2"
                                 style={{ borderColor: oppChar.accentColor }}
                               />
-                              <span className="text-[10px] font-black text-white truncate w-full">
+                              <span className="text-[10px] font-display font-bold text-white truncate w-full">
                                 {oppChar.name.split(' ')[0]}
                               </span>
                               <span className="text-[9px] font-bold text-amber-300">
                                 {done
-                                  ? '✓ Pobeđen'
+                                  ? 'Pobeđen'
                                   : active
                                     ? 'Sledeći!'
                                     : 'Čeka'}
@@ -547,11 +581,11 @@ export function PlayModeHubModal({
                           playSfx('click');
                           resetCup();
                         }}
-                        className="w-full rounded-2xl bg-amber-400 py-3 text-sm font-black text-slate-950 cursor-pointer"
+                        className="ygo-btn-gold w-full py-3 text-sm font-hud font-black text-slate-950 cursor-pointer"
                       >
                         {cup.completed
-                          ? '🏆 Započni novi Battle City Kup'
-                          : 'Pokušaj ponovo (Novi žreb)'}
+                          ? 'ZAPOČNI NOVI BATTLE CITY KUP'
+                          : 'POKUŠAJ PONOVO (NOVI ŽREB)'}
                       </button>
                     ) : (
                       <button
@@ -574,11 +608,11 @@ export function PlayModeHubModal({
                           });
                           handleClose();
                         }}
-                        className="w-full rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-rose-400 py-3.5 text-sm font-black text-slate-950 flex items-center justify-center gap-2 shadow-xl cursor-pointer"
+                        className="ygo-btn-gold ygo-mode-plaque-3d w-full py-3.5 text-sm font-hud font-black text-slate-950 flex items-center justify-center gap-2 shadow-xl cursor-pointer"
                       >
                         <Play className="w-4 h-4 fill-slate-950" />
-                        Igraj Rundu {cup.roundIndex + 1} vs{' '}
-                        {getCharacter(cup.opponents[cup.roundIndex]).name.split(' ')[0]}!
+                        IGRAJ RUNDU {cup.roundIndex + 1} VS{' '}
+                        {getCharacter(cup.opponents[cup.roundIndex]).name.split(' ')[0].toUpperCase()}!
                       </button>
                     )}
                   </div>
@@ -638,8 +672,8 @@ export function PlayModeHubModal({
 
                 {/* PLAYER 1 LOADOUT */}
                 <div className="rounded-2xl border border-amber-400/30 bg-slate-950/70 p-3.5 space-y-2.5">
-                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                    <Swords className="w-3.5 h-3.5" />
+                  <div className="text-[11px] font-hud font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                    <YgoDuelBladeIcon className="w-4 h-4" />
                     {screen === 'CASUAL' ? 'Tvoj Duelista & Špil' : 'Igrač 1 (P1)'}
                   </div>
                   <div className="grid grid-cols-7 gap-1.5">
