@@ -13,6 +13,8 @@ import type {
   QuickMatchPayload,
   RoomChatMessage,
   RoomStateDTO,
+  SpectateRoomPayload,
+  SwapSideDeckPayload,
   UpdateLoadoutPayload,
 } from '@yugioh/shared';
 import { useDuelStore } from './duelStore';
@@ -78,6 +80,7 @@ interface MultiplayerStore {
   socketId: string | null;
   room: RoomStateDTO | null;
   yourPlayerId: PlayerId | null;
+  isSpectator: boolean;
   turnTimeLeft: number | null;
   chat: RoomChatMessage[];
   activeEmote: RoomEmote | null;
@@ -88,6 +91,8 @@ interface MultiplayerStore {
   disconnect: () => void;
   createRoom: (payload: CreateRoomPayload) => void;
   joinRoom: (payload: JoinRoomPayload) => void;
+  spectateRoom: (payload: SpectateRoomPayload) => void;
+  swapSideDeck: (payload: SwapSideDeckPayload) => void;
   joinQuickMatch: (payload: QuickMatchPayload) => void;
   leaveQuickMatch: () => void;
   updateLoadout: (payload: UpdateLoadoutPayload) => void;
@@ -205,10 +210,12 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
         state: ProjectedGameState;
         events: GameEvent[];
         yourPlayerId: PlayerId;
+        isSpectator?: boolean;
         turnTimeLeft: number;
       }) => {
         set({
           yourPlayerId: payload.yourPlayerId,
+          isSpectator: Boolean(payload.isSpectator),
           turnTimeLeft: payload.turnTimeLeft,
         });
         useDuelStore
@@ -253,6 +260,7 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
     socketId: null,
     room: null,
     yourPlayerId: null,
+    isSpectator: false,
     turnTimeLeft: null,
     chat: [],
     activeEmote: null,
@@ -298,9 +306,20 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
 
     joinRoom: (payload) => {
       const s = ensureSocket();
-      set({ chat: [], error: null, searchingQueue: false });
+      set({ chat: [], error: null, searchingQueue: false, isSpectator: false });
       if (s.connected) s.emit('room:join', payload);
       else s.once('connect', () => s.emit('room:join', payload));
+    },
+
+    spectateRoom: (payload) => {
+      const s = ensureSocket();
+      set({ chat: [], error: null, searchingQueue: false, isSpectator: true });
+      if (s.connected) s.emit('room:spectate', payload);
+      else s.once('connect', () => s.emit('room:spectate', payload));
+    },
+
+    swapSideDeck: (payload) => {
+      socket?.emit('room:side_deck', payload);
     },
 
     joinQuickMatch: (payload) => {
@@ -354,6 +373,7 @@ export const useMultiplayerStore = create<MultiplayerStore>((set, get) => {
       set({
         room: null,
         yourPlayerId: null,
+        isSpectator: false,
         turnTimeLeft: null,
         searchingQueue: false,
         chat: [],

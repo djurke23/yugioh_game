@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { getCharacter, type CharacterId } from '@yugioh/shared';
+import { useDuelPassStore } from '../stores/duelPassStore';
 import { useMissionsStore } from '../stores/missionsStore';
 import {
   getCharacterLevel,
@@ -10,17 +11,35 @@ import { AVATAR_FRAMES, useSettingsStore } from '../stores/settingsStore';
 import { startBgmMode, stopDuelBgm } from '../utils/bgmEngine';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
-import { CampaignView } from './CampaignView';
 import { CharacterProfileModal } from './CharacterProfileModal';
-import { DeckBuilderView } from './DeckBuilderView';
-import { EncyclopediaView } from './EncyclopediaView';
 import { HomeArenaStage } from './HomeArenaStage';
 import { MissionsModal } from './MissionsModal';
 import { PlayModeHubModal } from './PlayModeHubModal';
-import { PvpLobbyView } from './PvpLobbyView';
-import { SettingsView } from './SettingsView';
-import { ShopView } from './ShopView';
-import { TutorialView } from './TutorialView';
+
+const CampaignView = lazy(() =>
+  import('./CampaignView').then((m) => ({ default: m.CampaignView })),
+);
+const DeckBuilderView = lazy(() =>
+  import('./DeckBuilderView').then((m) => ({ default: m.DeckBuilderView })),
+);
+const DuelPassModal = lazy(() =>
+  import('./DuelPassModal').then((m) => ({ default: m.DuelPassModal })),
+);
+const EncyclopediaView = lazy(() =>
+  import('./EncyclopediaView').then((m) => ({ default: m.EncyclopediaView })),
+);
+const PvpLobbyView = lazy(() =>
+  import('./PvpLobbyView').then((m) => ({ default: m.PvpLobbyView })),
+);
+const SettingsView = lazy(() =>
+  import('./SettingsView').then((m) => ({ default: m.SettingsView })),
+);
+const ShopView = lazy(() =>
+  import('./ShopView').then((m) => ({ default: m.ShopView })),
+);
+const TutorialView = lazy(() =>
+  import('./TutorialView').then((m) => ({ default: m.TutorialView })),
+);
 import {
   DUEL_MAT_THEMES,
   DuelDiskIcon,
@@ -82,9 +101,11 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
   );
   const [duelHubOpen, setDuelHubOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const [passOpen, setPassOpen] = useState(false);
 
   const equippedTitle = useMissionsStore((s) => s.equippedTitle);
   const claimableMissions = useMissionsStore((s) => s.getClaimableCount());
+  const claimablePass = useDuelPassStore((s) => s.getClaimableCount());
 
   const activeTheme =
     DUEL_MAT_THEMES[duelMatTheme] ?? DUEL_MAT_THEMES.millennium_gold;
@@ -224,8 +245,24 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
             })}
           </nav>
 
-          {/* Right: Master Duel Chamfered Currency Plates + Settings */}
+          {/* Right: Master Duel Chamfered Currency Plates + Duel Pass + Settings */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setPassOpen(true);
+              }}
+              className="relative inline-flex items-center gap-1 md-lp-plate border border-fuchsia-400/60 px-2 py-1 text-[10px] font-hud font-black text-fuchsia-200 cursor-pointer active:scale-95 transition"
+              title="Duel Pass (30 nivoa nagrada)"
+            >
+              <span>👑 PASS</span>
+              {claimablePass > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 rounded-full bg-amber-400 text-slate-950 px-1 text-[8px] font-black shadow">
+                  {claimablePass}
+                </span>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -295,57 +332,66 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
           />
         ) : (
           <div className="max-w-6xl w-full mx-auto px-3 sm:px-4 py-3.5 pb-6">
-            {tab === 'PVP' && <PvpLobbyView />}
-            {tab === 'CAMPAIGN' && (
-              <CampaignView
-                key={`campaign_${campaignKey}`}
-                initialMode={campaignInitialMode}
-              />
-            )}
-            {tab === 'SHOP' && <ShopView />}
-            {tab === 'DECK_BUILDER' && <DeckBuilderView />}
-            {tab === 'MORE' && (
-              <div className="space-y-4">
-                <div className="inline-flex md-panel p-1 gap-1">
-                  {(
-                    [
-                      ['ENCYCLOPEDIA', 'Enciklopedija', YgoStoryScrollIcon],
-                      ['TUTORIAL', 'Akademija', YgoAcademyCrestIcon],
-                      ['SETTINGS', 'Podešavanja', YgoSettingsGearIcon],
-                    ] as [
-                      MoreSubTab,
-                      string,
-                      React.ComponentType<{ className?: string }>,
-                    ][]
-                  ).map(([id, label, Icon]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => {
-                        playSfx('click');
-                        setMoreTab(id);
-                      }}
-                      className={`px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
-                        moreTab === id
-                          ? 'ygo-btn-gold text-slate-950'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      {label}
-                    </button>
-                  ))}
+            <Suspense
+              fallback={
+                <div className="py-16 flex flex-col items-center justify-center gap-2 text-amber-300 font-hud text-xs tracking-widest">
+                  <div className="w-6 h-6 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
+                  UČITAVANJE...
                 </div>
+              }
+            >
+              {tab === 'PVP' && <PvpLobbyView />}
+              {tab === 'CAMPAIGN' && (
+                <CampaignView
+                  key={`campaign_${campaignKey}`}
+                  initialMode={campaignInitialMode}
+                />
+              )}
+              {tab === 'SHOP' && <ShopView />}
+              {tab === 'DECK_BUILDER' && <DeckBuilderView />}
+              {tab === 'MORE' && (
+                <div className="space-y-4">
+                  <div className="inline-flex md-panel p-1 gap-1">
+                    {(
+                      [
+                        ['ENCYCLOPEDIA', 'Enciklopedija', YgoStoryScrollIcon],
+                        ['TUTORIAL', 'Akademija', YgoAcademyCrestIcon],
+                        ['SETTINGS', 'Podešavanja', YgoSettingsGearIcon],
+                      ] as [
+                        MoreSubTab,
+                        string,
+                        React.ComponentType<{ className?: string }>,
+                      ][]
+                    ).map(([id, label, Icon]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          setMoreTab(id);
+                        }}
+                        className={`px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
+                          moreTab === id
+                            ? 'ygo-btn-gold text-slate-950'
+                            : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
 
-                {moreTab === 'ENCYCLOPEDIA' && <EncyclopediaView />}
-                {moreTab === 'TUTORIAL' && (
-                  <TutorialView onReplayOnboarding={onReplayOnboarding} />
-                )}
-                {moreTab === 'SETTINGS' && (
-                  <SettingsView onReplayOnboarding={onReplayOnboarding} />
-                )}
-              </div>
-            )}
+                  {moreTab === 'ENCYCLOPEDIA' && <EncyclopediaView />}
+                  {moreTab === 'TUTORIAL' && (
+                    <TutorialView onReplayOnboarding={onReplayOnboarding} />
+                  )}
+                  {moreTab === 'SETTINGS' && (
+                    <SettingsView onReplayOnboarding={onReplayOnboarding} />
+                  )}
+                </div>
+              )}
+            </Suspense>
           </div>
         )}
       </main>
@@ -418,6 +464,11 @@ export function MainShell({ onReplayOnboarding }: MainShellProps) {
         open={missionsOpen}
         onClose={() => setMissionsOpen(false)}
       />
+      {passOpen && (
+        <Suspense fallback={null}>
+          <DuelPassModal open={passOpen} onClose={() => setPassOpen(false)} />
+        </Suspense>
+      )}
       <CharacterProfileModal
         characterId={profileModalChar}
         onClose={() => setProfileModalChar(null)}

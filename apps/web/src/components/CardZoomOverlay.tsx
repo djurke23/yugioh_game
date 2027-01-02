@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { getCardDefinition } from '@yugioh/shared';
+import { DM_CARDS_LIST, getCardDefinition } from '@yugioh/shared';
 import { getRegisteredCardIds } from '@yugioh/engine';
 import { Link2, Shield, Sparkles, Swords, X } from 'lucide-react';
 import { useCardZoomStore } from '../stores/cardZoomStore';
+import { useProgressionStore } from '../stores/progressionStore';
+import { playSfx } from '../utils/soundFx';
 import {
   AttributeBadge,
   LevelStars,
@@ -16,13 +18,20 @@ const SCRIPTED_SET = new Set(getRegisteredCardIds());
 export function CardZoomOverlay() {
   const cardId = useCardZoomStore((s) => s.cardId);
   const stats = useCardZoomStore((s) => s.stats);
+  const openZoom = useCardZoomStore((s) => s.openZoom);
   const closeZoom = useCardZoomStore((s) => s.closeZoom);
+  const cardFinishes = useProgressionStore((s) => s.cardFinishes);
+  const craftPoints = useProgressionStore((s) => s.craftPoints);
+  const royalTickets = useProgressionStore((s) => s.royalTickets);
+  const upgradeCardFinish = useProgressionStore((s) => s.upgradeCardFinish);
   const [imgFallback, setImgFallback] = useState(false);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
+  const [upgradeMsg, setUpgradeMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setImgFallback(false);
-    setTilt({ rx: 0, ry: 0 });
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50 });
+    setUpgradeMsg(null);
   }, [cardId]);
 
   useEffect(() => {
@@ -48,15 +57,37 @@ export function CardZoomOverlay() {
       def.id === 33396948 ||
       def.id === 10000020);
 
+  const currentFinish = def ? (cardFinishes[def.id] ?? 'NORMAL') : 'NORMAL';
   const isRoyalFoil =
-    def !== null &&
-    (def.frameType === 'fusion' ||
-      def.frameType === 'synchro' ||
-      def.frameType === 'xyz' ||
-      def.frameType === 'link' ||
-      def.frameType === 'pendulum' ||
-      def.frameType === 'ritual' ||
-      (def.level ?? 0) >= 7);
+    currentFinish === 'ROYAL' ||
+    (def !== null &&
+      (def.frameType === 'fusion' ||
+        def.frameType === 'synchro' ||
+        def.frameType === 'xyz' ||
+        def.frameType === 'link' ||
+        def.frameType === 'pendulum' ||
+        def.frameType === 'ritual' ||
+        (def.level ?? 0) >= 7));
+
+  const relatedCards = useMemo(() => {
+    if (!def) return [];
+    const tokens = def.name
+      .split(/[\s\-:]+/)
+      .filter((t) => t.length >= 4 && !['Dragon', 'Dark', 'White', 'Black'].includes(t));
+    return DM_CARDS_LIST.filter((c) => c.id !== def.id)
+      .map((c) => {
+        let score = 0;
+        if (def.fusionMaterials?.includes(c.id)) score += 10;
+        if (c.fusionMaterials?.includes(def.id)) score += 10;
+        if (tokens.some((tok) => c.name.includes(tok) || c.description.includes(tok))) score += 5;
+        if (c.era === def.era && c.race === def.race) score += 3;
+        return { card: c, score };
+      })
+      .filter((x) => x.score >= 3)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map((x) => x.card);
+  }, [def]);
 
   if (typeof document === 'undefined') return null;
 
@@ -130,16 +161,21 @@ export function CardZoomOverlay() {
             </div>
 
             {/* Interactive 3D Tilt High-Res Card Artwork */}
-            <div className="p-4 flex flex-col items-center gap-3.5">
+            <div className="p-4 flex flex-col items-center gap-3 max-h-[82dvh] overflow-y-auto">
               <div
                 style={{ perspective: '900px' }}
                 onPointerMove={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
-                  const nx = (e.clientX - rect.left) / rect.width - 0.5;
-                  const ny = (e.clientY - rect.top) / rect.height - 0.5;
-                  setTilt({ rx: -ny * 22, ry: nx * 24 });
+                  const px = (e.clientX - rect.left) / rect.width;
+                  const py = (e.clientY - rect.top) / rect.height;
+                  setTilt({
+                    rx: -(py - 0.5) * 24,
+                    ry: (px - 0.5) * 26,
+                    gx: Math.round(px * 100),
+                    gy: Math.round(py * 100),
+                  });
                 }}
-                onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
+                onPointerLeave={() => setTilt({ rx: 0, ry: 0, gx: 50, gy: 50 })}
                 className="touch-none"
               >
                 <motion.div
@@ -159,6 +195,22 @@ export function CardZoomOverlay() {
                     onError={() => setImgFallback(true)}
                     className="w-full h-full object-cover"
                   />
+                  {/* Dynamic 3D Pointer-Tracked Prismatic Holo Glare */}
+                  <div
+                    className="pointer-events-none absolute inset-0 mix-blend-screen transition-opacity duration-150"
+                    style={{
+                      opacity: currentFinish === 'ROYAL' ? 0.65 : currentFinish === 'GLOSSY' ? 0.42 : 0.25,
+                      background:
+                        currentFinish === 'ROYAL'
+                          ? `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.75) 0%, rgba(56,189,248,0.45) 24%, rgba(232,121,249,0.45) 48%, rgba(251,191,36,0.35) 70%, transparent 90%)`
+                          : `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.6) 0%, rgba(251,191,36,0.2) 38%, transparent 72%)`,
+                    }}
+                  />
+                  {currentFinish !== 'NORMAL' && (
+                    <span className="pointer-events-none absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 bg-gradient-to-r from-cyan-300 via-amber-200 to-fuchsia-300 text-[9px] font-hud font-black text-slate-950 shadow">
+                      {currentFinish === 'ROYAL' ? '🌈 ROYAL FINISH' : '✨ GLOSSY'}
+                    </span>
+                  )}
                 </motion.div>
               </div>
 
@@ -192,12 +244,88 @@ export function CardZoomOverlay() {
               </div>
 
               {/* Full Effect Text */}
-              <div className="w-full border border-white/15 bg-slate-950/92 p-3 text-xs sm:text-sm text-slate-100 leading-relaxed max-h-36 overflow-y-auto">
+              <div className="w-full border border-white/15 bg-slate-950/92 p-3 text-xs sm:text-sm text-slate-100 leading-relaxed max-h-32 overflow-y-auto">
                 {def.description}
               </div>
 
+              {/* Glossy / Royal Finish Upgrade Bar */}
+              {currentFinish !== 'ROYAL' && (
+                <div className="w-full rounded-xl border border-cyan-400/35 bg-slate-950/85 p-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-[10px] font-hud">
+                    <span className="text-cyan-300 font-bold">
+                      NADOGRADI SJAJ ({currentFinish})
+                    </span>
+                    <span className="text-slate-400">
+                      {craftPoints} CP · 🌈 {royalTickets} Ticket
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {currentFinish === 'NORMAL' && (
+                      <button
+                        type="button"
+                        disabled={craftPoints < 35}
+                        onClick={() => {
+                          if (upgradeCardFinish(def.id, 'GLOSSY', false)) {
+                            playSfx('ace_summon');
+                            setUpgradeMsg('✨ Nadograđeno u GLOSSY!');
+                          }
+                        }}
+                        className="flex-1 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-35 py-1 px-2 text-[10px] font-hud font-bold text-amber-200 cursor-pointer"
+                      >
+                        ✨ Glossy (35 CP)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={royalTickets < 1 && craftPoints < 90}
+                      onClick={() => {
+                        const useTix = royalTickets >= 1;
+                        if (upgradeCardFinish(def.id, 'ROYAL', useTix)) {
+                          playSfx('royal_pull');
+                          setUpgradeMsg('🌈 Nadograđeno u ROYAL FINISH!');
+                        }
+                      }}
+                      className="flex-1 rounded-lg bg-gradient-to-r from-cyan-400 via-amber-300 to-fuchsia-400 disabled:opacity-35 py-1 px-2 text-[10px] font-hud font-black text-slate-950 cursor-pointer"
+                    >
+                      {royalTickets >= 1
+                        ? `🌈 ROYAL (1 Ticket)`
+                        : '🌈 ROYAL (90 CP)'}
+                    </button>
+                  </div>
+                  {upgradeMsg && (
+                    <div className="text-[10px] font-bold text-emerald-300 text-center">
+                      {upgradeMsg}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Related / Synergy Cards Strip */}
+              {relatedCards.length > 0 && (
+                <div className="w-full space-y-1">
+                  <div className="text-[9.5px] font-hud font-bold uppercase text-amber-300">
+                    POVEZANE KARTE / SINERGIJE:
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {relatedCards.map((rc) => (
+                      <button
+                        key={rc.id}
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          openZoom(rc.id);
+                        }}
+                        className="rounded-lg border border-white/15 bg-slate-950/80 hover:border-amber-400/60 px-2 py-1 text-left text-[10px] font-bold text-slate-200 truncate cursor-pointer"
+                      >
+                        {rc.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="text-[10px] font-hud tracking-wider text-slate-400">
-                PREVLAČI PRSTOM ZA 3D SJAJ · TAPNI VAN ZA ZATVARANJE
+                PREVLAČI PRSTOM ZA 3D HOLO SJAJ · TAPNI VAN ZA ZATVARANJE
               </div>
             </div>
           </motion.div>

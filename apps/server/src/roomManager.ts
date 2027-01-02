@@ -16,11 +16,14 @@ import {
   type CreateRoomPayload,
   type FormatId,
   type JoinRoomPayload,
+  type MatchType,
   type QuickMatchPayload,
   type ReconnectRoomPayload,
   type RoomPlayerInfo,
   type RoomStateDTO,
   type RoomStatus,
+  type SpectateRoomPayload,
+  type SwapSideDeckPayload,
   type UpdateLoadoutPayload,
 } from '@yugioh/shared';
 
@@ -28,24 +31,35 @@ interface InternalRoomPlayer extends RoomPlayerInfo {
   sessionToken: string;
   mainDeck: number[];
   extraDeck: number[];
+  sideDeck: number[];
   disconnectDeadline: number | null;
+}
+
+interface InternalSpectator {
+  socketId: string;
+  name: string;
 }
 
 export interface RoomRecord {
   code: string;
   formatId: FormatId;
+  matchType: MatchType;
+  matchScore: { P1: number; P2: number };
+  currentGameNumber: number;
   status: RoomStatus;
   hostSocketId: string;
   turnTimerSeconds: number;
   turnTimeLeft: number;
   lastTimerOwner: PlayerId;
   players: InternalRoomPlayer[];
+  spectators: InternalSpectator[];
   gameState: GameState | null;
 }
 
 export interface ProjectedBroadcast {
   socketId: string;
   playerId: PlayerId;
+  isSpectator?: boolean;
   state: ProjectedGameState;
   events: GameEvent[];
   turnTimeLeft: number;
@@ -100,6 +114,10 @@ export class RoomManager {
     return {
       code: room.code,
       formatId: room.formatId,
+      matchType: room.matchType,
+      matchScore: { ...room.matchScore },
+      currentGameNumber: room.currentGameNumber,
+      spectatorCount: room.spectators.length,
       status: room.status,
       hostSocketId: room.hostSocketId,
       turnTimerSeconds: room.turnTimerSeconds,
@@ -112,6 +130,7 @@ export class RoomManager {
         deckName: p.deckName,
         mainDeckCount: p.mainDeck.length,
         extraDeckCount: p.extraDeck.length,
+        sideDeckCount: p.sideDeck.length,
         ready: p.ready,
         connected: p.connected,
         disconnectSecondsLeft:
@@ -145,6 +164,9 @@ export class RoomManager {
     const room: RoomRecord = {
       code,
       formatId: payload.formatId,
+      matchType: payload.matchType ?? 'BO1',
+      matchScore: { P1: 0, P2: 0 },
+      currentGameNumber: 1,
       status: 'LOBBY',
       hostSocketId: socketId,
       turnTimerSeconds,
@@ -161,13 +183,16 @@ export class RoomManager {
           deckName: payload.deckName,
           mainDeck: [...payload.mainDeck],
           extraDeck: [...payload.extraDeck],
+          sideDeck: [...(payload.sideDeck ?? [])],
           mainDeckCount: payload.mainDeck.length,
           extraDeckCount: payload.extraDeck.length,
+          sideDeckCount: (payload.sideDeck ?? []).length,
           ready: true,
           connected: true,
           disconnectDeadline: null,
         },
       ],
+      spectators: [],
       gameState: null,
     };
 
@@ -218,8 +243,10 @@ export class RoomManager {
       deckName: payload.deckName,
       mainDeck: [...payload.mainDeck],
       extraDeck: [...payload.extraDeck],
+      sideDeck: [...(payload.sideDeck ?? [])],
       mainDeckCount: payload.mainDeck.length,
       extraDeckCount: payload.extraDeck.length,
+      sideDeckCount: (payload.sideDeck ?? []).length,
       ready: false,
       connected: true,
       disconnectDeadline: null,
@@ -227,6 +254,85 @@ export class RoomManager {
 
     this.socketToRoom.set(socketId, code);
     return { room, sessionToken };
+  }
+
+  /**
+   * Spectator Mode: lets additional viewers join any room by code and watch live!
+   */
+  spectateRoom(
+    socketId: string,
+    payload: SpectateRoomPayload,
+  ): {
+    room?: RoomRecord;
+    broadcasts?: ProjectedBroadcast[];
+    error?: string;
+  } {
+    this.leaveQueue(socketId);
+    this.leaveRoom(socketId, true);
+
+    const code = payload.code.trim().toUpperCase();
+    const room = this.rooms.get(code);
+    if (!room) {
+      return { error: `Soba "${code}" ne postoji.` };
+    }
+    if (room.spectators.length >= 12) {
+      return { error: 'Maksimalan broj gledalaca (12) je dostignut.' };
+    }
+
+    room.spectators.push({
+      socketId,
+      name: payload.spectatorName,
+    });
+    this.socketToRoom.set(socketId, code);
+
+    const broadcasts = room.gameState
+      ? [
+          {
+            socketId,
+            playerId: 'P1' as PlayerId,
+            isSpectator: true,
+            state: projectStateForPlayer(room.gameState, 'P1'),
+            events: [
+              {
+                type: 'LOG' as const,
+                message: `👁️ Gledalac ${payload.spectatorName} se priključio prenosu uživo!`,
+              },
+            ],
+            turnTimeLeft: room.turnTimeLeft,
+          },
+        ]
+      : undefined;
+
+    return { room, broadcasts };
+  }
+
+  /**
+   * Best-of-3 Side Deck Swap between games (or in Lobby)!
+   */
+  swapSideDeck(
+    socketId: string,
+    payload: SwapSideDeckPayload,
+  ): { room?: RoomRecord; error?: string } {
+    const room = this.getRoomBySocket(socketId);
+    if (!room) return { error: 'Nisi u sobi.' };
+    if (room.status === 'IN_DUEL') {
+      return { error: 'Side Deck zamena je moguća samo između partija ili u lobiju.' };
+    }
+    const player = room.players.find((p) => p.socketId === socketId);
+    if (!player) return { error: 'Gledaoci ne mogu menjati špil.' };
+
+    const check = validateDeck(payload.mainDeck, payload.extraDeck, room.formatId);
+    if (!check.valid) {
+      return { error: `Nevalidan špil nakon Side Deck zamene: ${check.errors[0]}` };
+    }
+
+    player.mainDeck = [...payload.mainDeck];
+    player.extraDeck = [...payload.extraDeck];
+    player.sideDeck = [...payload.sideDeck];
+    player.mainDeckCount = payload.mainDeck.length;
+    player.extraDeckCount = payload.extraDeck.length;
+    player.sideDeckCount = payload.sideDeck.length;
+    return { room };
   }
 
   /**
@@ -376,8 +482,10 @@ export class RoomManager {
     player.deckName = payload.deckName;
     player.mainDeck = [...payload.mainDeck];
     player.extraDeck = [...payload.extraDeck];
+    player.sideDeck = [...(payload.sideDeck ?? player.sideDeck)];
     player.mainDeckCount = payload.mainDeck.length;
     player.extraDeckCount = payload.extraDeck.length;
+    player.sideDeckCount = player.sideDeck.length;
     return { room };
   }
 
@@ -452,7 +560,7 @@ export class RoomManager {
     };
   }
 
-  /** Instant Rematch inside the same room without re-entering a code! */
+  /** Instant Rematch / Next Game in BO3 inside the same room without re-entering a code! */
   rematch(socketId: string): {
     room?: RoomRecord;
     broadcasts?: ProjectedBroadcast[];
@@ -465,6 +573,15 @@ export class RoomManager {
     }
     if (room.status !== 'FINISHED') {
       return { error: 'Revanš je moguć tek kada se duel završi.' };
+    }
+    const bo3Finished =
+      room.matchType === 'BO3' &&
+      (room.matchScore.P1 >= 2 || room.matchScore.P2 >= 2);
+    if (room.matchType === 'BO1' || bo3Finished) {
+      room.matchScore = { P1: 0, P2: 0 };
+      room.currentGameNumber = 1;
+    } else {
+      room.currentGameNumber += 1;
     }
     for (const p of room.players) p.ready = true;
     return this.startMatch(room.hostSocketId);
@@ -499,6 +616,9 @@ export class RoomManager {
 
     if (room.gameState.winnerId) {
       room.status = 'FINISHED';
+      if (room.matchType === 'BO3') {
+        room.matchScore[room.gameState.winnerId] += 1;
+      }
     }
 
     return {
@@ -520,6 +640,9 @@ export class RoomManager {
     room.gameState.winnerId = winnerId;
     room.gameState.winReason = `${player.name} se predao (Surrender).`;
     room.status = 'FINISHED';
+    if (room.matchType === 'BO3') {
+      room.matchScore[winnerId] += 1;
+    }
 
     return {
       room,
@@ -555,6 +678,13 @@ export class RoomManager {
     if (!room) {
       this.socketToRoom.delete(socketId);
       return {};
+    }
+
+    // If a spectator leaves, simply remove them without affecting the duel!
+    if (room.spectators.some((sp) => sp.socketId === socketId)) {
+      room.spectators = room.spectators.filter((sp) => sp.socketId !== socketId);
+      this.socketToRoom.delete(socketId);
+      return { room };
     }
 
     const leaving = room.players.find((p) => p.socketId === socketId);
@@ -750,14 +880,29 @@ export class RoomManager {
     events: GameEvent[],
   ): ProjectedBroadcast[] {
     if (!room.gameState) return [];
-    return room.players
+    const playerBroadcasts: ProjectedBroadcast[] = room.players
       .filter((p) => p.connected)
       .map((p) => ({
         socketId: p.socketId,
         playerId: p.playerId,
+        isSpectator: false,
         state: projectStateForPlayer(room.gameState!, p.playerId),
         events: events.map((ev) => sanitizeEventForPlayer(ev, p.playerId)),
         turnTimeLeft: room.turnTimeLeft,
       }));
+
+    // Broadcast live sanitized state to all connected Spectators!
+    const spectatorState = projectStateForPlayer(room.gameState, 'P1');
+    const spectatorEvents = events.map((ev) => sanitizeEventForPlayer(ev, 'P1'));
+    const spectatorBroadcasts: ProjectedBroadcast[] = room.spectators.map((sp) => ({
+      socketId: sp.socketId,
+      playerId: 'P1',
+      isSpectator: true,
+      state: spectatorState,
+      events: spectatorEvents,
+      turnTimeLeft: room.turnTimeLeft,
+    }));
+
+    return [...playerBroadcasts, ...spectatorBroadcasts];
   }
 }

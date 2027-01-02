@@ -30,6 +30,10 @@ import {
   ACADEMY_QUIZ_QUESTIONS,
   RETRO_META_DECKS,
 } from '../data/learnRetroData';
+import {
+  exportPuzzleCode,
+  useCustomPuzzleStore,
+} from '../stores/customPuzzleStore';
 import { useDeckStore } from '../stores/deckStore';
 import { useDuelStore } from '../stores/duelStore';
 import { useProgressionStore } from '../stores/progressionStore';
@@ -38,6 +42,8 @@ import { useSealedStore } from '../stores/sealedStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { triggerGameHaptic, triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { PuzzleCreatorModal } from './PuzzleCreatorModal';
+import { ReplayTheaterModal } from './ReplayTheaterModal';
 import {
   CraftPointIcon,
   DuelGemIcon,
@@ -136,13 +142,24 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
   const resetOnboarding = useSettingsStore((s) => s.resetOnboarding);
   const preferredCharacter = useSettingsStore((s) => s.preferredCharacter);
   const startPuzzle = useDuelStore((s) => s.startPuzzle);
+  const startCustomPuzzle = useDuelStore((s) => s.startCustomPuzzle);
   const startDuel = useDuelStore((s) => s.startDuel);
+  const customPuzzles = useCustomPuzzleStore((s) => s.puzzles);
+  const importPuzzleCode = useCustomPuzzleStore((s) => s.importPuzzleCode);
+  const deleteCustomPuzzle = useCustomPuzzleStore((s) => s.deletePuzzle);
+  const [puzzleCreatorOpen, setPuzzleCreatorOpen] = useState(false);
+  const [puzzleImportCode, setPuzzleImportCode] = useState('');
+  const [puzzleToast, setPuzzleToast] = useState<string | null>(null);
   const clearedPuzzles = useProgressionStore((s) => s.clearedPuzzles);
   const addRewardCurrency = useProgressionStore((s) => s.addRewardCurrency);
   const savePresetDeck = useDeckStore((s) => s.savePresetDeck);
   const replays = useReplayStore((s) => s.replays);
   const deleteReplay = useReplayStore((s) => s.deleteReplay);
+  const importReplayCode = useReplayStore((s) => s.importReplayCode);
   const [activeReplayId, setActiveReplayId] = useState<string | null>(null);
+  const [theaterReplayId, setTheaterReplayId] = useState<string | null>(null);
+  const [replayImportCode, setReplayImportCode] = useState('');
+  const [replayImportMsg, setReplayImportMsg] = useState<string | null>(null);
   const [replayStep, setReplayStep] = useState<number>(1);
 
   const sealedRun = useSealedStore((s) => s.run);
@@ -633,7 +650,111 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
       )}
 
       {tab === 'PUZZLES' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="space-y-4">
+          {/* Custom Puzzle Creator & YGO-PUZZLE Import Bar */}
+          <div className="md-panel-gold p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setPuzzleCreatorOpen(true);
+              }}
+              className="ygo-btn-gold px-4 py-2 text-xs font-hud font-black text-slate-950 cursor-pointer shrink-0"
+            >
+              + NAPRAVI ZAGONETKU
+            </button>
+            <input
+              type="text"
+              value={puzzleImportCode}
+              onChange={(e) => setPuzzleImportCode(e.target.value)}
+              placeholder="Nalepi YGO-PUZZLE:... kod za uvoz tuđe zagonetke"
+              className="flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-1.5 text-xs font-mono text-amber-200 focus:outline-none focus:border-amber-400"
+            />
+            <button
+              type="button"
+              disabled={!puzzleImportCode.trim()}
+              onClick={() => {
+                const imported = importPuzzleCode(puzzleImportCode);
+                if (imported) {
+                  playSfx('victory');
+                  setPuzzleImportCode('');
+                  setPuzzleToast(`✓ Uvezena zagonetka: ${imported.title}`);
+                } else {
+                  playSfx('destroy');
+                  setPuzzleToast('✕ Neispravan YGO-PUZZLE kod.');
+                }
+                setTimeout(() => setPuzzleToast(null), 2800);
+              }}
+              className="ygo-btn-cyan disabled:opacity-40 px-3.5 py-2 text-[10px] font-hud font-black text-slate-950 cursor-pointer shrink-0"
+            >
+              UVEZI KOD
+            </button>
+          </div>
+          {puzzleToast && (
+            <div className="text-xs font-bold text-emerald-300 px-1">{puzzleToast}</div>
+          )}
+
+          {/* User / Community Custom Puzzles */}
+          {customPuzzles.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-hud font-black uppercase text-amber-300">
+                🛠️ MOJE &amp; UVEZENE ZAGONETKE ({customPuzzles.length})
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {customPuzzles.map((cp) => (
+                  <div
+                    key={cp.id}
+                    className="md-panel border-fuchsia-400/45 p-3.5 flex flex-col justify-between gap-2.5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="font-display font-bold uppercase text-sm text-white">
+                          {cp.title}
+                        </h4>
+                        <span className="text-[10px] font-hud text-rose-300">
+                          Boss {cp.p2Lp} LP
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5">{cp.objective}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('ace_summon');
+                          startCustomPuzzle(cp);
+                        }}
+                        className="flex-1 ygo-btn-gold py-1.5 text-[10px] font-hud font-black text-slate-950 cursor-pointer"
+                      >
+                        IGRAJ UŽIVO ▶
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(exportPuzzleCode(cp));
+                          playSfx('click');
+                          setPuzzleToast(`✓ Kopiran YGO-PUZZLE kod za "${cp.title}"!`);
+                          setTimeout(() => setPuzzleToast(null), 2600);
+                        }}
+                        className="ygo-btn-metal border border-sky-400/45 px-2.5 py-1.5 text-[10px] font-hud text-sky-200 cursor-pointer"
+                      >
+                        PODELI
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteCustomPuzzle(cp.id)}
+                        className="ygo-btn-metal border border-white/15 p-1.5 text-slate-400 hover:text-rose-400 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {DUEL_PUZZLES.map((pz) => {
             const cleared = clearedPuzzles.includes(pz.id);
             const hintShown = Boolean(revealedHints[pz.id]);
@@ -749,6 +870,7 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
@@ -1067,6 +1189,42 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
 
       {tab === 'REPLAYS' && (
         <div className="space-y-3">
+          {/* Import Replay Code Bar */}
+          <div className="md-panel border-sky-400/40 p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              type="text"
+              value={replayImportCode}
+              onChange={(e) => setReplayImportCode(e.target.value)}
+              placeholder="Nalepi YGO-REPLAY:... kod za uvoz tuđe reprize"
+              className="flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-1.5 text-xs font-mono text-sky-200 focus:outline-none focus:border-amber-400"
+            />
+            <button
+              type="button"
+              disabled={!replayImportCode.trim()}
+              onClick={() => {
+                const imported = importReplayCode(replayImportCode);
+                if (imported) {
+                  playSfx('victory');
+                  setReplayImportCode('');
+                  setReplayImportMsg(`✓ Uvezena repriza: ${imported.p1Name} vs ${imported.p2Name}`);
+                  if (imported.initOptions) setTheaterReplayId(imported.id);
+                } else {
+                  playSfx('destroy');
+                  setReplayImportMsg('✕ Nevažeći replay kod.');
+                }
+                setTimeout(() => setReplayImportMsg(null), 3200);
+              }}
+              className="ygo-btn-cyan disabled:opacity-40 px-3.5 py-1.5 text-[10px] font-hud font-black text-slate-950 cursor-pointer shrink-0"
+            >
+              UVEZI REPRIZU
+            </button>
+          </div>
+          {replayImportMsg && (
+            <div className="text-xs font-bold text-amber-300 px-1">
+              {replayImportMsg}
+            </div>
+          )}
+
           {replays.length === 0 ? (
             <div className="md-panel p-6 text-center space-y-2">
               <Play className="w-8 h-8 text-amber-400 mx-auto opacity-80" />
@@ -1074,13 +1232,14 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                 Još nema snimljenih repriza
               </div>
               <p className="text-xs text-slate-400">
-                Odigraj bilo koji duel — poslednjih 10 mečeva se automatski snimaju za pregled potez po potez!
+                Odigraj bilo koji duel — poslednjih 12 mečeva se automatski snimaju za Vizuelni Replay Theater (Play/Pause/2x/3x/Share)!
               </p>
             </div>
           ) : (
             replays.map((rep) => {
               const isOpen = activeReplayId === rep.id;
               const visibleMoves = isOpen ? rep.moves.slice(0, replayStep) : [];
+              const hasTheater = Boolean(rep.initOptions);
               return (
                 <div key={rep.id} className="md-panel p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1092,6 +1251,11 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                         <span className="bg-amber-400/20 border border-amber-400/45 px-1.5 py-0.5 text-[9px] font-hud font-bold text-amber-300">
                           {rep.formatId === 'CLASSIC_DM' ? '8000 LP' : '4000 LP'} · T{rep.turns}
                         </span>
+                        {hasTheater && (
+                          <span className="bg-emerald-500/20 border border-emerald-400/50 px-1.5 py-0.5 text-[8.5px] font-hud font-black text-emerald-200">
+                            🎬 3D THEATER
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] text-emerald-300 font-bold mt-0.5 flex items-center gap-1.5">
                         <YgoCupTrophyIcon className="w-3.5 h-3.5 shrink-0" />
@@ -1102,6 +1266,19 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                     </div>
 
                     <div className="flex items-center gap-1.5">
+                      {hasTheater && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSfx('ace_summon');
+                            setTheaterReplayId(rep.id);
+                          }}
+                          className="ygo-btn-gold px-3 py-1.5 text-[10px] font-hud font-black text-slate-950 cursor-pointer flex items-center gap-1"
+                        >
+                          <Play className="w-3 h-3 fill-slate-950" />
+                          THEATER
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -1115,7 +1292,7 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
                         }}
                         className="ygo-btn-cyan px-3 py-1.5 text-[10px] font-hud font-black text-slate-950 cursor-pointer"
                       >
-                        {isOpen ? 'ZATVORI' : 'GLEDAJ'}
+                        {isOpen ? 'ZATVORI' : 'LOG'}
                       </button>
                       <button
                         type="button"
@@ -1191,6 +1368,14 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
           )}
         </div>
       )}
+      <ReplayTheaterModal
+        replay={replays.find((r) => r.id === theaterReplayId) ?? null}
+        onClose={() => setTheaterReplayId(null)}
+      />
+      <PuzzleCreatorModal
+        open={puzzleCreatorOpen}
+        onClose={() => setPuzzleCreatorOpen(false)}
+      />
     </div>
   );
 }

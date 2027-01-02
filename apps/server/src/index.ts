@@ -6,6 +6,8 @@ import {
   JoinRoomSchema,
   QuickMatchSchema,
   ReconnectRoomSchema,
+  SpectateRoomSchema,
+  SwapSideDeckSchema,
   UpdateLoadoutSchema,
 } from '@yugioh/shared';
 import { RoomManager } from './roomManager.js';
@@ -51,6 +53,7 @@ function emitBroadcasts(
       state: b.state,
       events: b.events,
       yourPlayerId: b.playerId,
+      isSpectator: Boolean(b.isSpectator),
       turnTimeLeft: b.turnTimeLeft,
     });
   }
@@ -98,6 +101,39 @@ io.on('connection', (socket) => {
     }
     void socket.join(room.code);
     socket.emit('room:session', { code: room.code, sessionToken });
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+  });
+
+  socket.on('room:spectate', (rawPayload) => {
+    const parsed = SpectateRoomSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      socket.emit('room:error', { message: 'Neispravan kod sobe za gledanje.' });
+      return;
+    }
+    const { room, broadcasts, error } = manager.spectateRoom(
+      socket.id,
+      parsed.data,
+    );
+    if (error || !room) {
+      socket.emit('room:error', { message: error ?? 'Gledanje nije uspelo.' });
+      return;
+    }
+    void socket.join(room.code);
+    io.to(room.code).emit('room:state', manager.toDTO(room));
+    emitBroadcasts(broadcasts);
+  });
+
+  socket.on('room:side_deck', (rawPayload) => {
+    const parsed = SwapSideDeckSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      socket.emit('room:error', { message: 'Neispravan Side Deck zahtev.' });
+      return;
+    }
+    const { room, error } = manager.swapSideDeck(socket.id, parsed.data);
+    if (error || !room) {
+      socket.emit('room:error', { message: error ?? 'Side Deck zamena nije uspela.' });
+      return;
+    }
     io.to(room.code).emit('room:state', manager.toDTO(room));
   });
 
@@ -229,11 +265,13 @@ io.on('connection', (socket) => {
     const room = manager.getRoomBySocket(socket.id);
     if (!room) return;
     const player = room.players.find((p) => p.socketId === socket.id);
+    const spectator = room.spectators.find((sp) => sp.socketId === socket.id);
+    const senderName = player?.name ?? (spectator ? `👁️ ${spectator.name}` : null);
     const trimmed = String(message ?? '').trim().slice(0, 200);
-    if (!player || !trimmed) return;
+    if (!senderName || !trimmed) return;
     io.to(room.code).emit('room:chat', {
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      sender: player.name,
+      sender: senderName,
       message: trimmed,
       timestamp: Date.now(),
     });

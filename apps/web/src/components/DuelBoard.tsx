@@ -7,6 +7,8 @@ import {
   getCardsInZone,
   getEffectiveStats,
   getOpponent,
+  getPendulumScales,
+  getPendulumSummonableCards,
   getSkillDefinition,
   getSummonableLinkMonsters,
   getSummonableSynchroMonsters,
@@ -45,6 +47,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCardZoomStore } from '../stores/cardZoomStore';
+import { TOWER_RELICS } from '../stores/duelTowerStore';
 import { useDuelStore, type FloatingLpDelta } from '../stores/duelStore';
 import { useMultiplayerStore } from '../stores/multiplayerStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -119,6 +122,9 @@ export function DuelBoard() {
   const campaignContext = useDuelStore((s) => s.campaignContext);
   const activePuzzleId = useDuelStore((s) => s.activePuzzleId);
   const activePuzzle = activePuzzleId ? getDuelPuzzle(activePuzzleId) : null;
+  const practiceMode = useDuelStore((s) => s.practiceMode);
+  const towerMatch = useDuelStore((s) => s.towerMatch);
+  const resetPracticeHand = useDuelStore((s) => s.resetPracticeHand);
   const victoryRewards = useDuelStore((s) => s.victoryRewards);
   const matchStats = useDuelStore((s) => s.matchStats);
   const onlineTurnTimeLeft = useDuelStore((s) => s.onlineTurnTimeLeft);
@@ -128,6 +134,7 @@ export function DuelBoard() {
   const surrenderOnline = useMultiplayerStore((s) => s.surrender);
   const requestOnlineRematch = useMultiplayerStore((s) => s.requestRematch);
   const onlineRoom = useMultiplayerStore((s) => s.room);
+  const isOnlineSpectator = useMultiplayerStore((s) => s.isSpectator);
   const activeEmote = useMultiplayerStore((s) => s.activeEmote);
   const sendEmote = useMultiplayerStore((s) => s.sendEmote);
   const disconnectedPlayer =
@@ -326,7 +333,10 @@ export function DuelBoard() {
   const slots = Array.from({ length: slotCount }, (_, i) => i);
 
   const isViewerTurn =
-    gameState.activePlayerId === viewerId && !gameState.pendingPrompt && !aiThinking;
+    !(mode === 'ONLINE_PVP' && isOnlineSpectator) &&
+    gameState.activePlayerId === viewerId &&
+    !gameState.pendingPrompt &&
+    !aiThinking;
 
   const viewerHand = getCardsInZone(gameState, viewerId, 'HAND');
   const oppHand = getCardsInZone(gameState, oppId, 'HAND');
@@ -344,6 +354,20 @@ export function DuelBoard() {
   const summonableLinks = isViewerTurn
     ? getSummonableLinkMonsters(gameState, viewerId)
     : [];
+  const pendulumScales = getPendulumScales(gameState, viewerId);
+  const pendulumSummonables = isViewerTurn
+    ? getPendulumSummonableCards(gameState, viewerId)
+    : [];
+  const activeFieldCard =
+    (viewerField?.faceUp ? viewerField : null) ??
+    (oppField?.faceUp ? oppField : null);
+  const oppSetBackrowCount = getCardsInZone(gameState, oppId, 'SPELL_TRAP').filter(
+    (c) => !c.faceUp,
+  ).length;
+  const isCriticalLp = !gameState.winnerId && viewer.lp > 0 && viewer.lp <= 1000;
+  const activeRelicDefs = (viewer.relics ?? [])
+    .map((id) => TOWER_RELICS.find((r) => r.id === id))
+    .filter((r): r is NonNullable<typeof r> => Boolean(r));
 
   const chainLinkMap = new Map<string, number>();
   for (const link of gameState.chain) {
@@ -1022,12 +1046,23 @@ export function DuelBoard() {
             themeId={duelMatTheme}
             climax={isClimax}
             cameraPulse={cameraPulseActive}
+            activeFieldCardId={activeFieldCard?.cardId ?? null}
             aceMonsters={activeBoardAces}
           />
         ) : (
           <div
             className="pointer-events-none absolute inset-0 z-0 opacity-22 bg-cover bg-center"
             style={{ backgroundImage: `url(${activeTheme.matImage})` }}
+          />
+        )}
+
+        {/* Critical LP <= 1000 Crimson Heartbeat Vignette */}
+        {isCriticalLp && (
+          <div
+            className="pointer-events-none absolute inset-0 z-[5] animate-pulse"
+            style={{
+              boxShadow: 'inset 0 0 68px rgba(244,63,94,0.52)',
+            }}
           />
         )}
 
@@ -1076,6 +1111,40 @@ export function DuelBoard() {
               >
                 <Flag className="w-4 h-4" />
               </button>
+            )}
+            {practiceMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('draw');
+                  resetPracticeHand();
+                }}
+                className="rounded-lg border border-emerald-400/60 bg-emerald-500/20 hover:bg-emerald-500/30 px-2 py-1 text-[10px] font-hud font-bold text-emerald-200 cursor-pointer flex items-center gap-1"
+                title="Izvuci novu trening ruku odmah!"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>NOVA RUKA</span>
+              </button>
+            )}
+            {activeFieldCard && (
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-sky-400/45 bg-sky-950/70 px-2 py-0.5 text-[9.5px] font-hud font-bold text-sky-200">
+                🌐 {getCardDefinition(activeFieldCard.cardId).name}
+              </span>
+            )}
+            {towerMatch && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/55 bg-amber-950/75 px-2 py-0.5 text-[9.5px] font-hud font-bold text-amber-200">
+                🗼 TOWER
+              </span>
+            )}
+            {mode === 'ONLINE_PVP' && isOnlineSpectator && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/65 bg-fuchsia-950/75 px-2 py-0.5 text-[9.5px] font-hud font-black text-fuchsia-200">
+                👁️ SPECTATOR LIVE
+              </span>
+            )}
+            {mode === 'ONLINE_PVP' && onlineRoom?.matchType === 'BO3' && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/55 bg-sky-950/75 px-2 py-0.5 text-[9.5px] font-hud font-black text-sky-200">
+                BO3 · {onlineRoom.matchScore.P1}–{onlineRoom.matchScore.P2}
+              </span>
             )}
             <button
               type="button"
@@ -1556,8 +1625,22 @@ export function DuelBoard() {
                         -{attackerStats.atk} LP
                       </span>
                     )}
+                    {oppSetBackrowCount > 0 && (
+                      <span className="rounded-full bg-amber-500/90 px-2 py-0.5 text-[9px] font-hud font-black text-slate-950">
+                        ⚠️ OPREZ: {oppSetBackrowCount} setovan(e) zamke!
+                      </span>
+                    )}
                   </button>
                 )}
+
+                {/* Backrow Tactical Warning Pill when attacking opponent monsters */}
+                {(attackingCardId || dragAttack) &&
+                  oppMonsters.length > 0 &&
+                  oppSetBackrowCount > 0 && (
+                    <div className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap rounded-full border border-amber-400/80 bg-slate-950/92 px-2.5 py-0.5 text-[9px] font-hud font-black text-amber-300 shadow-lg">
+                      ⚠️ Oprez: Protivnik ima {oppSetBackrowCount} setovanu kartu!
+                    </div>
+                  )}
 
                 {slots.map((slot) => {
                   const card = getSlotCard(oppId, 'MONSTER', slot);
@@ -1792,6 +1875,25 @@ export function DuelBoard() {
                 );
               })}
 
+              {/* ARC-V 1-Tap Pendulum Summon Button when Scales are set! */}
+              {pendulumSummonables.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('pendulum_summon');
+                    triggerHaptic('heavy');
+                    performAction({
+                      type: 'PENDULUM_SUMMON',
+                      playerId: viewerId,
+                    });
+                  }}
+                  className="rounded-lg bg-gradient-to-r from-emerald-400 via-teal-300 to-fuchsia-400 px-2.5 py-1.5 text-[10.5px] font-hud font-black text-slate-950 shadow-[0_0_22px_rgba(45,212,191,0.85)] flex items-center gap-1 cursor-pointer animate-pulse"
+                  title={`Pendulum Summon ★${pendulumScales.minLevel}–★${pendulumScales.maxLevel}`}
+                >
+                  <span>🌈 PENDULUM ({pendulumSummonables.length})</span>
+                </button>
+              )}
+
               {/* Duel Links Character Skill Button */}
               {viewer.skillId &&
                 getSkillDefinition(viewer.skillId).kind ===
@@ -1903,6 +2005,101 @@ export function DuelBoard() {
               )}
             </div>
           </div>
+
+          {/* Visual LIFO Chain Stack & Target Link Strip */}
+          <AnimatePresence>
+            {gameState.chain.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-xl border border-amber-400/60 bg-slate-950/90 px-2.5 py-1 shadow-[0_0_24px_rgba(251,191,36,0.35)]"
+              >
+                <span className="text-[9px] font-hud font-black uppercase tracking-wider text-amber-300 shrink-0">
+                  CHAIN (LIFO):
+                </span>
+                {[...gameState.chain].reverse().map((lnk, idx) => {
+                  const cDef = getCardDefinition(lnk.cardId);
+                  const tgtNames = lnk.targetIds
+                    .map((tid) => {
+                      const c = gameState.cards[tid];
+                      return c ? getCardDefinition(c.cardId).name : null;
+                    })
+                    .filter(Boolean);
+                  return (
+                    <div
+                      key={`${lnk.linkNumber}_${lnk.cardInstanceId}`}
+                      className="flex items-center gap-1 shrink-0 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px]"
+                    >
+                      <span className="font-hud font-black text-amber-300">
+                        CL{lnk.linkNumber}
+                      </span>
+                      <span className="font-bold text-white truncate max-w-[110px]">
+                        {cDef.name}
+                      </span>
+                      {tgtNames.length > 0 && (
+                        <span className="text-[9px] text-sky-300">
+                          → {tgtNames[0]}
+                        </span>
+                      )}
+                      {idx < gameState.chain.length - 1 && (
+                        <span className="text-amber-400/70 ml-1">▶</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* ARC-V Pendulum Scale Zones Strip (shown whenever Scales are set or a Pendulum card is in Hand) */}
+          {(pendulumScales.left ||
+            pendulumScales.right ||
+            viewerHand.some(
+              (c) => getCardDefinition(c.cardId).frameType === 'pendulum',
+            )) && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-teal-400/40 bg-teal-950/35 px-2.5 py-1 text-[10px]">
+              <button
+                type="button"
+                onClick={() =>
+                  pendulumScales.left && inspectCard(pendulumScales.left.cardId)
+                }
+                className="flex items-center gap-1.5 text-left cursor-pointer"
+              >
+                <span className="rounded bg-sky-500/30 border border-sky-400/60 px-1.5 py-0.5 font-hud font-black text-sky-200">
+                  L-SCALE: {pendulumScales.leftScale ?? '—'}
+                </span>
+                <span className="text-slate-200 font-semibold truncate max-w-[115px] hidden sm:inline">
+                  {pendulumScales.left
+                    ? getCardDefinition(pendulumScales.left.cardId).name
+                    : 'Prazno'}
+                </span>
+              </button>
+
+              <span className="font-hud text-[9.5px] font-bold text-teal-200">
+                {pendulumScales.minLevel !== null && pendulumScales.maxLevel !== null
+                  ? `🌈 Priziv ★${pendulumScales.minLevel}–★${pendulumScales.maxLevel}`
+                  : 'Postavi 2 Pendulum Skale'}
+              </span>
+
+              <button
+                type="button"
+                onClick={() =>
+                  pendulumScales.right && inspectCard(pendulumScales.right.cardId)
+                }
+                className="flex items-center gap-1.5 text-right cursor-pointer"
+              >
+                <span className="text-slate-200 font-semibold truncate max-w-[115px] hidden sm:inline">
+                  {pendulumScales.right
+                    ? getCardDefinition(pendulumScales.right.cardId).name
+                    : 'Prazno'}
+                </span>
+                <span className="rounded bg-rose-500/30 border border-rose-400/60 px-1.5 py-0.5 font-hud font-black text-rose-200">
+                  R-SCALE: {pendulumScales.rightScale ?? '—'}
+                </span>
+              </button>
+            </div>
+          )}
 
           {/* VIEWER SIDE (Translucent 3D Playmat Drop Target!) */}
           <div
@@ -2368,6 +2565,23 @@ export function DuelBoard() {
                   </div>
                 )}
 
+                {selectedActions?.canSetPendulumScale && selectedInstance && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('pendulum_summon');
+                      performAction({
+                        type: 'SET_PENDULUM_SCALE',
+                        playerId: viewerId,
+                        cardInstanceId: selectedInstance.instanceId,
+                      });
+                    }}
+                    className="rounded-lg bg-gradient-to-r from-teal-400 to-emerald-400 hover:brightness-110 px-3 py-1.5 text-xs font-hud font-black text-slate-950 cursor-pointer"
+                  >
+                    🔮 Scale {getCardDefinition(selectedInstance.cardId).pendulumScale}
+                  </button>
+                )}
+
                 {selectedActions?.canSetSpellTrap && (
                   <button
                     type="button"
@@ -2418,6 +2632,25 @@ export function DuelBoard() {
           }`}
         >
           <div className="max-w-4xl mx-auto space-y-2">
+            {/* Active Duel Tower Millennium Relics Strip */}
+            {activeRelicDefs.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span className="text-[9px] font-hud font-bold uppercase text-amber-300/90 shrink-0">
+                  RELIKVIJE:
+                </span>
+                {activeRelicDefs.map((rel) => (
+                  <span
+                    key={rel.id}
+                    title={rel.description}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-400/45 bg-amber-950/55 px-2 py-0.5 text-[9.5px] font-bold text-amber-100 shrink-0"
+                  >
+                    <span>{rel.iconLabel}</span>
+                    <span>{rel.name}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-2">
               <PlayerLpBar
                 name={viewer.name}

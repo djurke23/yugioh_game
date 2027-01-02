@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { getCardDefinition, type CardDefinition } from '@yugioh/shared';
+import { getCardDefinition, type CardDefinition, type CardFinish } from '@yugioh/shared';
 import type { EffectiveStats } from '@yugioh/engine';
 import { useCardZoomStore } from '../stores/cardZoomStore';
+import { useProgressionStore } from '../stores/progressionStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { playSfx } from '../utils/soundFx';
 import {
@@ -23,6 +24,8 @@ interface YugiohCardProps {
   disabled?: boolean;
   badge?: string;
   sleeve?: CardSleeveId;
+  /** Optional explicit card finish override (otherwise reads from player's owned finishes) */
+  finish?: CardFinish;
   /** Enable press-and-hold (long-press ~320ms) to open detailed zoomed card view */
   enableHoldZoom?: boolean;
   onClick?: () => void;
@@ -59,12 +62,17 @@ export function YugiohCard({
   disabled = false,
   badge,
   sleeve,
+  finish,
   enableHoldZoom = true,
   onClick,
   onHover,
 }: YugiohCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const openZoom = useCardZoomStore((s) => s.openZoom);
+  const ownedFinish = useProgressionStore((s) =>
+    cardId !== null ? s.cardFinishes[cardId] : undefined,
+  );
+  const activeFinish: CardFinish = finish ?? ownedFinish ?? 'NORMAL';
   const defaultSleeve = useSettingsStore((s) => s.cardSleeve);
   const activeSleeve = sleeve ?? defaultSleeve;
 
@@ -248,6 +256,31 @@ export function YugiohCard({
                 <StatBadge def={def} stats={stats} compact={size === 'xs' || size === 'sm'} inline />
               )}
             </div>
+          )}
+
+          {/* Master Duel Glossy / Royal Prismatic Finish Foil Overlay */}
+          {activeFinish === 'ROYAL' && (
+            <>
+              <div
+                className="pointer-events-none absolute inset-0 z-20 mix-blend-screen opacity-55"
+                style={{
+                  background:
+                    'linear-gradient(125deg, rgba(56,189,248,0.45) 0%, rgba(251,191,36,0.5) 28%, rgba(232,121,249,0.55) 56%, rgba(52,211,153,0.45) 82%, rgba(255,255,255,0.6) 100%)',
+                }}
+              />
+              <span className="pointer-events-none absolute top-0.5 left-0.5 z-30 rounded px-1 py-[1px] bg-gradient-to-r from-cyan-300 via-amber-200 to-fuchsia-300 text-[6.5px] font-hud font-black text-slate-950 shadow">
+                ROYAL
+              </span>
+            </>
+          )}
+          {activeFinish === 'GLOSSY' && (
+            <div
+              className="pointer-events-none absolute inset-0 z-20 opacity-40"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(255,255,255,0.48) 0%, transparent 45%, rgba(251,191,36,0.28) 100%)',
+              }}
+            />
           )}
         </div>
       )}

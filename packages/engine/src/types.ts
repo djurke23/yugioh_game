@@ -15,6 +15,8 @@ export type ZoneType =
   | 'MONSTER'
   | 'SPELL_TRAP'
   | 'FIELD'
+  | 'PENDULUM_L'
+  | 'PENDULUM_R'
   | 'GY'
   | 'BANISHED'
   | 'EXTRA'
@@ -55,12 +57,15 @@ export interface PlayerState {
   name: string;
   lp: number;
   normalSummonUsed: boolean;
+  pendulumSummonUsed?: boolean;
   accentColor: string;
   aceCardId: number;
   portraitUrl?: string;
   characterId?: CharacterId;
   skillId?: SkillId;
   skillUsesRemaining: number;
+  /** Passive Duel Tower Millennium Relics active for this player */
+  relics?: string[];
 }
 
 export interface StatModifier {
@@ -156,6 +161,10 @@ export type PromptContext =
   | {
       type: 'SKILL_DESTROY_ST';
       playerId: PlayerId;
+    }
+  | {
+      type: 'PENDULUM_SUMMON_SELECT';
+      playerId: PlayerId;
     };
 
 export interface ChainWindowState {
@@ -225,8 +234,16 @@ export type GameEvent =
       playerId: PlayerId;
       cardInstanceId: string;
       cardId: number;
-      summonType: 'NORMAL' | 'TRIBUTE' | 'FLIP' | 'SPECIAL' | 'FUSION' | 'SYNCHRO' | 'RITUAL' | 'XYZ' | 'LINK';
+      summonType: 'NORMAL' | 'TRIBUTE' | 'FLIP' | 'SPECIAL' | 'FUSION' | 'SYNCHRO' | 'RITUAL' | 'XYZ' | 'LINK' | 'PENDULUM';
       position: BattlePosition;
+    }
+  | {
+      type: 'PENDULUM_SCALE_SET';
+      playerId: PlayerId;
+      cardInstanceId: string;
+      cardId: number;
+      side: 'L' | 'R';
+      scale: number;
     }
   | { type: 'MONSTER_SET'; playerId: PlayerId; cardInstanceId: string }
   | { type: 'MONSTER_FLIPPED'; playerId: PlayerId; cardInstanceId: string; cardId: number }
@@ -320,6 +337,8 @@ export type GameAction =
   | { type: 'SYNCHRO_SUMMON'; playerId: PlayerId; synchroInstanceId: string }
   | { type: 'XYZ_SUMMON'; playerId: PlayerId; xyzInstanceId: string }
   | { type: 'LINK_SUMMON'; playerId: PlayerId; linkInstanceId: string }
+  | { type: 'SET_PENDULUM_SCALE'; playerId: PlayerId; cardInstanceId: string; side?: 'L' | 'R' }
+  | { type: 'PENDULUM_SUMMON'; playerId: PlayerId }
   | {
       type: 'SUBMIT_CHOICE';
       playerId: PlayerId;
@@ -348,6 +367,8 @@ export interface CreateGameOptions {
     portraitUrl?: string;
     characterId?: CharacterId;
     skillId?: SkillId;
+    startingLP?: number;
+    relics?: string[];
   };
   p2: {
     name: string;
@@ -358,6 +379,8 @@ export interface CreateGameOptions {
     portraitUrl?: string;
     characterId?: CharacterId;
     skillId?: SkillId;
+    startingLP?: number;
+    relics?: string[];
   };
   skipShuffle?: boolean;
 }

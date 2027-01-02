@@ -3856,5 +3856,715 @@
     "imageUrl": "https://images.ygoprodeck.com/images/cards_small/31829185.jpg",
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/31829185.jpg",
     "accentColor": "#a855f7"
+  },
+  {
+    "id": 89943723,
+    "name": "Elemental HERO Neos",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "normal",
+    "attribute": "LIGHT",
+    "race": "Warrior",
+    "level": 7,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Normal"
+    ],
+    "description": "A new Elemental HERO has arrived from Neo-Space! When he initiates a Contact Fusion with a Neo-Spacian his unknown powers are unleashed.",
+    "accentColor": "#ef4444",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/89943723.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/89943723.jpg"
+  },
+  {
+    "id": 25366484,
+    "name": "Elemental HERO Shining Flare Wingman",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "fusion",
+    "attribute": "LIGHT",
+    "race": "Warrior",
+    "level": 8,
+    "atk": 2500,
+    "def": 2100,
+    "subtypes": [
+      "Fusion",
+      "Effect"
+    ],
+    "fusionMaterials": [
+      35809262,
+      20721928
+    ],
+    "description": "\"Elemental HERO Flame Wingman\" + \"Elemental HERO Sparkman\". Gains 300 ATK for each \"Elemental HERO\" card in your GY. Inflicts battle-destroyed monster ATK as effect damage.",
+    "accentColor": "#f59e0b",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/25366484.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/25366484.jpg"
+  },
+  {
+    "id": 45906428,
+    "name": "Miracle Fusion",
+    "era": "GX",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "spellType": "Normal",
+    "description": "Fusion Summon 1 \"Elemental HERO\" Fusion Monster from your Extra Deck, by banishing Fusion Materials listed on it from your field or GY.",
+    "accentColor": "#14b8a6",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/45906428.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/45906428.jpg"
+  },
+  {
+    "id": 213326,
+    "name": "E - Emergency Call",
+    "era": "GX",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "spellType": "Normal",
+    "description": "Add 1 \"Elemental HERO\" monster from your Deck to your hand.",
+    "accentColor": "#ef4444",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/213326.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/213326.jpg"
+  },
+  {
+    "id": 10443957,
+    "name": "Cyber Dragon Infinity",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "attribute": "LIGHT",
+    "race": "Machine",
+    "level": 6,
+    "atk": 2100,
+    "def": 1600,
+    "subtypes": [
+      "Xyz",
+      "Effect"
+    ],
+    "description": "3 Level 6 LIGHT Machine monsters (or 2 Level 6 monsters). Gains 200 ATK for each material attached to it. Once per turn: You can detach 1 material; destroy 1 face-up Attack Position monster opponent controls.",
+    "accentColor": "#38bdf8",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/10443957.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/10443957.jpg"
+  },
+  {
+    "id": 23893227,
+    "name": "Cyber Dragon Core",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "LIGHT",
+    "race": "Machine",
+    "level": 2,
+    "atk": 400,
+    "def": 1500,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "When this card is Normal Summoned: Add 1 \"Cyber\" or \"Power Bond\" Spell from your Deck to your hand.",
+    "accentColor": "#0ea5e9",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/23893227.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/23893227.jpg"
+  },
+  {
+    "id": 35952884,
+    "name": "Shooting Quasar Dragon",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "level": 12,
+    "atk": 4000,
+    "def": 4000,
+    "subtypes": [
+      "Synchro",
+      "Effect"
+    ],
+    "description": "1 Tuner + 2+ non-Tuner monsters. Limit Over Accel Synchro! Can negate enemy effects and unleash devastating cosmic strikes.",
+    "accentColor": "#f8fafc",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/35952884.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/35952884.jpg"
+  },
+  {
+    "id": 24696097,
+    "name": "Shooting Star Dragon",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "attribute": "WIND",
+    "race": "Dragon",
+    "level": 10,
+    "atk": 3300,
+    "def": 2500,
+    "subtypes": [
+      "Synchro",
+      "Effect"
+    ],
+    "description": "1 Tuner + 1+ non-Tuner monsters. Accel Synchro evolution of Stardust Dragon! Protects your field from destruction.",
+    "accentColor": "#34d399",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/24696097.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/24696097.jpg"
+  },
+  {
+    "id": 21159309,
+    "name": "Majestic Star Dragon",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "attribute": "WIND",
+    "race": "Dragon",
+    "level": 10,
+    "atk": 3800,
+    "def": 3000,
+    "subtypes": [
+      "Synchro",
+      "Effect"
+    ],
+    "description": "1 Tuner + 1+ non-Tuner monsters. Radiates sovereign cosmic light that overwhelms any opponent monster.",
+    "accentColor": "#22d3ee",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/21159309.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/21159309.jpg"
+  },
+  {
+    "id": 97268402,
+    "name": "Effect Veiler",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "LIGHT",
+    "race": "Spellcaster",
+    "level": 1,
+    "atk": 0,
+    "def": 0,
+    "subtypes": [
+      "Tuner",
+      "Effect"
+    ],
+    "description": "Hand Trap (Quick Effect): You can send this card from your hand to the GY, then target 1 face-up monster your opponent controls; halve its ATK until the End Phase.",
+    "accentColor": "#a855f7",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/97268402.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/97268402.jpg"
+  },
+  {
+    "id": 19665973,
+    "name": "Battle Fader",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Fiend",
+    "level": 1,
+    "atk": 0,
+    "def": 0,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Hand Trap: When an opponent's monster declares a direct attack: You can Special Summon this card from your hand in Defense Position, then end the Battle Phase.",
+    "accentColor": "#f97316",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/19665973.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/19665973.jpg"
+  },
+  {
+    "id": 27551,
+    "name": "Tuning",
+    "era": "5DS",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "spellType": "Normal",
+    "description": "Add 1 \"Synchron\" Tuner from your Deck to your hand, then send the top card of your Deck to the GY.",
+    "accentColor": "#10b981",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/27551.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/27551.jpg"
+  },
+  {
+    "id": 23434538,
+    "name": "Maxx \"C\"",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Insect",
+    "level": 2,
+    "atk": 500,
+    "def": 200,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Hand Trap (Quick Effect): Send this card from your hand to the GY; draw 1 card immediately and apply pressure on Special Summons.",
+    "accentColor": "#84cc16",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/23434538.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/23434538.jpg"
+  },
+  {
+    "id": 56832966,
+    "name": "Number S39: Utopia the Lightning",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "attribute": "LIGHT",
+    "race": "Warrior",
+    "level": 5,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Xyz",
+      "Effect"
+    ],
+    "description": "2 Level 5 monsters. Once per turn: Detach 1 material to boost this card's ATK to 5000 until the end of the turn!",
+    "accentColor": "#facc15",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/56832966.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/56832966.jpg"
+  },
+  {
+    "id": 48739166,
+    "name": "Number 101: Silent Honor ARK",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "attribute": "WATER",
+    "race": "Aqua",
+    "level": 4,
+    "atk": 2100,
+    "def": 1000,
+    "subtypes": [
+      "Xyz",
+      "Effect"
+    ],
+    "description": "2 Level 4 monsters. Once per turn: You can detach 2 materials from this card, then target 1 face-up Attack Position monster your opponent controls; banish it!",
+    "accentColor": "#06b6d4",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/48739166.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/48739166.jpg"
+  },
+  {
+    "id": 82633039,
+    "name": "Castel, the Skyblaster Musketeer",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "attribute": "WIND",
+    "race": "Winged Beast",
+    "level": 4,
+    "atk": 2000,
+    "def": 1500,
+    "subtypes": [
+      "Xyz",
+      "Effect"
+    ],
+    "description": "2 Level 4 monsters. Once per turn: You can detach 2 materials from this card, then target 1 face-up card your opponent controls; return it to the hand!",
+    "accentColor": "#34d399",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/82633039.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/82633039.jpg"
+  },
+  {
+    "id": 31801517,
+    "name": "Number 62: Galaxy-Eyes Prime Photon Dragon",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "level": 8,
+    "atk": 4000,
+    "def": 3000,
+    "subtypes": [
+      "Xyz",
+      "Effect"
+    ],
+    "description": "2 Level 8 monsters. Once per turn: Detach 1 material to gain +1600 ATK during this turn!",
+    "accentColor": "#38bdf8",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/31801517.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/31801517.jpg"
+  },
+  {
+    "id": 34086406,
+    "name": "Lavalval Chain",
+    "era": "ZEXAL",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "attribute": "FIRE",
+    "race": "Sea Serpent",
+    "level": 4,
+    "atk": 1800,
+    "def": 1000,
+    "subtypes": [
+      "Xyz",
+      "Effect"
+    ],
+    "description": "2 Level 4 monsters. Once per turn: Detach 1 material to draw 1 card and fuel your combo.",
+    "accentColor": "#f97316",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/34086406.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/34086406.jpg"
+  },
+  {
+    "id": 73347079,
+    "name": "Rank-Up-Magic Barian's Force",
+    "era": "ZEXAL",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "spellType": "Normal",
+    "description": "Target 1 face-up Xyz Monster you control; it gains 1000 ATK and inflicts 500 damage to your opponent!",
+    "accentColor": "#e11d48",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/73347079.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/73347079.jpg"
+  },
+  {
+    "id": 19474136,
+    "name": "Dark Rebellion Xyz Dragon",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "xyz",
+    "attribute": "DARK",
+    "race": "Dragon",
+    "level": 4,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Xyz",
+      "Effect"
+    ],
+    "description": "2 Level 4 monsters. You can detach 2 materials from this card, then target 1 face-up monster your opponent controls; halve its ATK, and if you do, this card gains that lost ATK!",
+    "accentColor": "#9333ea",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/19474136.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/19474136.jpg"
+  },
+  {
+    "id": 82044279,
+    "name": "Clear Wing Synchro Dragon",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "synchro",
+    "attribute": "WIND",
+    "race": "Dragon",
+    "level": 7,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Synchro",
+      "Effect"
+    ],
+    "description": "1 Tuner + 1+ non-Tuner monsters. High-speed Synchro Dimension Dragon that gains +500 ATK when facing Level 5+ monsters.",
+    "accentColor": "#2dd4bf",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/82044279.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/82044279.jpg"
+  },
+  {
+    "id": 41209827,
+    "name": "Starving Venom Fusion Dragon",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "fusion",
+    "attribute": "DARK",
+    "race": "Dragon",
+    "level": 8,
+    "atk": 2800,
+    "def": 2000,
+    "subtypes": [
+      "Fusion",
+      "Effect"
+    ],
+    "description": "2 DARK monsters on the field. Fusion Dimension Dragon overflowing with venomous power.",
+    "accentColor": "#a855f7",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/41209827.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/41209827.jpg"
+  },
+  {
+    "id": 73941492,
+    "name": "Astrograph Sorcerer",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "pendulum",
+    "attribute": "DARK",
+    "race": "Spellcaster",
+    "level": 7,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Pendulum",
+      "Effect"
+    ],
+    "pendulumScale": 1,
+    "description": "[Pendulum Scale 1] Place in Pendulum Zone to set Scale 1, or Pendulum Summon this 2500 ATK cosmic magician!",
+    "accentColor": "#8b5cf6",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/73941492.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/73941492.jpg"
+  },
+  {
+    "id": 75672051,
+    "name": "Wisdom-Eye Magician",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "pendulum",
+    "attribute": "LIGHT",
+    "race": "Spellcaster",
+    "level": 4,
+    "atk": 1500,
+    "def": 1500,
+    "subtypes": [
+      "Pendulum",
+      "Effect"
+    ],
+    "pendulumScale": 8,
+    "description": "[Pendulum Scale 8] Place in Pendulum Zone to set Scale 8 and unlock mass Pendulum Summons for Level 2–7 monsters!",
+    "accentColor": "#14b8a6",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/75672051.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/75672051.jpg"
+  },
+  {
+    "id": 1498130,
+    "name": "Nobledragon Magician",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "pendulum",
+    "attribute": "FIRE",
+    "race": "Spellcaster",
+    "level": 3,
+    "atk": 700,
+    "def": 1400,
+    "subtypes": [
+      "Pendulum",
+      "Tuner",
+      "Effect"
+    ],
+    "pendulumScale": 5,
+    "description": "[Pendulum Scale 5 · Tuner] Bridges Pendulum and Synchro Summoning in one versatile Magician Tuner!",
+    "accentColor": "#f43f5e",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/1498130.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/1498130.jpg"
+  },
+  {
+    "id": 14558127,
+    "name": "Ash Blossom & Joyous Spring",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "FIRE",
+    "race": "Zombie",
+    "level": 3,
+    "atk": 0,
+    "def": 1800,
+    "subtypes": [
+      "Tuner",
+      "Effect"
+    ],
+    "description": "Hand Trap (Quick Effect): When opponent activates a Spell/Trap in a Chain, discard this card to negate that Chain Link!",
+    "accentColor": "#fb7185",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/14558127.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/14558127.jpg"
+  },
+  {
+    "id": 59438930,
+    "name": "Ghost Ogre & Snow Rabbit",
+    "era": "ARCV",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "LIGHT",
+    "race": "Psychic",
+    "level": 3,
+    "atk": 0,
+    "def": 1800,
+    "subtypes": [
+      "Tuner",
+      "Effect"
+    ],
+    "description": "Hand Trap (Quick Effect): Discard this card to destroy 1 face-up monster or Spell/Trap your opponent controls!",
+    "accentColor": "#e2e8f0",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/59438930.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/59438930.jpg"
+  },
+  {
+    "id": 86066372,
+    "name": "Accesscode Talker",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "link",
+    "attribute": "DARK",
+    "race": "Cyberse",
+    "level": null,
+    "atk": 2300,
+    "def": 0,
+    "subtypes": [
+      "Link",
+      "Effect"
+    ],
+    "linkVal": 4,
+    "linkMarkers": [
+      "Top",
+      "Left",
+      "Right",
+      "Bottom"
+    ],
+    "description": "2+ Effect Monsters (LINK-4). Gains +2000 ATK on Link Summon (4300 ATK) and destroys 1 card your opponent controls!",
+    "accentColor": "#38bdf8",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/86066372.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/86066372.jpg"
+  },
+  {
+    "id": 85289965,
+    "name": "Borrelsword Dragon",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "link",
+    "attribute": "DARK",
+    "race": "Dragon",
+    "level": null,
+    "atk": 3000,
+    "def": 0,
+    "subtypes": [
+      "Link",
+      "Effect"
+    ],
+    "linkVal": 4,
+    "linkMarkers": [
+      "Top",
+      "Left",
+      "Bottom-Left",
+      "Bottom"
+    ],
+    "description": "3+ Effect Monsters (LINK-4). Cannot be destroyed by battle. Switches an opponent monster to DEF or overwhelms with 3000+ ATK!",
+    "accentColor": "#6366f1",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/85289965.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/85289965.jpg"
+  },
+  {
+    "id": 2857636,
+    "name": "Knightmare Phoenix",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "link",
+    "attribute": "FIRE",
+    "race": "Fiend",
+    "level": null,
+    "atk": 1900,
+    "def": 0,
+    "subtypes": [
+      "Link",
+      "Effect"
+    ],
+    "linkVal": 2,
+    "linkMarkers": [
+      "Top",
+      "Right"
+    ],
+    "description": "2 monsters (LINK-2). When Link Summoned: Destroys 1 Spell/Trap your opponent controls!",
+    "accentColor": "#f97316",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/2857636.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/2857636.jpg"
+  },
+  {
+    "id": 38342335,
+    "name": "Knightmare Unicorn",
+    "era": "VRAINS",
+    "cardType": "MONSTER",
+    "frameType": "link",
+    "attribute": "DARK",
+    "race": "Fiend",
+    "level": null,
+    "atk": 2200,
+    "def": 0,
+    "subtypes": [
+      "Link",
+      "Effect"
+    ],
+    "linkVal": 3,
+    "linkMarkers": [
+      "Left",
+      "Right",
+      "Bottom"
+    ],
+    "description": "2+ monsters (LINK-3). When Link Summoned: Returns 1 card your opponent controls to the hand!",
+    "accentColor": "#c084fc",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/38342335.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/38342335.jpg"
+  },
+  {
+    "id": 57160136,
+    "name": "Cynet Mining",
+    "era": "VRAINS",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "spellType": "Normal",
+    "description": "Send 1 card from your hand to the GY; add 1 Cyberse monster from your Deck to your hand.",
+    "accentColor": "#0ea5e9",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/57160136.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/57160136.jpg"
+  },
+  {
+    "id": 10045474,
+    "name": "Infinite Impermanence",
+    "era": "VRAINS",
+    "cardType": "TRAP",
+    "frameType": "trap",
+    "race": "Normal",
+    "trapType": "Normal",
+    "description": "Target 1 face-up monster your opponent controls; halve its ATK until the end of this turn and negate its momentum.",
+    "accentColor": "#ec4899",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/10045474.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/10045474.jpg"
+  },
+  {
+    "id": 46986421,
+    "name": "Dark Paladin",
+    "era": "SEVENS",
+    "cardType": "MONSTER",
+    "frameType": "fusion",
+    "attribute": "DARK",
+    "race": "Spellcaster",
+    "level": 8,
+    "atk": 2900,
+    "def": 2400,
+    "subtypes": [
+      "Fusion",
+      "Effect"
+    ],
+    "fusionMaterials": [
+      46986414,
+      78193831
+    ],
+    "description": "\"Dark Magician\" + \"Buster Blader\". Gains 500 ATK for each Dragon monster on the field and in either GY!",
+    "accentColor": "#7c3aed",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/46986421.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/46986421.jpg"
+  },
+  {
+    "id": 38517737,
+    "name": "Blue-Eyes Alternative White Dragon",
+    "era": "GORUSH",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "level": 8,
+    "atk": 3000,
+    "def": 2500,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: You can destroy 1 monster your opponent controls (3000 ATK Rush/Galaxy powerhouse)!",
+    "accentColor": "#38bdf8",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/38517737.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/38517737.jpg"
+  },
+  {
+    "id": 55410871,
+    "name": "Blue-Eyes Chaos MAX Dragon",
+    "era": "SEVENS",
+    "cardType": "MONSTER",
+    "frameType": "ritual",
+    "attribute": "DARK",
+    "race": "Dragon",
+    "level": 8,
+    "atk": 4000,
+    "def": 0,
+    "subtypes": [
+      "Ritual",
+      "Effect"
+    ],
+    "description": "4000 ATK Chaos Ritual Legend! Inflicts devastating piercing battle damage to Defense Position monsters!",
+    "accentColor": "#0284c7",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/55410871.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/55410871.jpg"
   }
 ]

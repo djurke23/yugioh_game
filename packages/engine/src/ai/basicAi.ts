@@ -5,6 +5,8 @@ import {
   getCardsInZone,
   getEffectiveStats,
   getOpponent,
+  getPendulumScales,
+  getPendulumSummonableCards,
   getSummonableLinkMonsters,
   getSummonableSynchroMonsters,
   getSummonableXyzMonsters,
@@ -12,7 +14,17 @@ import {
 } from '../queries.js';
 import type { GameAction, GameState, PlayerId } from '../types.js';
 
-export type AiDifficulty = 'NORMAL' | 'PRO';
+export type AiDifficulty = 'NORMAL' | 'PRO' | 'LEGEND';
+
+type AiPersonality = 'BEATDOWN' | 'CONTROL' | 'COMBO' | 'BALANCED';
+
+function getAiPersonality(characterId?: string): AiPersonality {
+  if (!characterId) return 'BALANCED';
+  if (['kaiba', 'jack', 'zane', 'kite'].includes(characterId)) return 'BEATDOWN';
+  if (['marik', 'bakura', 'pegasus', 'mai'].includes(characterId)) return 'CONTROL';
+  if (['yusei', 'yusaku', 'yuya', 'yuma', 'jaden', 'revolver'].includes(characterId)) return 'COMBO';
+  return 'BALANCED';
+}
 
 /**
  * Phase 2 Tactical AI:
@@ -45,6 +57,8 @@ export function chooseAiAction(
     ...getCardsInZone(state, opp, 'FIELD'),
   ];
   const setST = myST.filter((c) => !c.faceUp);
+  const isAdvancedAi = difficulty === 'PRO' || difficulty === 'LEGEND';
+  const personality = getAiPersonality(state.players[aiPlayerId].characterId);
 
   // =========================================================================
   // MAIN PHASE 1
@@ -124,8 +138,8 @@ export function chooseAiAction(
       };
     }
 
-    // 0b3. Pro AI 2.0 Link Summon (Decode Talker / Firewall Dragon / Borreload Dragon) when Link-2+ ready!
-    if (difficulty === 'PRO') {
+    // 0b3. Pro / Legend AI Link Summon (Accesscode / Borrelsword / Decode / Firewall / Borreload)
+    if (isAdvancedAi) {
       const links = getSummonableLinkMonsters(state, aiPlayerId).filter(
         (c) => (getCardDefinition(c.cardId).linkVal ?? 1) >= 2,
       );
@@ -139,7 +153,9 @@ export function chooseAiAction(
           (sum, m) => sum + getEffectiveStats(state, m.instanceId).atk,
           0,
         );
-        if ((getCardDefinition(bestLink.cardId).atk ?? 0) >= totalCurAtk * 0.55) {
+        const linkThreshold =
+          difficulty === 'LEGEND' || personality === 'COMBO' ? 0.45 : 0.55;
+        if ((getCardDefinition(bestLink.cardId).atk ?? 0) >= totalCurAtk * linkThreshold) {
           return {
             type: 'LINK_SUMMON',
             playerId: aiPlayerId,
@@ -149,9 +165,50 @@ export function chooseAiAction(
       }
     }
 
-    // 0c. Hand Special Summons, Pendulum Call, Cynet Universe, Photon Thrasher & Ritual/Fusion Spells!
+    // 0b4. AI 3.0 Authentic Pendulum Scale Setup & Mass Pendulum Summon!
+    if (isAdvancedAi) {
+      const pendReady = getPendulumSummonableCards(state, aiPlayerId);
+      if (pendReady.length > 0) {
+        return { type: 'PENDULUM_SUMMON', playerId: aiPlayerId };
+      }
+      const scales = getPendulumScales(state, aiPlayerId);
+      if (!scales.left || !scales.right) {
+        const pendInHand = hand
+          .filter((c) => {
+            const d = getCardDefinition(c.cardId);
+            return d.frameType === 'pendulum' && d.pendulumScale !== undefined;
+          })
+          .sort(
+            (a, b) =>
+              (getCardDefinition(a.cardId).pendulumScale ?? 4) -
+              (getCardDefinition(b.cardId).pendulumScale ?? 4),
+          );
+        const neededScales = (!scales.left ? 1 : 0) + (!scales.right ? 1 : 0);
+        if (pendInHand.length >= neededScales && hand.length >= 2) {
+          const pickCard = !scales.left
+            ? pendInHand[0]
+            : pendInHand[pendInHand.length - 1];
+          if (pickCard && getCardActions(state, aiPlayerId, pickCard.instanceId).canSetPendulumScale) {
+            return {
+              type: 'SET_PENDULUM_SCALE',
+              playerId: aiPlayerId,
+              cardInstanceId: pickCard.instanceId,
+            };
+          }
+        }
+      }
+    }
+
+    // 0c. Hand Special Summons, Searchers, Hand Traps (proactive), Pendulum Call & Ritual/Fusion Spells!
     for (const specialId of [
+      23434538, // Maxx "C"
+      213326,   // E - Emergency Call
+      27551,    // Tuning
+      57160136, // Cynet Mining
+      45906428, // Miracle Fusion
+      73347079, // Rank-Up-Magic Barian's Force
       53208660, // Pendulum Call
+      38517737, // Blue-Eyes Alternative White Dragon
       65367484, // Photon Thrasher
       70095154, // Cyber Dragon
       37630732, // Power Bond
@@ -160,7 +217,16 @@ export function chooseAiAction(
       72302403, // Swords of Revealing Light
       61583217, // Cynet Universe
       73915051, // Scapegoat (Link fodder!)
+      10045474, // Infinite Impermanence (from hand if empty field!)
+      59438930, // Ghost Ogre (proactive pop on Legend!)
+      97268402, // Effect Veiler (proactive halve ATK on Legend!)
     ]) {
+      if (
+        (specialId === 59438930 || specialId === 97268402) &&
+        difficulty !== 'LEGEND'
+      ) {
+        continue;
+      }
       const card = hand.find(
         (c) =>
           c.cardId === specialId &&
@@ -175,8 +241,8 @@ export function chooseAiAction(
       }
     }
 
-    // 0d. Pro AI 2.0 Field Monster Ignition Effects (Odd-Eyes, Galaxy-Eyes, Firewall, Borreload, Red Dragon, Necrofear)
-    if (difficulty === 'PRO') {
+    // 0d. Pro & Legend AI Field Monster Ignition Effects (Accesscode, Utopia Lightning, ARK, Dark Rebellion, Castel, Quasar...)
+    if (isAdvancedAi) {
       for (const fieldMon of myMonsters) {
         if (
           fieldMon.faceUp &&
@@ -564,9 +630,9 @@ export function chooseAiAction(
   }
 
   // =========================================================================
-  // MAIN PHASE 2 (PRO AI defensive adjustments)
+  // MAIN PHASE 2 (PRO & LEGEND AI defensive adjustments)
   // =========================================================================
-  if (state.phase === 'MAIN2' && difficulty === 'PRO') {
+  if (state.phase === 'MAIN2' && isAdvancedAi && personality !== 'BEATDOWN') {
     const oppBestAtk = Math.max(
       0,
       ...oppMonsters
@@ -609,9 +675,16 @@ function choosePromptAction(
   if (prompt.kind === 'CHAIN_RESPONSE') {
     const options = prompt.chainOptions ?? [];
     const priorityOrder = [
+      14558127, // Ash Blossom & Joyous Spring (Hand Trap!)
       3819470,  // Seven Tools
       77414722, // Magic Jammer
       41420027, // Solemn Judgment
+      19665973, // Battle Fader (Hand Trap!)
+      84013237, // Number 39: Utopia (Detach to negate attack!)
+      40640057, // Kuriboh (Hand Trap!)
+      10045474, // Infinite Impermanence
+      97268402, // Effect Veiler
+      59438930, // Ghost Ogre
       62279055, // Magic Cylinder
       44095762, // Mirror Force
       56120475, // Sakuretsu Armor
@@ -638,7 +711,7 @@ function choosePromptAction(
         if (oppST.length === 0) continue;
       }
 
-      if (cardId === 53582587 && difficulty === 'PRO') {
+      if (cardId === 53582587 && (difficulty === 'PRO' || difficulty === 'LEGEND')) {
         // Only Torrential Tribute if opponent has strictly more monsters
         const myCount = getCardsInZone(state, aiPlayerId, 'MONSTER').length;
         const oppCount = getCardsInZone(state, opp, 'MONSTER').length;
@@ -668,6 +741,21 @@ function choosePromptAction(
   const valid = prompt.validCardIds ?? [];
   const count = prompt.min ?? 1;
   const ctx = prompt.context;
+
+  if (ctx.type === 'PENDULUM_SUMMON_SELECT') {
+    const maxPick = prompt.max ?? valid.length;
+    const sorted = [...valid].sort((a, b) => {
+      const da = getCardDefinition(state.cards[a].cardId);
+      const db = getCardDefinition(state.cards[b].cardId);
+      return (db.atk ?? 0) - (da.atk ?? 0);
+    });
+    return {
+      type: 'SUBMIT_CHOICE',
+      playerId: aiPlayerId,
+      promptId: prompt.id,
+      selectedCardIds: sorted.slice(0, maxPick),
+    };
+  }
 
   if (
     ctx.type === 'TRIBUTE_SUMMON' ||

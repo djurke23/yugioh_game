@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   CHARACTER_LIST,
   FORMAT_CONFIGS,
+  getCardDefinition,
   getCharacter,
   validateDeck,
   type CharacterId,
@@ -24,6 +25,15 @@ import { useCupStore } from '../stores/cupStore';
 import { useDeckStore } from '../stores/deckStore';
 import { useDuelStore } from '../stores/duelStore';
 import {
+  getTowerOpponentForFloor,
+  TOWER_RELICS,
+  useDuelTowerStore,
+} from '../stores/duelTowerStore';
+import {
+  RAID_MILESTONES,
+  useRaidBossStore,
+} from '../stores/raidBossStore';
+import {
   getCharacterLevel,
   useProgressionStore,
 } from '../stores/progressionStore';
@@ -40,8 +50,9 @@ import {
   YgoPvpLinkIcon,
   YgoStoryScrollIcon,
 } from './YgoIcons';
+import { YugiohCard } from './YugiohCard';
 
-type HubScreen = 'GATE' | 'CASUAL' | 'LOCAL_1V1' | 'CUP';
+type HubScreen = 'GATE' | 'CASUAL' | 'LOCAL_1V1' | 'CUP' | 'TOWER' | 'RAID';
 
 interface PlayModeHubModalProps {
   open: boolean;
@@ -69,6 +80,21 @@ export function PlayModeHubModal({
   const cupChampionships = useCupStore((s) => s.championships);
   const startNewCup = useCupStore((s) => s.startNewCup);
   const resetCup = useCupStore((s) => s.resetCup);
+  const towerRun = useDuelTowerStore((s) => s.run);
+  const towerBestFloor = useDuelTowerStore((s) => s.bestFloor);
+  const startTowerRun = useDuelTowerStore((s) => s.startTowerRun);
+  const pickTowerReward = useDuelTowerStore((s) => s.pickReward);
+  const abandonTowerRun = useDuelTowerStore((s) => s.abandonRun);
+  const raidBoss = useRaidBossStore((s) => s.getCurrentBoss());
+  const raidBossIndex = useRaidBossStore((s) => s.bossIndex);
+  const raidCurrentLp = useRaidBossStore((s) => s.currentBossLp);
+  const raidAttempts = useRaidBossStore((s) => s.attempts);
+  const raidBossesDefeated = useRaidBossStore((s) => s.bossesDefeated);
+  const raidClaimed = useRaidBossStore((s) => s.claimedMilestones);
+  const claimRaidMilestone = useRaidBossStore((s) => s.claimMilestone);
+  const advanceToNextBoss = useRaidBossStore((s) => s.advanceToNextBoss);
+  const addRewardCurrency = useProgressionStore((s) => s.addRewardCurrency);
+  const addRoyalTickets = useProgressionStore((s) => s.addRoyalTickets);
 
   const [screen, setScreen] = useState<HubScreen>('GATE');
   const [formatId, setFormatId] = useState<FormatId>(defaultFormat);
@@ -189,16 +215,24 @@ export function PlayModeHubModal({
                         ? 'CASUAL / FREE MATCH'
                         : screen === 'CUP'
                           ? 'BATTLE CITY KNOCKOUT KUP'
-                          : 'LOCAL 1v1 (CO-OP / HOTSEAT)'}
+                          : screen === 'TOWER'
+                            ? 'ROGUELIKE DUEL TOWER'
+                            : screen === 'RAID'
+                              ? 'SHADOW RAID BOSS (25.000 LP)'
+                              : 'LOCAL 1v1 (CO-OP / HOTSEAT)'}
                   </h3>
                   <p className="text-[10px] text-amber-300/85 mt-0.5">
                     {screen === 'GATE'
                       ? 'Duel Gate · Izaberi kako želiš da igraš'
                       : screen === 'CASUAL'
-                        ? 'Izaberi lika, špil, Skill i AI protivnika'
+                        ? 'Izaberi lika, špil, Skill i AI protivnika (Normal / Pro / Legend)'
                         : screen === 'CUP'
                           ? '8-igrača kup · 3 pobede za Šampionski trofej!'
-                          : 'Dva igrača na istom telefonu — izaberite oba špila'}
+                          : screen === 'TOWER'
+                            ? 'Beskonačna kula · LP se prenosi + biraj Relikvije!'
+                            : screen === 'RAID'
+                              ? 'Multi-Phase World Boss · Kumulativna šteta i Royal Ticketi!'
+                              : 'Dva igrača na istom telefonu — izaberite oba špila'}
                   </p>
                 </div>
               </div>
@@ -391,6 +425,68 @@ export function PlayModeHubModal({
                     </div>
                   </div>
                   <ChevronRight className="relative z-10 w-5 h-5 text-violet-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                </button>
+
+                {/* 5d. SHADOW RAID BOSS EVENT (25,000 LP!) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerHaptic('heavy');
+                    setScreen('RAID');
+                  }}
+                  className="ygo-mode-plaque-3d w-full overflow-hidden text-left border border-fuchsia-400/75 bg-gradient-to-r from-purple-700/35 via-rose-950/50 to-slate-950 p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
+                >
+                  <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                    <div className="w-13 h-13 ygo-3d-medal bg-gradient-to-br from-fuchsia-400 via-purple-700 to-slate-950 flex items-center justify-center shrink-0 text-2xl">
+                      👁️‍🗨️
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
+                          SHADOW RAID BOSS
+                        </span>
+                        <span className="bg-fuchsia-500/25 border border-fuchsia-300/60 px-1.5 py-0.5 text-[8.5px] font-hud font-black text-fuchsia-100">
+                          {raidCurrentLp.toLocaleString()} / {raidBoss.maxLp.toLocaleString()} LP
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                        {raidBoss.name} — nanosi kumulativnu štetu kroz faze za Gemove, CP i Royal Finish Tickete!
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="relative z-10 w-5 h-5 text-fuchsia-300 shrink-0 group-hover:translate-x-0.5 transition" />
+                </button>
+
+                {/* 5c. ROGUELIKE DUEL TOWER (ENDLESS SURVIVAL + RELICS!) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    triggerHaptic('medium');
+                    setScreen('TOWER');
+                  }}
+                  className="ygo-mode-plaque-3d w-full overflow-hidden text-left border border-amber-300/75 bg-gradient-to-r from-orange-600/32 via-amber-900/45 to-slate-950 p-3.5 flex items-center justify-between gap-3 cursor-pointer group"
+                >
+                  <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                    <div className="w-13 h-13 ygo-3d-medal bg-gradient-to-br from-amber-300 via-orange-500 to-rose-900 flex items-center justify-center shrink-0 text-2xl">
+                      🗼
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-display font-bold uppercase tracking-wider text-sm sm:text-base text-white">
+                          DUEL TOWER (ROGUELIKE)
+                        </span>
+                        <span className="bg-amber-400/25 border border-amber-300/60 px-1.5 py-0.5 text-[8.5px] font-hud font-black text-amber-200">
+                          REKORD: SPRAT {towerBestFloor}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                        LP se prenosi iz borbe u borbu! Posle svake pobede biraj 1 od 3 nagrade: Milenijumsku Relikviju, moćnu kartu ili +2500 LP!
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="relative z-10 w-5 h-5 text-amber-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
 
                 {/* 5b. BATTLE CITY 8-PLAYER KNOCKOUT CUP */}
@@ -769,18 +865,20 @@ export function PlayModeHubModal({
                       </button>
                       {screen === 'CASUAL' && (
                         <div className="inline-flex rounded-lg bg-slate-900 border border-white/10 p-0.5">
-                          {(['NORMAL', 'PRO'] as AiDifficulty[]).map((d) => (
+                          {(['NORMAL', 'PRO', 'LEGEND'] as AiDifficulty[]).map((d) => (
                             <button
                               key={d}
                               type="button"
                               onClick={() => setAiDifficulty(d)}
                               className={`px-2 py-0.5 rounded text-[10px] font-black cursor-pointer ${
                                 aiDifficulty === d
-                                  ? 'bg-sky-400 text-slate-950'
+                                  ? d === 'LEGEND'
+                                    ? 'bg-gradient-to-r from-amber-300 to-rose-400 text-slate-950'
+                                    : 'bg-sky-400 text-slate-950'
                                   : 'text-slate-400'
                               }`}
                             >
-                              {d}
+                              {d === 'LEGEND' ? '👑 LEGEND' : d}
                             </button>
                           ))}
                         </div>
@@ -865,6 +963,396 @@ export function PlayModeHubModal({
                 </button>
               </div>
             )}
+
+            {/* ========================================
+                SCREEN: ROGUELIKE DUEL TOWER
+               ======================================== */}
+            {screen === 'TOWER' && (
+              <div className="p-4 space-y-4">
+                {!towerRun || !towerRun.active ? (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-amber-400/45 bg-gradient-to-br from-amber-950/50 via-slate-900 to-slate-950 p-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-hud font-black uppercase text-amber-300">
+                          🗼 BESKONAČNA KULA DUELISTA
+                        </span>
+                        <span className="rounded-full bg-amber-400/20 border border-amber-300/50 px-2.5 py-0.5 text-[10px] font-hud font-bold text-amber-200">
+                          REKORD: SPRAT {towerBestFloor}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        Penji se sprat po sprat! Tvoj preostali LP se prenosi u sledeću borbu, svaki 3. sprat je BOSS sa dodatnim LP i velikim nagradama, a posle svake pobede biraš <strong>Milenijumsku Relikviju</strong>, legendarnu kartu ili isceljenje!
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['SPEED_DUEL', 'CLASSIC_DM', 'RUSH_DUEL'] as FormatId[]).map(
+                        (fid) => (
+                          <button
+                            key={fid}
+                            type="button"
+                            onClick={() => {
+                              playSfx('click');
+                              setFormatId(fid);
+                            }}
+                            className={`rounded-xl border px-2.5 py-2 text-[11px] font-hud font-bold cursor-pointer ${
+                              formatId === fid
+                                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                                : 'border-white/10 bg-slate-900 text-slate-400'
+                            }`}
+                          >
+                            {FORMAT_CONFIGS[fid].name}
+                          </button>
+                        ),
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        triggerHaptic('heavy');
+                        const custom = validDecksForFormat.find(
+                          (d) => d.id === p1DeckId,
+                        );
+                        startTowerRun(
+                          p1CharId,
+                          formatId,
+                          custom?.mainDeck,
+                          custom?.extraDeck,
+                        );
+                      }}
+                      className="w-full ygo-btn-gold py-3.5 text-sm font-hud font-black text-slate-950 flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Play className="w-4 h-4 fill-slate-950" />
+                      ZAPOČNI USPON ({p1Char.name.split(' ')[0]})
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {/* Active Run HUD */}
+                    <div className="rounded-2xl border border-amber-400/50 bg-slate-900/90 p-3.5 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[10px] font-hud uppercase text-amber-300">
+                          SPRAT {towerRun.floor}{' '}
+                          {towerRun.floor % 3 === 0 ? '· 👑 BOSS SPRAT' : ''}
+                        </div>
+                        <div className="text-base font-black text-white">
+                          {getCharacter(towerRun.characterId).name} ·{' '}
+                          <span className="text-emerald-300 font-hud">
+                            {towerRun.currentLp} LP
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          Špil: {towerRun.deck.length} karata · Relikvije: {towerRun.relics.length}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('click');
+                          abandonTowerRun();
+                        }}
+                        className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[10px] font-bold text-rose-300 cursor-pointer flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3 h-3" /> Resetuj
+                      </button>
+                    </div>
+
+                    {/* Equipped Relics */}
+                    {towerRun.relics.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {towerRun.relics.map((rid) => {
+                          const r = TOWER_RELICS.find((x) => x.id === rid);
+                          if (!r) return null;
+                          return (
+                            <span
+                              key={rid}
+                              title={r.description}
+                              className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold text-amber-100"
+                            >
+                              {r.iconLabel} {r.name}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Post-Floor Reward Pick OR Next Floor Duel CTA */}
+                    {towerRun.status === 'REWARD_PICK' && towerRun.pendingRewards ? (
+                      <div className="space-y-2.5">
+                        <div className="text-xs font-hud font-black uppercase text-emerald-300 text-center">
+                          🏆 SPRAT {towerRun.floor} OSVOJEN! IZABERI 1 NAGRADU ZA SPRAT {towerRun.floor + 1}:
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          {towerRun.pendingRewards.map((rw, idx) => {
+                            if (rw.kind === 'RELIC') {
+                              const rel = TOWER_RELICS.find((x) => x.id === rw.relicId);
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => {
+                                    playSfx('victory');
+                                    pickTowerReward(idx);
+                                  }}
+                                  className="rounded-2xl border border-amber-400/65 bg-amber-950/35 hover:bg-amber-900/45 p-3 text-left space-y-1.5 cursor-pointer transition"
+                                >
+                                  <div className="text-2xl">{rel?.iconLabel ?? '🔮'}</div>
+                                  <div className="text-xs font-black text-amber-200">
+                                    {rel?.name}
+                                  </div>
+                                  <p className="text-[10px] text-slate-300 leading-snug">
+                                    {rel?.description}
+                                  </p>
+                                </button>
+                              );
+                            }
+                            if (rw.kind === 'CARD') {
+                              const cDef = getCardDefinition(rw.cardId);
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => {
+                                    playSfx('ace_summon');
+                                    pickTowerReward(idx);
+                                  }}
+                                  className="rounded-2xl border border-sky-400/65 bg-sky-950/35 hover:bg-sky-900/45 p-3 flex flex-col items-center text-center gap-1.5 cursor-pointer transition"
+                                >
+                                  <YugiohCard cardId={rw.cardId} size="sm" enableHoldZoom={false} />
+                                  <div className="text-[11px] font-black text-sky-200 leading-tight">
+                                    + {cDef.name}
+                                  </div>
+                                </button>
+                              );
+                            }
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => {
+                                  playSfx('heal');
+                                  pickTowerReward(idx);
+                                }}
+                                className="rounded-2xl border border-emerald-400/65 bg-emerald-950/35 hover:bg-emerald-900/45 p-3 text-left space-y-1.5 cursor-pointer transition"
+                              >
+                                <div className="text-2xl">💚</div>
+                                <div className="text-xs font-black text-emerald-200">
+                                  +{rw.amount} LP Oporavak
+                                </div>
+                                <p className="text-[10px] text-slate-300 leading-snug">
+                                  Obnavlja tvoje životne poene pred sledećeg protivnika!
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      (() => {
+                        const oppInfo = getTowerOpponentForFloor(
+                          towerRun.floor,
+                          towerRun.characterId,
+                        );
+                        const oppChar = getCharacter(oppInfo.characterId);
+                        const baseOppLp =
+                          towerRun.formatId === 'CLASSIC_DM' ? 8000 : 4000;
+                        const oppLp = baseOppLp + oppInfo.bonusLp;
+                        return (
+                          <div className="space-y-3">
+                            <div className="rounded-2xl border border-rose-400/45 bg-rose-950/25 p-3.5 flex items-center gap-3">
+                              <img
+                                src={oppChar.portraitUrl}
+                                alt={oppChar.name}
+                                className="w-14 h-14 rounded-xl object-cover object-top border-2 border-rose-400"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[10px] font-hud uppercase text-rose-300">
+                                  {oppInfo.isBoss ? '👑 BOSS PROTIVNIK' : 'ČUVAR SPRATA'}
+                                </div>
+                                <div className="text-sm font-black text-white">
+                                  {oppChar.name} ({oppLp} LP)
+                                </div>
+                                <div className="text-[11px] text-slate-300">
+                                  Težina: {oppInfo.aiDifficulty} AI
+                                </div>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playSfx('ace_summon');
+                                triggerHaptic('heavy');
+                                const ch = getCharacter(towerRun.characterId);
+                                startDuel({
+                                  formatId: towerRun.formatId,
+                                  mode: 'VS_AI',
+                                  aiDifficulty: oppInfo.aiDifficulty,
+                                  p1CharacterId: towerRun.characterId,
+                                  p2CharacterId: oppInfo.characterId,
+                                  customDeck: {
+                                    id: 'tower_deck',
+                                    name: `Tower F${towerRun.floor}`,
+                                    formatId: towerRun.formatId,
+                                    character:
+                                      towerRun.characterId === 'kaiba' ? 'KAIBA' : 'YUGI',
+                                    characterId: ch.id,
+                                    mainDeck: towerRun.deck,
+                                    extraDeck: towerRun.extraDeck,
+                                    updatedAt: Date.now(),
+                                  },
+                                  towerMatch: true,
+                                  p1StartingLP: towerRun.currentLp,
+                                  p2StartingLP: oppLp,
+                                  p1Relics: towerRun.relics,
+                                });
+                                handleClose();
+                              }}
+                              className="w-full ygo-btn-crimson py-3.5 text-sm font-hud font-black text-white flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                              <Play className="w-4 h-4 fill-white" />
+                              BORBA ZA SPRAT {towerRun.floor}!
+                            </button>
+                          </div>
+                        );
+                      })()
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {/* ========================================
+                SCREEN: SHADOW RAID BOSS (25,000 LP!)
+               ======================================== */}
+            {screen === 'RAID' && (
+              <div className="p-4 space-y-4">
+                <div className="relative overflow-hidden rounded-2xl border border-fuchsia-400/60 bg-slate-950 p-4 space-y-3">
+                  <img
+                    src={raidBoss.bannerImage}
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20"
+                  />
+                  <div className="relative z-10 flex items-center gap-3.5">
+                    <YugiohCard cardId={raidBoss.aceCardId} size="sm" finish="ROYAL" enableHoldZoom={false} />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-[10px] font-hud font-black uppercase text-fuchsia-300">
+                        {raidBoss.subtitle} · POKUŠAJA: {raidAttempts} · POBEDA: {raidBossesDefeated}
+                      </div>
+                      <h4 className="font-display font-black text-base sm:text-lg text-white leading-tight">
+                        {raidBoss.name}
+                      </h4>
+                      <p className="text-[11px] text-slate-300 leading-snug">
+                        {raidBoss.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Boss HP Bar */}
+                  <div className="relative z-10 space-y-1">
+                    <div className="flex items-center justify-between text-xs font-hud">
+                      <span className="text-rose-300 font-black">BOSS LP</span>
+                      <span className="text-white font-black">
+                        {raidCurrentLp.toLocaleString()} / {raidBoss.maxLp.toLocaleString()} (
+                        {Math.round((raidCurrentLp / raidBoss.maxLp) * 100)}%)
+                      </span>
+                    </div>
+                    <div className="h-3.5 rounded-full bg-slate-900 overflow-hidden border border-rose-400/40">
+                      <div
+                        className="h-full bg-gradient-to-r from-rose-600 via-fuchsia-500 to-amber-400 transition-all duration-500"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, (raidCurrentLp / raidBoss.maxLp) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Phase Milestone Rewards */}
+                <div className="grid grid-cols-2 gap-2">
+                  {RAID_MILESTONES.map((m) => {
+                    const key = `${raidBoss.id}_${raidBossIndex}_${m.pctLeft}`;
+                    const claimed = raidClaimed.includes(key);
+                    const pctNow = (raidCurrentLp / raidBoss.maxLp) * 100;
+                    const ready = pctNow <= m.pctLeft && !claimed;
+                    return (
+                      <button
+                        key={m.pctLeft}
+                        type="button"
+                        disabled={!ready}
+                        onClick={() => {
+                          const got = claimRaidMilestone(m.pctLeft);
+                          if (got) {
+                            addRewardCurrency(got.gold, got.gems, got.cp);
+                            if (got.royalTickets) addRoyalTickets(got.royalTickets);
+                            playSfx(got.royalTickets ? 'royal_pull' : 'victory');
+                            triggerHaptic('success');
+                          }
+                        }}
+                        className={`rounded-xl border p-2.5 text-left transition ${
+                          claimed
+                            ? 'border-emerald-400/40 bg-emerald-950/30 text-emerald-200'
+                            : ready
+                              ? 'border-amber-300 bg-gradient-to-r from-amber-400/25 to-fuchsia-500/25 text-white animate-pulse cursor-pointer'
+                              : 'border-white/10 bg-slate-900/70 text-slate-400'
+                        }`}
+                      >
+                        <div className="text-[10px] font-hud font-black uppercase">
+                          {claimed ? '✓ PREUZETO' : m.label}
+                        </div>
+                        <div className="text-[11px] font-bold text-amber-200 mt-0.5">
+                          +{m.gold}G · +{m.gems}💎 · +{m.cp} CP
+                          {m.royalTickets ? ` · 🌈 +${m.royalTickets} Royal` : ''}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {raidCurrentLp <= 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('ace_summon');
+                      advanceToNextBoss();
+                    }}
+                    className="w-full ygo-btn-gold py-3.5 text-sm font-hud font-black text-slate-950 cursor-pointer"
+                  >
+                    PRIZOVI SLEDEĆEG SHADOW RAID BOSS-A!
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('ace_summon');
+                      triggerHaptic('heavy');
+                      const custom = validDecksForFormat.find(
+                        (d) => d.id === p1DeckId,
+                      );
+                      startDuel({
+                        formatId: 'CLASSIC_DM',
+                        mode: 'VS_AI',
+                        aiDifficulty: 'LEGEND',
+                        p1CharacterId: p1CharId,
+                        p1SkillId,
+                        p2CharacterId: raidBoss.characterId,
+                        customDeck: custom ?? null,
+                        raidMatch: true,
+                        p2StartingLP: raidCurrentLp,
+                      });
+                      handleClose();
+                    }}
+                    className="w-full ygo-btn-crimson py-3.5 text-sm font-hud font-black text-white flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 fill-white" />
+                    NAPADNI BOSS-A ({raidCurrentLp.toLocaleString()} LP · 👑 LEGEND AI)
+                  </button>
+                )}
+              </div>
+            )}
+
           </motion.div>
         </motion.div>
       )}

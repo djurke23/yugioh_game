@@ -88,6 +88,37 @@ export function sendToGY(
   const ownerId = card.ownerId;
   const prevController = card.controllerId;
 
+  // Authentic Pendulum Rule: Pendulum monsters leaving the field go face-up to Extra Deck!
+  const cardDef = getCardDefinition(card.cardId);
+  if (
+    cardDef.frameType === 'pendulum' &&
+    (fromZone === 'MONSTER' || fromZone === 'PENDULUM_L' || fromZone === 'PENDULUM_R')
+  ) {
+    card.zone = 'EXTRA';
+    card.controllerId = ownerId;
+    card.slotIndex = undefined;
+    card.position = undefined;
+    card.faceUp = true;
+    card.hasAttacked = false;
+    card.hasChangedPosition = false;
+    card.equippedToId = undefined;
+    card.returnControlAtEndPhase = false;
+    card.destroyedInBattle = false;
+    if (destroyedReason) {
+      events.push({
+        type: 'CARD_DESTROYED',
+        cardInstanceId: instanceId,
+        cardId: card.cardId,
+        reason: destroyedReason,
+      });
+    }
+    events.push({
+      type: 'LOG',
+      message: `🔮 ${cardDef.name} ide licem nagore u Extra Deck (spreman za Pendulum Summon)!`,
+    });
+    return;
+  }
+
   if (fromZone === 'DECK') {
     state.deckOrder[ownerId] = state.deckOrder[ownerId].filter(
       (id) => id !== instanceId,

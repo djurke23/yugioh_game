@@ -100,4 +100,76 @@ describe('Phase 4: Authoritative Multiplayer RoomManager + Reconnect + Quick Mat
     expect(q2.room?.status).toBe('IN_DUEL');
     expect(q2.broadcasts).toHaveLength(2);
   });
+
+  it('supports Spectator Mode, Best-of-3 match scoring, and Side Deck swaps between games', () => {
+    const mgr = new RoomManager();
+    const yugi = getCharacter('yugi');
+    const kaiba = getCharacter('kaiba');
+
+    const created = mgr.createRoom('p1_s', {
+      playerName: 'Yugi',
+      formatId: 'SPEED_DUEL',
+      matchType: 'BO3',
+      characterId: 'yugi',
+      skillId: 'destiny_draw',
+      deckName: 'Yugi BO3',
+      mainDeck: yugi.decks.SPEED_DUEL.mainDeck,
+      extraDeck: yugi.decks.SPEED_DUEL.extraDeck,
+      sideDeck: [12580477, 44095762],
+    });
+    const code = created.room!.code;
+
+    mgr.joinRoom('p2_s', {
+      code,
+      playerName: 'Kaiba',
+      characterId: 'kaiba',
+      skillId: 'peak_performance',
+      deckName: 'Kaiba BO3',
+      mainDeck: kaiba.decks.SPEED_DUEL.mainDeck,
+      extraDeck: kaiba.decks.SPEED_DUEL.extraDeck,
+      sideDeck: [5318639],
+    });
+    mgr.setReady('p2_s', true);
+    mgr.startMatch('p1_s');
+
+    // Spectator joins active match and receives live broadcast
+    const spec = mgr.spectateRoom('spec_1', { code, spectatorName: 'JoeyWatch' });
+    expect(spec.error).toBeUndefined();
+    expect(spec.broadcasts).toHaveLength(1);
+    expect(spec.broadcasts![0].isSpectator).toBe(true);
+    expect(mgr.toDTO(spec.room!).spectatorCount).toBe(1);
+
+    // Spectator cannot perform duel actions
+    expect(
+      mgr.applyDuelAction('spec_1', {
+        type: 'CHANGE_PHASE',
+        playerId: 'P1',
+        nextPhase: 'END',
+      }).error,
+    ).toBeDefined();
+
+    // P2 surrenders Game 1 -> BO3 score becomes 1-0 for P1
+    const surr = mgr.surrender('p2_s');
+    expect(surr.room?.matchScore).toEqual({ P1: 1, P2: 0 });
+    expect(surr.broadcasts).toHaveLength(3); // P1 + P2 + Spectator!
+
+    // Side Deck swap between BO3 games!
+    const swap = mgr.swapSideDeck('p2_s', {
+      mainDeck: kaiba.decks.SPEED_DUEL.mainDeck,
+      extraDeck: kaiba.decks.SPEED_DUEL.extraDeck,
+      sideDeck: [5318639, 14558127],
+    });
+    expect(swap.error).toBeUndefined();
+
+    // Rematch advances to Game 2 preserving BO3 score 1-0
+    const g2 = mgr.rematch('p1_s');
+    expect(g2.error).toBeUndefined();
+    expect(g2.room?.currentGameNumber).toBe(2);
+    expect(g2.room?.matchScore).toEqual({ P1: 1, P2: 0 });
+
+    // Spectator leaving does not end the match
+    mgr.leaveRoom('spec_1', true);
+    expect(mgr.getRoomByCode(code)?.status).toBe('IN_DUEL');
+    expect(mgr.getRoomByCode(code)?.spectators).toHaveLength(0);
+  });
 });

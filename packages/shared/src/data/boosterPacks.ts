@@ -3,6 +3,7 @@ export type CardRarity = 'COMMON' | 'RARE' | 'SUPER_RARE' | 'ULTRA_RARE';
 export interface BoosterPackPoolItem {
   cardId: number;
   rarity: CardRarity;
+  finish?: 'NORMAL' | 'GLOSSY' | 'ROYAL';
 }
 
 export interface BoosterPackDefinition {
@@ -16,6 +17,9 @@ export interface BoosterPackDefinition {
   cardsPerPack: number;
   gradient: string;
   spotlightCardId: number;
+  isSecret?: boolean;
+  /** Card IDs that unlock this Secret Pack when crafted or pulled */
+  unlockKeyCardIds?: number[];
   pool: BoosterPackPoolItem[];
 }
 
@@ -259,10 +263,18 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
     pool: [
       { cardId: 16178681, rarity: 'ULTRA_RARE' },
       { cardId: 41721210, rarity: 'ULTRA_RARE' },
+      { cardId: 19474136, rarity: 'ULTRA_RARE' }, // Dark Rebellion Xyz Dragon
+      { cardId: 82044279, rarity: 'ULTRA_RARE' }, // Clear Wing Synchro Dragon
+      { cardId: 41209827, rarity: 'ULTRA_RARE' }, // Starving Venom Fusion Dragon
+      { cardId: 14558127, rarity: 'ULTRA_RARE' }, // Ash Blossom
       { cardId: 53208660, rarity: 'SUPER_RARE' },
       { cardId: 40318957, rarity: 'SUPER_RARE' },
+      { cardId: 73941492, rarity: 'SUPER_RARE' }, // Astrograph Sorcerer
+      { cardId: 59438930, rarity: 'SUPER_RARE' }, // Ghost Ogre
       { cardId: 94415058, rarity: 'RARE' },
       { cardId: 20409757, rarity: 'RARE' },
+      { cardId: 75672051, rarity: 'RARE' }, // Wisdom-Eye Magician
+      { cardId: 1498130, rarity: 'RARE' },  // Nobledragon Magician
       { cardId: 44095762, rarity: 'RARE' },
       { cardId: 14898066, rarity: 'COMMON' },
       { cardId: 50930991, rarity: 'COMMON' },
@@ -276,16 +288,22 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
     code: 'VRN1',
     era: 'VRAINS',
     description:
-      'Link & Galaxy Era! Decode Talker, Firewall Dragon, Link Spider, Cyberse Wizard, Cynet Universe, Galaxy-Eyes Photon Dragon i Photon Thrasher!',
+      'Link & Galaxy Era! Accesscode Talker, Borrelsword Dragon, Decode Talker, Knightmare Phoenix/Unicorn, Infinite Impermanence i Cynet Mining!',
     priceGold: 500,
     priceGems: 75,
     cardsPerPack: 5,
     gradient: 'from-sky-500 via-blue-900 to-slate-950',
     spotlightCardId: 1861629,
     pool: [
+      { cardId: 86066372, rarity: 'ULTRA_RARE' }, // Accesscode Talker
+      { cardId: 85289965, rarity: 'ULTRA_RARE' }, // Borrelsword Dragon
       { cardId: 1861629, rarity: 'ULTRA_RARE' },
       { cardId: 5043010, rarity: 'ULTRA_RARE' },
       { cardId: 93717133, rarity: 'ULTRA_RARE' },
+      { cardId: 10045474, rarity: 'ULTRA_RARE' }, // Infinite Impermanence
+      { cardId: 2857636, rarity: 'SUPER_RARE' },  // Knightmare Phoenix
+      { cardId: 38342335, rarity: 'SUPER_RARE' }, // Knightmare Unicorn
+      { cardId: 57160136, rarity: 'SUPER_RARE' }, // Cynet Mining
       { cardId: 65367484, rarity: 'SUPER_RARE' },
       { cardId: 61583217, rarity: 'SUPER_RARE' },
       { cardId: 98978921, rarity: 'RARE' },
@@ -302,7 +320,7 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
     code: 'RUSH1',
     era: 'VRAINS',
     description:
-      'Legendarni Rivali svih era! Red Dragon Archfiend (Jack), Neo Galaxy-Eyes (Kite), Borreload Dragon (Revolver), Dark Necrofear (Bakura) & Dark Resonator!',
+      'Legendarni Rivali svih era! Red Dragon Archfiend, Shooting Quasar, Utopia the Lightning, Blue-Eyes Chaos MAX, Dark Paladin & Hand Traps!',
     priceGold: 520,
     priceGems: 80,
     cardsPerPack: 5,
@@ -312,8 +330,16 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
       { cardId: 70902743, rarity: 'ULTRA_RARE' }, // Red Dragon Archfiend
       { cardId: 39272762, rarity: 'ULTRA_RARE' }, // Neo Galaxy-Eyes Photon Dragon
       { cardId: 31833038, rarity: 'ULTRA_RARE' }, // Borreload Dragon
+      { cardId: 35952884, rarity: 'ULTRA_RARE' }, // Shooting Quasar Dragon
+      { cardId: 56832966, rarity: 'ULTRA_RARE' }, // Utopia the Lightning
+      { cardId: 55410871, rarity: 'ULTRA_RARE' }, // Blue-Eyes Chaos MAX Dragon
+      { cardId: 46986421, rarity: 'ULTRA_RARE' }, // Dark Paladin
+      { cardId: 38517737, rarity: 'SUPER_RARE' }, // Blue-Eyes Alternative
       { cardId: 31829185, rarity: 'SUPER_RARE' }, // Dark Necrofear
       { cardId: 97021916, rarity: 'SUPER_RARE' }, // Dark Resonator
+      { cardId: 97268402, rarity: 'SUPER_RARE' }, // Effect Veiler
+      { cardId: 23434538, rarity: 'SUPER_RARE' }, // Maxx "C"
+      { cardId: 19665973, rarity: 'RARE' },       // Battle Fader
       { cardId: 93717133, rarity: 'RARE' },       // Galaxy-Eyes Photon Dragon
       { cardId: 73915051, rarity: 'RARE' },       // Scapegoat
       { cardId: 65367484, rarity: 'RARE' },       // Photon Thrasher
@@ -324,10 +350,154 @@ export const BOOSTER_PACKS: BoosterPackDefinition[] = [
   },
 ];
 
-export function rollBoosterPack(pack: BoosterPackDefinition): BoosterPackPoolItem[] {
-  const byRarity = (r: CardRarity) => pack.pool.filter((x) => x.rarity === r);
-  const pick = (arr: BoosterPackPoolItem[]) =>
-    arr[Math.floor(Math.random() * arr.length)] ?? pack.pool[0];
+export const SECRET_PACKS: BoosterPackDefinition[] = [
+  {
+    id: 'secret_white_dragon',
+    name: 'SECRET: The Azure in the Ivory',
+    code: 'SEC-BE',
+    era: 'DM',
+    isSecret: true,
+    unlockKeyCardIds: [89631139, 23995346, 38517737, 55410871],
+    description:
+      'Tajni Master Duel paket (24h)! Fokusiran na Blue-Eyes & Chaos MAX zmajeve, Alternative White Dragon i Ultimate Dragon!',
+    priceGold: 420,
+    priceGems: 60,
+    cardsPerPack: 5,
+    gradient: 'from-sky-400 via-blue-700 to-indigo-950',
+    spotlightCardId: 55410871,
+    pool: [
+      { cardId: 89631139, rarity: 'ULTRA_RARE' },
+      { cardId: 23995346, rarity: 'ULTRA_RARE' },
+      { cardId: 55410871, rarity: 'ULTRA_RARE' },
+      { cardId: 38517737, rarity: 'SUPER_RARE' },
+      { cardId: 14558127, rarity: 'SUPER_RARE' },
+      { cardId: 24094653, rarity: 'RARE' },
+      { cardId: 50913601, rarity: 'RARE' },
+      { cardId: 83764718, rarity: 'RARE' },
+      { cardId: 14898066, rarity: 'COMMON' },
+      { cardId: 97590747, rarity: 'COMMON' },
+    ],
+  },
+  {
+    id: 'secret_hero_cyber',
+    name: 'SECRET: First Heroes & Cyber Infinity',
+    code: 'SEC-GX',
+    era: 'GX',
+    isSecret: true,
+    unlockKeyCardIds: [35809262, 25366484, 45906428, 10443957, 1546123],
+    description:
+      'Tajni GX paket (24h)! Elemental HERO Neos, Shining Flare Wingman, Miracle Fusion, E - Emergency Call, Cyber Dragon Infinity & Core!',
+    priceGold: 440,
+    priceGems: 65,
+    cardsPerPack: 5,
+    gradient: 'from-rose-500 via-red-800 to-slate-950',
+    spotlightCardId: 25366484,
+    pool: [
+      { cardId: 25366484, rarity: 'ULTRA_RARE' },
+      { cardId: 10443957, rarity: 'ULTRA_RARE' },
+      { cardId: 89943723, rarity: 'ULTRA_RARE' },
+      { cardId: 45906428, rarity: 'SUPER_RARE' },
+      { cardId: 213326, rarity: 'SUPER_RARE' },
+      { cardId: 23893227, rarity: 'SUPER_RARE' },
+      { cardId: 40044918, rarity: 'RARE' },
+      { cardId: 70095154, rarity: 'RARE' },
+      { cardId: 20721928, rarity: 'COMMON' },
+      { cardId: 21844576, rarity: 'COMMON' },
+    ],
+  },
+  {
+    id: 'secret_cosmic_accel',
+    name: 'SECRET: Cosmic Accel & Number Overlays',
+    code: 'SEC-5Z',
+    era: '5DS',
+    isSecret: true,
+    unlockKeyCardIds: [44508094, 35952884, 24696097, 84013237, 56832966, 48739166],
+    description:
+      'Tajni 5D\'s & ZEXAL paket (24h)! Shooting Quasar, Shooting Star, Tuning, Number S39 Utopia the Lightning, Number 101 ARK & Castel!',
+    priceGold: 460,
+    priceGems: 68,
+    cardsPerPack: 5,
+    gradient: 'from-emerald-400 via-cyan-800 to-slate-950',
+    spotlightCardId: 35952884,
+    pool: [
+      { cardId: 35952884, rarity: 'ULTRA_RARE' },
+      { cardId: 24696097, rarity: 'ULTRA_RARE' },
+      { cardId: 56832966, rarity: 'ULTRA_RARE' },
+      { cardId: 48739166, rarity: 'ULTRA_RARE' },
+      { cardId: 31801517, rarity: 'ULTRA_RARE' },
+      { cardId: 82633039, rarity: 'SUPER_RARE' },
+      { cardId: 27551, rarity: 'SUPER_RARE' },
+      { cardId: 73347079, rarity: 'SUPER_RARE' },
+      { cardId: 34086406, rarity: 'RARE' },
+      { cardId: 63977008, rarity: 'RARE' },
+      { cardId: 19665973, rarity: 'COMMON' },
+      { cardId: 71971554, rarity: 'COMMON' },
+    ],
+  },
+  {
+    id: 'secret_dimension_code',
+    name: 'SECRET: Dimension Pendulum & Accesscode',
+    code: 'SEC-AV',
+    era: 'VRAINS',
+    isSecret: true,
+    unlockKeyCardIds: [16178681, 86066372, 85289965, 14558127, 10045474, 19474136],
+    description:
+      'Tajni ARC-V & VRAINS paket (24h)! Accesscode Talker, Borrelsword, Dimension Dragons, Astrograph Sorcerer, Ash Blossom & Infinite Impermanence!',
+    priceGold: 480,
+    priceGems: 72,
+    cardsPerPack: 5,
+    gradient: 'from-fuchsia-500 via-indigo-800 to-slate-950',
+    spotlightCardId: 86066372,
+    pool: [
+      { cardId: 86066372, rarity: 'ULTRA_RARE' },
+      { cardId: 85289965, rarity: 'ULTRA_RARE' },
+      { cardId: 19474136, rarity: 'ULTRA_RARE' },
+      { cardId: 82044279, rarity: 'ULTRA_RARE' },
+      { cardId: 14558127, rarity: 'ULTRA_RARE' },
+      { cardId: 10045474, rarity: 'ULTRA_RARE' },
+      { cardId: 73941492, rarity: 'SUPER_RARE' },
+      { cardId: 2857636, rarity: 'SUPER_RARE' },
+      { cardId: 38342335, rarity: 'SUPER_RARE' },
+      { cardId: 57160136, rarity: 'SUPER_RARE' },
+      { cardId: 75672051, rarity: 'RARE' },
+      { cardId: 1498130, rarity: 'RARE' },
+      { cardId: 94415058, rarity: 'COMMON' },
+      { cardId: 20409757, rarity: 'COMMON' },
+    ],
+  },
+];
+
+export function rollCardFinish(rarity: CardRarity): 'NORMAL' | 'GLOSSY' | 'ROYAL' {
+  const r = Math.random();
+  if (rarity === 'ULTRA_RARE' || rarity === 'SUPER_RARE') {
+    if (r < 0.08) return 'ROYAL';
+    if (r < 0.28) return 'GLOSSY';
+    return 'NORMAL';
+  }
+  if (r < 0.14) return 'GLOSSY';
+  return 'NORMAL';
+}
+
+export function findSecretPacksForCard(cardId: number): BoosterPackDefinition[] {
+  return SECRET_PACKS.filter(
+    (p) =>
+      p.unlockKeyCardIds?.includes(cardId) ||
+      p.pool.some((item) => item.cardId === cardId && (item.rarity === 'ULTRA_RARE' || item.rarity === 'SUPER_RARE')),
+  );
+}
+
+export function rollBoosterPack(
+  pack: BoosterPackDefinition,
+  forceUltraRare = false,
+): BoosterPackPoolItem[] {
+  const byRarity = (r: CardRarity) => {
+    const list = pack.pool.filter((x) => x.rarity === r);
+    return list.length > 0 ? list : pack.pool;
+  };
+  const pick = (arr: BoosterPackPoolItem[]): BoosterPackPoolItem => {
+    const base = arr[Math.floor(Math.random() * arr.length)] ?? pack.pool[0];
+    return { ...base, finish: rollCardFinish(base.rarity) };
+  };
 
   const pulled: BoosterPackPoolItem[] = [];
   // Slots 1-3: Common / Rare mix
@@ -340,12 +510,32 @@ export function rollBoosterPack(pack: BoosterPackDefinition): BoosterPackPoolIte
   pulled.push(
     Math.random() < 0.65 ? pick(byRarity('RARE')) : pick(byRarity('SUPER_RARE')),
   );
-  // Slot 5 (Foil Slot): Guaranteed Super Rare (62%) or Ultra Rare (38%)!
+  // Slot 5 (Foil Slot): Guaranteed Ultra Rare on pity, otherwise 62% SR / 38% UR!
   pulled.push(
-    Math.random() < 0.62
-      ? pick(byRarity('SUPER_RARE'))
-      : pick(byRarity('ULTRA_RARE')),
+    forceUltraRare || Math.random() >= 0.62
+      ? pick(byRarity('ULTRA_RARE'))
+      : pick(byRarity('SUPER_RARE')),
   );
 
   return pulled;
+}
+
+export function rollMultiBoosterPacks(
+  pack: BoosterPackDefinition,
+  count: number,
+  startingPity = 0,
+): { pulled: BoosterPackPoolItem[]; nextPity: number; urGuaranteedHit: boolean } {
+  const pulled: BoosterPackPoolItem[] = [];
+  let pity = startingPity;
+  let urGuaranteedHit = false;
+
+  for (let i = 0; i < count; i++) {
+    const triggerPity = pity + 1 >= 10;
+    const packCards = rollBoosterPack(pack, triggerPity);
+    const gotUr = packCards.some((c) => c.rarity === 'ULTRA_RARE');
+    if (triggerPity) urGuaranteedHit = true;
+    pity = gotUr ? 0 : pity + 1;
+    pulled.push(...packCards);
+  }
+  return { pulled, nextPity: pity, urGuaranteedHit };
 }

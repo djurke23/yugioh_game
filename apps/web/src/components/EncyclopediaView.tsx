@@ -32,7 +32,19 @@ import {
 import { YugiohCard } from './YugiohCard';
 
 type CodexTab = 'CARDS' | 'DECKS';
-type CardFilter = 'ALL' | 'MONSTER' | 'FUSION' | 'FLIP' | 'SPELL' | 'TRAP';
+type CardFilter =
+  | 'ALL'
+  | 'MONSTER'
+  | 'FUSION'
+  | 'SYNCHRO'
+  | 'XYZ'
+  | 'PENDULUM'
+  | 'LINK'
+  | 'TUNER'
+  | 'RITUAL'
+  | 'FLIP'
+  | 'SPELL'
+  | 'TRAP';
 type SortMode = 'ATK' | 'DEF' | 'LEVEL' | 'NAME';
 
 export function EncyclopediaView() {
@@ -56,7 +68,13 @@ export function EncyclopediaView() {
       .filter((c) => {
         if (eraFilter !== 'ALL' && c.era !== eraFilter) return false;
         if (filter === 'MONSTER' && c.cardType !== 'MONSTER') return false;
-        if (filter === 'FUSION' && !c.subtypes?.includes('Fusion')) return false;
+        if (filter === 'FUSION' && c.frameType !== 'fusion') return false;
+        if (filter === 'SYNCHRO' && c.frameType !== 'synchro') return false;
+        if (filter === 'XYZ' && c.frameType !== 'xyz') return false;
+        if (filter === 'PENDULUM' && c.frameType !== 'pendulum') return false;
+        if (filter === 'LINK' && c.frameType !== 'link') return false;
+        if (filter === 'RITUAL' && c.frameType !== 'ritual') return false;
+        if (filter === 'TUNER' && !c.subtypes?.includes('Tuner')) return false;
         if (filter === 'FLIP' && !c.subtypes?.includes('Flip')) return false;
         if (filter === 'SPELL' && c.cardType !== 'SPELL') return false;
         if (filter === 'TRAP' && c.cardType !== 'TRAP') return false;
@@ -229,6 +247,12 @@ export function EncyclopediaView() {
                 ['ALL', 'Sve'],
                 ['MONSTER', 'Monster'],
                 ['FUSION', 'Fusion'],
+                ['SYNCHRO', 'Synchro'],
+                ['XYZ', 'Xyz'],
+                ['PENDULUM', 'Pendulum'],
+                ['LINK', 'Link'],
+                ['TUNER', 'Tuner'],
+                ['RITUAL', 'Ritual'],
                 ['FLIP', 'Flip'],
                 ['SPELL', 'Spell'],
                 ['TRAP', 'Trap'],

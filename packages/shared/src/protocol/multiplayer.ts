@@ -3,6 +3,7 @@ import type { CharacterId, SkillId } from '../data/characters.js';
 import type { FormatId } from '../types/formats.js';
 
 export type RoomStatus = 'LOBBY' | 'IN_DUEL' | 'FINISHED';
+export type MatchType = 'BO1' | 'BO3';
 
 export interface RoomPlayerInfo {
   socketId: string;
@@ -13,6 +14,7 @@ export interface RoomPlayerInfo {
   deckName: string;
   mainDeckCount: number;
   extraDeckCount: number;
+  sideDeckCount?: number;
   ready: boolean;
   connected: boolean;
   disconnectSecondsLeft?: number;
@@ -21,6 +23,10 @@ export interface RoomPlayerInfo {
 export interface RoomStateDTO {
   code: string;
   formatId: FormatId;
+  matchType: MatchType;
+  matchScore: { P1: number; P2: number };
+  currentGameNumber: number;
+  spectatorCount: number;
   status: RoomStatus;
   hostSocketId: string;
   turnTimerSeconds: number;
@@ -98,19 +104,33 @@ export const CreateRoomSchema = z.object({
   sessionToken: z.string().min(6).max(64).optional(),
   playerName: z.string().trim().min(1).max(24),
   formatId: z.enum(['CLASSIC_DM', 'SPEED_DUEL', 'RUSH_DUEL']),
+  matchType: z.enum(['BO1', 'BO3']).optional(),
   characterId: CharacterEnum,
   skillId: SkillEnum,
   deckName: z.string().trim().min(1).max(40),
   mainDeck: z.array(z.number().int()).min(20).max(60),
   extraDeck: z.array(z.number().int()).max(15),
+  sideDeck: z.array(z.number().int()).max(15).optional(),
   turnTimerSeconds: z.number().int().min(30).max(180).optional(),
 });
 
 export const JoinRoomSchema = CreateRoomSchema.omit({
   formatId: true,
+  matchType: true,
   turnTimerSeconds: true,
 }).extend({
   code: z.string().trim().min(4).max(12),
+});
+
+export const SpectateRoomSchema = z.object({
+  code: z.string().trim().min(4).max(12),
+  spectatorName: z.string().trim().min(1).max(24),
+});
+
+export const SwapSideDeckSchema = z.object({
+  mainDeck: z.array(z.number().int()).min(20).max(60),
+  extraDeck: z.array(z.number().int()).max(15),
+  sideDeck: z.array(z.number().int()).max(15),
 });
 
 export const ReconnectRoomSchema = z.object({
@@ -124,11 +144,14 @@ export const UpdateLoadoutSchema = CreateRoomSchema.omit({
   sessionToken: true,
   playerName: true,
   formatId: true,
+  matchType: true,
   turnTimerSeconds: true,
 });
 
 export type CreateRoomPayload = z.infer<typeof CreateRoomSchema>;
 export type JoinRoomPayload = z.infer<typeof JoinRoomSchema>;
+export type SpectateRoomPayload = z.infer<typeof SpectateRoomSchema>;
+export type SwapSideDeckPayload = z.infer<typeof SwapSideDeckSchema>;
 export type ReconnectRoomPayload = z.infer<typeof ReconnectRoomSchema>;
 export type QuickMatchPayload = z.infer<typeof QuickMatchSchema>;
 export type UpdateLoadoutPayload = z.infer<typeof UpdateLoadoutSchema>;

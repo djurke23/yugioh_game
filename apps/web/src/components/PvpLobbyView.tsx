@@ -7,6 +7,7 @@ import {
   validateDeck,
   type CharacterId,
   type FormatId,
+  type MatchType,
   type SkillId,
 } from '@yugioh/shared';
 import {
@@ -50,6 +51,8 @@ export function PvpLobbyView() {
   const connect = useMultiplayerStore((s) => s.connect);
   const createRoom = useMultiplayerStore((s) => s.createRoom);
   const joinRoom = useMultiplayerStore((s) => s.joinRoom);
+  const spectateRoom = useMultiplayerStore((s) => s.spectateRoom);
+  const isSpectator = useMultiplayerStore((s) => s.isSpectator);
   const joinQuickMatch = useMultiplayerStore((s) => s.joinQuickMatch);
   const leaveQuickMatch = useMultiplayerStore((s) => s.leaveQuickMatch);
   const updateLoadout = useMultiplayerStore((s) => s.updateLoadout);
@@ -73,6 +76,7 @@ export function PvpLobbyView() {
 
   const [playerName, setPlayerName] = useState(defaultDuelistName || 'Duelista');
   const [formatId, setFormatId] = useState<FormatId>('SPEED_DUEL');
+  const [matchType, setMatchType] = useState<MatchType>('BO1');
   const [joinCode, setJoinCode] = useState('');
   const [charId, setCharId] = useState<CharacterId>(initialChar);
   const [skillId, setSkillId] = useState<SkillId>(
@@ -130,6 +134,7 @@ export function PvpLobbyView() {
       deckName: custom ? custom.name : `${ch.name} Starter`,
       mainDeck: custom ? custom.mainDeck : preset.mainDeck,
       extraDeck: custom ? custom.extraDeck : preset.extraDeck,
+      sideDeck: [12580477, 5318639, 44095762, 14558127, 97268402, 10045474],
     };
   };
 
@@ -404,8 +409,8 @@ export function PvpLobbyView() {
               <div className="text-xs uppercase tracking-widest text-amber-300 font-bold">
                 Kreiraj privatnu sobu
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {(['SPEED_DUEL', 'CLASSIC_DM'] as FormatId[]).map((fmt) => (
+              <div className="grid grid-cols-3 gap-2">
+                {(['SPEED_DUEL', 'CLASSIC_DM', 'RUSH_DUEL'] as FormatId[]).map((fmt) => (
                   <button
                     key={fmt}
                     type="button"
@@ -414,13 +419,37 @@ export function PvpLobbyView() {
                       setFormatId(fmt);
                       setDeckChoiceId('');
                     }}
-                    className={`rounded-xl border p-2.5 text-xs font-bold cursor-pointer ${
+                    className={`rounded-xl border p-2 text-xs font-bold cursor-pointer ${
                       formatId === fmt
                         ? 'border-amber-400 bg-amber-400/15 text-amber-200'
                         : 'border-white/10 bg-slate-950 text-slate-400'
                     }`}
                   >
                     {FORMAT_CONFIGS[fmt].name}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ['BO1', '1 Partija (BO1)'],
+                    ['BO3', 'Turnirski Best-of-3 + Side Deck'],
+                  ] as [MatchType, string][]
+                ).map(([mt, lbl]) => (
+                  <button
+                    key={mt}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      setMatchType(mt);
+                    }}
+                    className={`rounded-xl border py-2 px-2.5 text-[11px] font-bold cursor-pointer ${
+                      matchType === mt
+                        ? 'border-fuchsia-400 bg-fuchsia-500/20 text-fuchsia-200'
+                        : 'border-white/10 bg-slate-950 text-slate-400'
+                    }`}
+                  >
+                    {lbl}
                   </button>
                 ))}
               </div>
@@ -432,13 +461,14 @@ export function PvpLobbyView() {
                   createRoom({
                     playerName: playerName.trim() || 'Duelista',
                     formatId,
+                    matchType,
                     ...loadout,
                     turnTimerSeconds: 90,
                   });
                 }}
                 className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-110 py-3 text-sm font-black text-slate-950 cursor-pointer shadow"
               >
-                Kreiraj sobu i dobij kod
+                Kreiraj sobu i dobij kod ({matchType})
               </button>
             </div>
 
@@ -467,9 +497,24 @@ export function PvpLobbyView() {
                       ...loadout,
                     });
                   }}
-                  className="rounded-xl bg-sky-400 hover:bg-sky-300 disabled:opacity-40 px-5 py-2.5 text-sm font-black text-slate-950 cursor-pointer"
+                  className="rounded-xl bg-sky-400 hover:bg-sky-300 disabled:opacity-40 px-4 py-2.5 text-xs font-black text-slate-950 cursor-pointer"
                 >
-                  Uđi
+                  IGRAJ
+                </button>
+                <button
+                  type="button"
+                  disabled={joinCode.trim().length < 4}
+                  onClick={() => {
+                    playSfx('click');
+                    spectateRoom({
+                      code: joinCode.trim().toUpperCase(),
+                      spectatorName: playerName.trim() || 'Gledalac',
+                    });
+                  }}
+                  className="rounded-xl border border-fuchsia-400/60 bg-fuchsia-500/20 hover:bg-fuchsia-500/30 disabled:opacity-40 px-3 py-2.5 text-xs font-black text-fuchsia-200 cursor-pointer"
+                  title="Uđi u sobu kao gledalac uživo (Spectator Mode)"
+                >
+                  👁️ GLEDAJ
                 </button>
               </div>
             </div>
@@ -488,6 +533,21 @@ export function PvpLobbyView() {
                 <span className="text-3xl font-mono font-black tracking-[0.2em] text-white">
                   {room.code}
                 </span>
+                {room.matchType === 'BO3' && (
+                  <span className="rounded-lg border border-fuchsia-400/50 bg-fuchsia-500/20 px-2 py-1 text-[10px] font-hud font-black text-fuchsia-200">
+                    BO3 · {room.matchScore.P1}–{room.matchScore.P2} (G{room.currentGameNumber})
+                  </span>
+                )}
+                {room.spectatorCount > 0 && (
+                  <span className="rounded-lg border border-sky-400/45 bg-sky-500/15 px-2 py-1 text-[10px] font-hud font-bold text-sky-200">
+                    👁️ {room.spectatorCount}
+                  </span>
+                )}
+                {isSpectator && (
+                  <span className="rounded-lg border border-amber-400/60 bg-amber-500/20 px-2 py-1 text-[10px] font-hud font-black text-amber-200">
+                    SPECTATOR
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={handleCopyCode}

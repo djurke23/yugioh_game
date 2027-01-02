@@ -171,6 +171,68 @@ export function getEffectiveStats(
       ).length;
       atk += otherMonsters * 500;
     }
+
+    // Elemental HERO Shining Flare Wingman (25366484): +300 ATK per Elemental HERO in your GY
+    if (card.cardId === 25366484) {
+      const heroesInGy = Object.values(state.cards).filter(
+        (c) =>
+          c.zone === 'GY' &&
+          c.ownerId === card.controllerId &&
+          getCardDefinition(c.cardId).name.includes('HERO'),
+      ).length;
+      atk += heroesInGy * 300;
+    }
+
+    // Cyber Dragon Infinity (10443957): +200 ATK per attached Xyz material
+    if (card.cardId === 10443957) {
+      atk += card.attachedMaterialIds.length * 200;
+    }
+
+    // Dark Paladin (46986421): +500 ATK per Dragon on field or in either GY
+    if (card.cardId === 46986421) {
+      const dragons = Object.values(state.cards).filter(
+        (c) =>
+          ((c.zone === 'MONSTER' && c.faceUp) || c.zone === 'GY') &&
+          getCardDefinition(c.cardId).race === 'Dragon',
+      ).length;
+      atk += dragons * 500;
+    }
+
+    // Clear Wing Synchro Dragon (82044279): +500 ATK if opponent controls a Lv5+ monster
+    if (card.cardId === 82044279) {
+      const oppHasBig = getCardsInZone(
+        state,
+        getOpponent(card.controllerId),
+        'MONSTER',
+      ).some((c) => c.faceUp && (getCardDefinition(c.cardId).level ?? 0) >= 5);
+      if (oppHasBig) atk += 500;
+    }
+  }
+
+  // 2b. Duel Tower Millennium Relic Passive Modifiers
+  const controllerRelics = state.players[card.controllerId]?.relics ?? [];
+  if (controllerRelics.length > 0 && card.faceUp) {
+    if (controllerRelics.includes('eye_of_anubis')) {
+      atk += 300;
+    }
+    if (
+      controllerRelics.includes('dragons_heart') &&
+      (def.race === 'Dragon' || def.race === 'Spellcaster' || def.race === 'Warrior')
+    ) {
+      atk += 450;
+    }
+    if (controllerRelics.includes('spell_mastery')) {
+      const spellsInGy = Object.values(state.cards).filter(
+        (c) =>
+          c.zone === 'GY' &&
+          c.ownerId === card.controllerId &&
+          getCardDefinition(c.cardId).cardType === 'SPELL',
+      ).length;
+      atk += spellsInGy * 150;
+    }
+    if (controllerRelics.includes('iron_fortress')) {
+      defense += 500;
+    }
   }
 
   // 3. Field Spells (face-up on either player's Field Zone)
@@ -491,4 +553,69 @@ export function isSwordsBlockingAttacks(
   return getCardsInZone(state, opp, 'SPELL_TRAP').some(
     (c) => c.cardId === 72302403 && c.faceUp,
   );
+}
+
+/**
+ * ARC-V Authentic Pendulum Scale Query:
+ * Returns Left/Right Pendulum Zone cards and the inclusive summonable Level range (strictly between scales).
+ */
+export function getPendulumScales(
+  state: GameState,
+  playerId: PlayerId,
+): {
+  left: CardInstance | null;
+  right: CardInstance | null;
+  leftScale: number | null;
+  rightScale: number | null;
+  minLevel: number | null;
+  maxLevel: number | null;
+} {
+  const left = getCardsInZone(state, playerId, 'PENDULUM_L')[0] ?? null;
+  const right = getCardsInZone(state, playerId, 'PENDULUM_R')[0] ?? null;
+  const leftScale = left ? (getCardDefinition(left.cardId).pendulumScale ?? null) : null;
+  const rightScale = right ? (getCardDefinition(right.cardId).pendulumScale ?? null) : null;
+
+  if (leftScale === null || rightScale === null) {
+    return { left, right, leftScale, rightScale, minLevel: null, maxLevel: null };
+  }
+  const lo = Math.min(leftScale, rightScale) + 1;
+  const hi = Math.max(leftScale, rightScale) - 1;
+  if (lo > hi) {
+    return { left, right, leftScale, rightScale, minLevel: null, maxLevel: null };
+  }
+  return { left, right, leftScale, rightScale, minLevel: lo, maxLevel: hi };
+}
+
+/**
+ * Returns all monsters in Hand or face-up Extra Deck eligible for Pendulum Summon right now!
+ */
+export function getPendulumSummonableCards(
+  state: GameState,
+  playerId: PlayerId,
+): CardInstance[] {
+  if (state.winnerId || state.pendingPrompt) return [];
+  if (state.activePlayerId !== playerId) return [];
+  if (state.phase !== 'MAIN1' && state.phase !== 'MAIN2') return [];
+  if (state.players[playerId].pendulumSummonUsed) return [];
+  if (getFreeSlot(state, playerId, 'MONSTER') === null) return [];
+
+  const scales = getPendulumScales(state, playerId);
+  if (scales.minLevel === null || scales.maxLevel === null) return [];
+
+  const handCandidates = getCardsInZone(state, playerId, 'HAND').filter((c) => {
+    const def = getCardDefinition(c.cardId);
+    if (def.cardType !== 'MONSTER' || def.frameType === 'ritual') return false;
+    const lv = def.level ?? 0;
+    return lv >= scales.minLevel! && lv <= scales.maxLevel!;
+  });
+
+  const extraPendulums = getCardsInZone(state, playerId, 'EXTRA').filter((c) => {
+    if (!c.faceUp) return false;
+    const def = getCardDefinition(c.cardId);
+    if (def.frameType !== 'pendulum') return false;
+    const lv = def.level ?? 0;
+    return lv >= scales.minLevel! && lv <= scales.maxLevel!;
+  });
+
+  return [...handCandidates, ...extraPendulums];
 }

@@ -6,6 +6,7 @@ import {
 } from '@yugioh/shared';
 import { registerDmCardEffects } from './effects/dmEffects.js';
 import { registerDmPhase2Effects } from './effects/dmEffectsPhase2.js';
+import { registerDmPhase3Effects } from './effects/dmEffectsPhase3.js';
 import { getCardEffect, getCardScript } from './effects/registry.js';
 import {
   getCardsInZone,
@@ -14,6 +15,8 @@ import {
   getFusionMaterialMatches,
   getLinkMaterialCombo,
   getOpponent,
+  getPendulumScales,
+  getPendulumSummonableCards,
   getSummonableFusionMonsters,
   getSynchroMaterialCombo,
   getTributeRequirement,
@@ -52,6 +55,7 @@ import type {
 
 registerDmCardEffects();
 registerDmPhase2Effects();
+registerDmPhase3Effects();
 
 export function createGame(options: CreateGameOptions): {
   state: GameState;
@@ -59,6 +63,7 @@ export function createGame(options: CreateGameOptions): {
 } {
   registerDmCardEffects();
   registerDmPhase2Effects();
+  registerDmPhase3Effects();
 
   const format = FORMAT_CONFIGS[options.formatId ?? 'CLASSIC_DM'];
   const state: GameState = {
@@ -72,8 +77,9 @@ export function createGame(options: CreateGameOptions): {
       P1: {
         id: 'P1',
         name: options.p1.name,
-        lp: format.startingLP,
+        lp: options.p1.startingLP ?? format.startingLP,
         normalSummonUsed: false,
+        pendulumSummonUsed: false,
         accentColor: options.p1.accentColor ?? '#8b5cf6',
         aceCardId: options.p1.aceCardId ?? 46986414,
         portraitUrl: options.p1.portraitUrl,
@@ -82,12 +88,14 @@ export function createGame(options: CreateGameOptions): {
         skillUsesRemaining: options.p1.skillId
           ? getSkillDefinition(options.p1.skillId).maxUsesPerDuel
           : 0,
+        relics: options.p1.relics ? [...options.p1.relics] : [],
       },
       P2: {
         id: 'P2',
         name: options.p2.name,
-        lp: format.startingLP,
+        lp: options.p2.startingLP ?? format.startingLP,
         normalSummonUsed: false,
+        pendulumSummonUsed: false,
         accentColor: options.p2.accentColor ?? '#0ea5e9',
         aceCardId: options.p2.aceCardId ?? 89631139,
         portraitUrl: options.p2.portraitUrl,
@@ -96,6 +104,7 @@ export function createGame(options: CreateGameOptions): {
         skillUsesRemaining: options.p2.skillId
           ? getSkillDefinition(options.p2.skillId).maxUsesPerDuel
           : 0,
+        relics: options.p2.relics ? [...options.p2.relics] : [],
       },
     },
     cards: {},
@@ -164,6 +173,21 @@ export function createGame(options: CreateGameOptions): {
   // Draw starting hands
   drawCards(state, 'P1', format.startingHandSize, events);
   drawCards(state, 'P2', format.startingHandSize, events);
+
+  // Duel Tower Relic start-of-duel triggers
+  for (const pid of ['P1', 'P2'] as PlayerId[]) {
+    const relics = state.players[pid].relics ?? [];
+    if (relics.includes('millennium_necklace')) {
+      drawCards(state, pid, 1, events);
+      events.push({
+        type: 'LOG',
+        message: `🔮 Millennium Necklace! ${state.players[pid].name} vuče +1 dodatnu početnu kartu!`,
+      });
+    }
+    if (relics.includes('shield_of_pharaoh')) {
+      changeLP(state, pid, 1000, 'EFFECT', events);
+    }
+  }
 
   // Trigger Passive Start-of-Duel Duel Links Skills (e.g. Peak Performance, Power of Dark, Field of the Warriors)
   for (const pid of ['P1', 'P2'] as PlayerId[]) {
@@ -412,6 +436,12 @@ export function dispatchAction(
     case 'LINK_SUMMON':
       error = handleLinkSummon(state, action, events);
       break;
+    case 'SET_PENDULUM_SCALE':
+      error = handleSetPendulumScale(state, action, events);
+      break;
+    case 'PENDULUM_SUMMON':
+      error = handlePendulumSummon(state, action, events);
+      break;
     case 'SUBMIT_CHOICE':
       error = 'Trenutno nema aktivnog izbora.';
       break;
@@ -652,6 +682,45 @@ function handleLinkSummon(
   linkCard.attachedMaterialIds = [];
 
   const def = getCardDefinition(linkCard.cardId);
+
+  // Link Summon Signature Triggers (Accesscode Talker, Knightmare Phoenix, Knightmare Unicorn)
+  if (linkCard.cardId === 86066372) {
+    linkCard.counters.bonusAtk = (linkCard.counters.bonusAtk ?? 0) + 2000;
+    const opp = getOpponent(action.playerId);
+    const oppTarget =
+      getCardsInZone(state, opp, 'MONSTER')[0] ??
+      getCardsInZone(state, opp, 'SPELL_TRAP')[0];
+    if (oppTarget) {
+      sendToGY(state, oppTarget.instanceId, events, 'EFFECT');
+    }
+    events.push({
+      type: 'LOG',
+      message: `⚡ ACCESSCODE TALKER! Dobija +2000 ATK (4300 ATK) i uništava protivničku kartu!`,
+    });
+  } else if (linkCard.cardId === 2857636) {
+    const opp = getOpponent(action.playerId);
+    const oppSt = getCardsInZone(state, opp, 'SPELL_TRAP')[0];
+    if (oppSt) {
+      sendToGY(state, oppSt.instanceId, events, 'EFFECT');
+      events.push({
+        type: 'LOG',
+        message: `🔥 Knightmare Phoenix uništava protivničku Spell/Trap kartu!`,
+      });
+    }
+  } else if (linkCard.cardId === 38342335) {
+    const opp = getOpponent(action.playerId);
+    const oppTarget =
+      getCardsInZone(state, opp, 'MONSTER')[0] ??
+      getCardsInZone(state, opp, 'SPELL_TRAP')[0];
+    if (oppTarget) {
+      sendToGY(state, oppTarget.instanceId, events, 'EFFECT');
+      events.push({
+        type: 'LOG',
+        message: `🦄 Knightmare Unicorn uklanja protivničku kartu sa table!`,
+      });
+    }
+  }
+
   const summonEvent: GameEvent = {
     type: 'MONSTER_SUMMONED',
     playerId: action.playerId,
@@ -676,6 +745,157 @@ function handleLinkSummon(
     },
     events,
   );
+  return undefined;
+}
+
+function handleSetPendulumScale(
+  state: GameState,
+  action: Extract<GameAction, { type: 'SET_PENDULUM_SCALE' }>,
+  events: GameEvent[],
+): string | undefined {
+  if (!isMainPhase(state.phase)) {
+    return 'Pendulum Scale možeš postaviti samo u Main Phase.';
+  }
+  const card = state.cards[action.cardInstanceId];
+  if (!card || card.controllerId !== action.playerId || card.zone !== 'HAND') {
+    return 'Pendulum karta mora biti u tvojoj ruci.';
+  }
+  const def = getCardDefinition(card.cardId);
+  if (def.frameType !== 'pendulum' || def.pendulumScale === undefined) {
+    return 'Ova karta nije Pendulum čudovište.';
+  }
+
+  const hasLeft = getCardsInZone(state, action.playerId, 'PENDULUM_L').length > 0;
+  const hasRight = getCardsInZone(state, action.playerId, 'PENDULUM_R').length > 0;
+  const chosenSide: 'L' | 'R' | null =
+    action.side === 'L' && !hasLeft
+      ? 'L'
+      : action.side === 'R' && !hasRight
+        ? 'R'
+        : !hasLeft
+          ? 'L'
+          : !hasRight
+            ? 'R'
+            : null;
+
+  if (!chosenSide) {
+    return 'Obe Pendulum Scale zone su već popunjene!';
+  }
+
+  card.zone = chosenSide === 'L' ? 'PENDULUM_L' : 'PENDULUM_R';
+  card.faceUp = true;
+  card.slotIndex = chosenSide === 'L' ? 0 : 1;
+  card.turnPlaced = state.turnNumber;
+
+  events.push({
+    type: 'PENDULUM_SCALE_SET',
+    playerId: action.playerId,
+    cardInstanceId: card.instanceId,
+    cardId: card.cardId,
+    side: chosenSide,
+    scale: def.pendulumScale,
+  });
+  events.push({
+    type: 'LOG',
+    message: `🔮 ${state.players[action.playerId].name} postavlja ${def.name} u ${chosenSide === 'L' ? 'Levu' : 'Desnu'} Pendulum Zonu (Scale ${def.pendulumScale})!`,
+  });
+  return undefined;
+}
+
+function handlePendulumSummon(
+  state: GameState,
+  action: Extract<GameAction, { type: 'PENDULUM_SUMMON' }>,
+  events: GameEvent[],
+): string | undefined {
+  if (!isMainPhase(state.phase)) {
+    return 'Pendulum Summon je moguć samo u Main Phase.';
+  }
+  const candidates = getPendulumSummonableCards(state, action.playerId);
+  if (candidates.length === 0) {
+    return 'Nemaš odgovarajuća čudovišta između tvojih Pendulum skala!';
+  }
+
+  const freeSlots =
+    state.format.monsterZoneCount -
+    getCardsInZone(state, action.playerId, 'MONSTER').length;
+  const maxPick = Math.min(freeSlots, candidates.length);
+  const scales = getPendulumScales(state, action.playerId);
+
+  if (candidates.length === 1) {
+    return executePendulumSummon(state, action.playerId, [candidates[0].instanceId], events);
+  }
+
+  state.pendingPrompt = {
+    id: nextId(state, 'prompt'),
+    playerId: action.playerId,
+    kind: 'SELECT_CARDS',
+    title: `PENDULUM SUMMON (★${scales.minLevel}–★${scales.maxLevel})`,
+    description: `Izaberi 1 do ${maxPick} čudovišta za istovremeni Pendulum Summon!`,
+    min: 1,
+    max: maxPick,
+    validCardIds: candidates.map((c) => c.instanceId),
+    context: {
+      type: 'PENDULUM_SUMMON_SELECT',
+      playerId: action.playerId,
+    },
+  };
+  return undefined;
+}
+
+function executePendulumSummon(
+  state: GameState,
+  playerId: PlayerId,
+  chosenIds: string[],
+  events: GameEvent[],
+): string | undefined {
+  if (chosenIds.length === 0) return 'Izaberi bar 1 čudovište za Pendulum Summon.';
+  state.players[playerId].pendulumSummonUsed = true;
+
+  let lastSummonEvent: GameEvent | null = null;
+  const names: string[] = [];
+
+  for (const cid of chosenIds) {
+    const slot = getFreeSlot(state, playerId, 'MONSTER');
+    if (slot === null) break;
+    const card = state.cards[cid];
+    if (!card) continue;
+    card.zone = 'MONSTER';
+    card.slotIndex = slot;
+    card.position = 'ATK';
+    card.faceUp = true;
+    card.turnSummoned = state.turnNumber;
+    card.turnPlaced = state.turnNumber;
+    card.hasAttacked = false;
+    card.hasChangedPosition = false;
+    names.push(getCardDefinition(card.cardId).name);
+    lastSummonEvent = {
+      type: 'MONSTER_SUMMONED',
+      playerId,
+      cardInstanceId: card.instanceId,
+      cardId: card.cardId,
+      summonType: 'PENDULUM',
+      position: 'ATK',
+    };
+    events.push(lastSummonEvent);
+  }
+
+  events.push({
+    type: 'LOG',
+    message: `🌈 PENDULUM SUMMON! ${state.players[playerId].name} istovremeno priziva: ${names.join(', ')}!`,
+  });
+
+  if (lastSummonEvent) {
+    openChainWindow(
+      state,
+      getOpponent(playerId),
+      {
+        windowType: 'POST_SUMMON',
+        triggerEvent: lastSummonEvent,
+        passedPlayers: [],
+      },
+      events,
+    );
+  }
   return undefined;
 }
 
@@ -1016,10 +1236,15 @@ function handleActivateCard(
     if (isJinzoActive(state)) {
       return 'Jinzo je na tabli — Trap karte ne mogu da se aktiviraju!';
     }
-    if (card.zone !== 'SPELL_TRAP' || card.faceUp) {
+    const isHandImperm =
+      card.cardId === 10045474 &&
+      card.zone === 'HAND' &&
+      getCardsInZone(state, action.playerId, 'MONSTER').length === 0 &&
+      getCardsInZone(state, action.playerId, 'SPELL_TRAP').length === 0;
+    if (!isHandImperm && (card.zone !== 'SPELL_TRAP' || card.faceUp)) {
       return 'Trap karta mora biti postavljena (Set) na tabli pre aktivacije.';
     }
-    if (card.turnPlaced >= state.turnNumber) {
+    if (!isHandImperm && card.turnPlaced >= state.turnNumber) {
       return 'Trap karta se ne može aktivirati u istom potezu kada je postavljena.';
     }
     if (effect.triggers && effect.triggers.length > 0) {
@@ -1032,7 +1257,13 @@ function handleActivateCard(
     }
     const isFieldIgnition = card.zone === 'MONSTER' && card.faceUp;
     const isHandSS =
-      card.zone === 'HAND' && (card.cardId === 70095154 || card.cardId === 20932152);
+      card.zone === 'HAND' &&
+      (card.cardId === 70095154 ||
+        card.cardId === 20932152 ||
+        card.cardId === 97268402 ||
+        card.cardId === 23434538 ||
+        card.cardId === 59438930 ||
+        card.cardId === 38517737);
     if ((!isFieldIgnition && !isHandSS) || effect.kind !== 'ACTIVATION') {
       return 'Ova karta se ne aktivira ručno na ovaj način.';
     }
@@ -1161,6 +1392,11 @@ function handleDeclareAttack(
   };
   events.push(attackEvent);
 
+  // Duel Tower Relic: Duelist's Burn deals 300 effect damage on attack declaration!
+  if ((state.players[action.playerId].relics ?? []).includes('duelist_burn')) {
+    changeLP(state, opp, -300, 'EFFECT', events);
+  }
+
   state.pendingBattle = {
     attackerId: attacker.instanceId,
     defenderId: action.targetId,
@@ -1229,6 +1465,7 @@ function startNextTurn(state: GameState, events: GameEvent[]): void {
   state.priorityPlayerId = nextPlayer;
   state.turnNumber += 1;
   state.players[nextPlayer].normalSummonUsed = false;
+  state.players[nextPlayer].pendulumSummonUsed = false;
 
   events.push({
     type: 'TURN_STARTED',
@@ -1517,9 +1754,10 @@ function getLegalChainResponses(
         })
       : [];
 
-  // 3. Hand Trap Monsters (Kuriboh) & Field Quick-Trigger Monsters (Number 39: Utopia)
+  // 3. Hand Trap Monsters (Kuriboh, Battle Fader, Ash Blossom, Effect Veiler, Ghost Ogre) + Infinite Impermanence from Hand
+  const HAND_TRAP_IDS = new Set([40640057, 19665973, 14558127, 97268402, 59438930, 10045474]);
   const handTriggers = getCardsInZone(state, playerId, 'HAND').filter(
-    (c) => c.cardId === 40640057 && !alreadyOnChain.has(c.instanceId),
+    (c) => HAND_TRAP_IDS.has(c.cardId) && !alreadyOnChain.has(c.instanceId),
   );
   const fieldTriggers = getCardsInZone(state, playerId, 'MONSTER').filter(
     (c) =>
@@ -2250,6 +2488,15 @@ function handleSubmitChoice(
       return undefined;
     }
 
+    case 'PENDULUM_SUMMON_SELECT': {
+      return executePendulumSummon(
+        state,
+        ctx.playerId,
+        action.selectedCardIds ?? [],
+        events,
+      );
+    }
+
     default:
       return 'Nepoznat tip izbora.';
   }
@@ -2268,6 +2515,7 @@ export interface CardActionAvailability {
   canSetSpellTrap: boolean;
   canActivate: boolean;
   canAttack: boolean;
+  canSetPendulumScale?: boolean;
 }
 
 export function getCardActions(
@@ -2284,6 +2532,7 @@ export function getCardActions(
     canSetSpellTrap: false,
     canActivate: false,
     canAttack: false,
+    canSetPendulumScale: false,
   };
 
   if (state.winnerId || state.pendingPrompt) return none;
@@ -2309,14 +2558,25 @@ export function getCardActions(
       const handScript = getCardScript(card.cardId);
       const handAct = handScript?.effects.find((e) => e.kind === 'ACTIVATION');
       const canHandActivate =
-        (card.cardId === 70095154 || card.cardId === 20932152) &&
+        (card.cardId === 70095154 ||
+          card.cardId === 20932152 ||
+          card.cardId === 97268402 ||
+          card.cardId === 23434538 ||
+          card.cardId === 59438930 ||
+          card.cardId === 38517737) &&
         !!handAct &&
         handAct.canActivate({ state, playerId, sourceId: card.instanceId });
+      const canSetPendulumScale =
+        def.frameType === 'pendulum' &&
+        def.pendulumScale !== undefined &&
+        (getCardsInZone(state, playerId, 'PENDULUM_L').length === 0 ||
+          getCardsInZone(state, playerId, 'PENDULUM_R').length === 0);
       return {
         ...none,
         canNormalSummon: hasSpace,
         canSetMonster: hasSpace,
         canActivate: canHandActivate,
+        canSetPendulumScale,
         tributesNeeded: tributes,
       };
     }
@@ -2386,9 +2646,13 @@ export function getCardActions(
       } else if (
         def.cardType === 'TRAP' &&
         !isJinzoActive(state) &&
-        card.zone === 'SPELL_TRAP' &&
-        !card.faceUp &&
-        card.turnPlaced < state.turnNumber &&
+        ((card.zone === 'SPELL_TRAP' &&
+          !card.faceUp &&
+          card.turnPlaced < state.turnNumber) ||
+          (card.cardId === 10045474 &&
+            card.zone === 'HAND' &&
+            getCardsInZone(state, playerId, 'MONSTER').length === 0 &&
+            getCardsInZone(state, playerId, 'SPELL_TRAP').length === 0)) &&
         (!effect.triggers || effect.triggers.length === 0)
       ) {
         canAct = effect.canActivate({

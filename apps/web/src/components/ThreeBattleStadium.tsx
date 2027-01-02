@@ -15,6 +15,7 @@ interface ThreeBattleStadiumProps {
   themeId: DuelMatThemeId;
   climax: boolean;
   cameraPulse?: boolean;
+  activeFieldCardId?: number | null;
   aceMonsters: ActiveBoardMonster[];
 }
 
@@ -23,6 +24,21 @@ const THEME_ACCENTS: Record<DuelMatThemeId, number> = {
   kaibacorp_blue: 0x38bdf8,
   shadow_realm: 0xc084fc,
   slifer_red: 0xf87171,
+};
+
+/** Dynamic 3D Arena Atmosphere overrides per active Field Spell! */
+const FIELD_SPELL_STADIUM: Record<
+  number,
+  { accent: number; spark: number; ringSpeed: number; name: string }
+> = {
+  59197169: { accent: 0xa855f7, spark: 0xd8b4fe, ringSpeed: 0.7, name: 'YAMI' },
+  22702055: { accent: 0x06b6d4, spark: 0x67e8f9, ringSpeed: 0.45, name: 'UMI' },
+  50913601: { accent: 0xf59e0b, spark: 0xfde68a, ringSpeed: 0.55, name: 'MOUNTAIN' },
+  87430998: { accent: 0x10b981, spark: 0x6ee7b7, ringSpeed: 0.4, name: 'FOREST' },
+  23424603: { accent: 0xea580c, spark: 0xfdba74, ringSpeed: 0.5, name: 'WASTELAND' },
+  86318356: { accent: 0x84cc16, spark: 0xd9f99d, ringSpeed: 0.42, name: 'SOGEN' },
+  63035430: { accent: 0xef4444, spark: 0xfca5a5, ringSpeed: 0.8, name: 'SKYSCRAPER' },
+  61583217: { accent: 0x38bdf8, spark: 0x7dd3fc, ringSpeed: 0.95, name: 'CYNET UNIVERSE' },
 };
 
 /**
@@ -35,6 +51,7 @@ export function ThreeBattleStadium({
   themeId,
   climax,
   cameraPulse = false,
+  activeFieldCardId = null,
   aceMonsters,
 }: ThreeBattleStadiumProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -76,9 +93,10 @@ export function ThreeBattleStadium({
     el.innerHTML = '';
     el.appendChild(renderer.domElement);
 
+    const fieldEnv = activeFieldCardId ? FIELD_SPELL_STADIUM[activeFieldCardId] : undefined;
     const baseAccent = climax
       ? 0xf43f5e
-      : (THEME_ACCENTS[themeId] ?? 0xfbbf24);
+      : (fieldEnv?.accent ?? THEME_ACCENTS[themeId] ?? 0xfbbf24);
 
     scene.add(new THREE.AmbientLight(0x94a3b8, 0.75));
     const key = new THREE.DirectionalLight(0xffffff, 1.4);
@@ -192,10 +210,10 @@ export function ThreeBattleStadium({
     const pGeom = new THREE.BufferGeometry();
     pGeom.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
     const pMat = new THREE.PointsMaterial({
-      color: climax ? 0xfda4af : 0xfef08a,
-      size: 0.08,
+      color: climax ? 0xfda4af : (fieldEnv?.spark ?? 0xfef08a),
+      size: fieldEnv ? 0.11 : 0.08,
       transparent: true,
-      opacity: 0.65,
+      opacity: fieldEnv ? 0.8 : 0.65,
     });
     const sparks = new THREE.Points(pGeom, pMat);
     scene.add(sparks);
@@ -220,7 +238,7 @@ export function ThreeBattleStadium({
       const targetZoom = pulseRef.current ? 1 : 0;
       camZoom += (targetZoom - camZoom) * 0.12;
 
-      centerRing.rotation.z = t * (climax ? 0.9 : 0.35);
+      centerRing.rotation.z = t * (climax ? 0.9 : (fieldEnv?.ringSpeed ?? 0.35));
       camera.position.x = Math.sin(t * 0.25) * 0.35;
       camera.position.y = 4.2 - camZoom * 0.52;
       camera.position.z = 7.6 - camZoom * 1.05;
@@ -253,7 +271,7 @@ export function ThreeBattleStadium({
       pGeom.dispose();
       pMat.dispose();
     };
-  }, [themeId, climax, aceKey, graphicsQuality]);
+  }, [themeId, climax, aceKey, graphicsQuality, activeFieldCardId]);
 
   return (
     <div

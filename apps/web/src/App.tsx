@@ -1,12 +1,15 @@
-import { Component, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useState, type ErrorInfo, type ReactNode } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { CardZoomOverlay } from './components/CardZoomOverlay';
-import { DuelBoard } from './components/DuelBoard';
 import { MainShell } from './components/MainShell';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { SplashScreen } from './components/SplashScreen';
 import { useDuelStore } from './stores/duelStore';
 import { useSettingsStore } from './stores/settingsStore';
+
+const DuelBoard = lazy(() =>
+  import('./components/DuelBoard').then((m) => ({ default: m.DuelBoard })),
+);
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -71,7 +74,16 @@ export function App() {
   return (
     <AppErrorBoundary>
       {gameState ? (
-        <DuelBoard />
+        <Suspense
+          fallback={
+            <div className="h-dvh w-full bg-[#020614] flex flex-col items-center justify-center gap-2 text-amber-300 font-hud text-xs tracking-widest">
+              <div className="w-8 h-8 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
+              PRIPREMA DUEL ARENE...
+            </div>
+          }
+        >
+          <DuelBoard />
+        </Suspense>
       ) : (
         <>
           <AnimatePresence>

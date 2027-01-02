@@ -5,6 +5,7 @@ import {
   createPuzzleGame,
   dispatchAction,
   type AiDifficulty,
+  type CreateGameOptions,
   type GameAction,
   type GameEvent,
   type GameState,
@@ -18,17 +19,21 @@ import {
   getDuelPuzzle,
   type CharacterId,
   type CustomDeck,
+  type DuelPuzzleDefinition,
   type FormatId,
   type SkillId,
 } from '@yugioh/shared';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { useCupStore } from './cupStore';
+import { useDuelPassStore } from './duelPassStore';
+import { useDuelTowerStore } from './duelTowerStore';
 import { useMissionsStore } from './missionsStore';
 import {
   useProgressionStore,
   type StageClaimResult,
 } from './progressionStore';
+import { useRaidBossStore } from './raidBossStore';
 import { useSealedStore } from './sealedStore';
 import { useSettingsStore } from './settingsStore';
 
@@ -100,6 +105,12 @@ export interface StartDuelOptions {
   campaignContext?: CampaignDuelContext | null;
   sealedMatch?: boolean;
   cupMatch?: boolean;
+  towerMatch?: boolean;
+  raidMatch?: boolean;
+  practiceMode?: boolean;
+  p1StartingLP?: number;
+  p2StartingLP?: number;
+  p1Relics?: string[];
 }
 
 export interface MatchStats {
@@ -122,6 +133,11 @@ interface DuelStore {
   activePuzzleId: string | null;
   sealedMatch: boolean;
   cupMatch: boolean;
+  towerMatch: boolean;
+  raidMatch: boolean;
+  practiceMode: boolean;
+  replayInitOptions: CreateGameOptions | null;
+  replayActions: GameAction[];
   lungingCardId: string | null;
   victoryRewards: StageClaimResult | null;
   matchStats: MatchStats;
@@ -140,7 +156,10 @@ interface DuelStore {
   aiThinking: boolean;
 
   startDuel: (opts: StartDuelOptions) => void;
+  startPracticeDuel: (deck: CustomDeck, characterId?: CharacterId) => void;
+  resetPracticeHand: () => void;
   startPuzzle: (puzzleId: string) => void;
+  startCustomPuzzle: (puzzle: DuelPuzzleDefinition) => void;
   syncOnlineState: (
     state: GameState,
     events: GameEvent[],
@@ -209,6 +228,22 @@ function mapEventToFxAndLog(
         log: `★ ${pName(ev.playerId)} aktivira veštinu "${ev.skillName}"!`,
         shake: true,
       };
+    case 'PENDULUM_SCALE_SET': {
+      const def = getCardDefinition(ev.cardId);
+      playSfx('spell');
+      return {
+        fx: {
+          id: fxSeq++,
+          kind: 'SPELL_ACTIVATE',
+          title: `PENDULUM SCALE ${ev.scale}`,
+          subtitle: `${def.name} (${ev.side === 'L' ? 'Leva' : 'Desna'} zona)`,
+          cardId: ev.cardId,
+          summonMethod: 'PENDULUM',
+          targetPlayerId: ev.playerId,
+        },
+        log: `🔮 ${pName(ev.playerId)} postavlja ${def.name} (Scale ${ev.scale}) u Pendulum Zonu!`,
+      };
+    }
     case 'MONSTER_SUMMONED': {
       const def = getCardDefinition(ev.cardId);
       const summoner = state.players[ev.playerId];
@@ -618,6 +653,9 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     if (nextState.winnerId && !prevWinner) {
       const oppPid: PlayerId = myPid === 'P1' ? 'P2' : 'P1';
       const didWin = nextState.winnerId === myPid;
+      if (!get().practiceMode) {
+        useDuelPassStore.getState().addPassXp(didWin ? 120 : 55);
+      }
       useMissionsStore.getState().recordDuelProgress({
         played: true,
         won: didWin,
@@ -635,8 +673,13 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       void import('./replayStore').then(({ useReplayStore }) => {
         const curStats = get().matchStats;
         const curLogs = get().logs;
+        const repInit = get().replayInitOptions;
+        const repActs = get().replayActions;
+        if (get().practiceMode) return;
         useReplayStore.getState().saveReplay({
-          mode: get().campaignContext?.mode ?? get().mode,
+          mode: get().towerMatch
+            ? 'DUEL_TOWER'
+            : (get().campaignContext?.mode ?? get().mode),
           formatId: nextState.format.id,
           p1Name: nextState.players.P1.name,
           p2Name: nextState.players.P2.name,
@@ -654,6 +697,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
             .reverse()
             .slice(-60)
             .map((l) => ({ turn: l.turn, text: l.text })),
+          initOptions: repInit ?? undefined,
+          actions: repInit ? [...repActs] : undefined,
         });
       });
       void import('./cloudSyncStore').then(({ useCloudSyncStore }) => {
@@ -705,14 +750,47 @@ export const useDuelStore = create<DuelStore>((set, get) => {
             xp: res.isChampion ? 160 : 65,
           };
         }
+      } else if (get().towerMatch) {
+        const res = useDuelTowerStore
+          .getState()
+          .recordFloorResult(true, nextState.players.P1.lp);
+        if (res) {
+          useProgressionStore
+            .getState()
+            .addRewardCurrency(res.gold, res.gems, res.cp);
+          claimedRewards = {
+            gold: res.gold,
+            gems: res.gems,
+            xp: 55 + res.floorCleared * 15,
+          };
+        }
       }
     } else if (
       nextState.winnerId &&
       nextState.winnerId !== 'P1' &&
-      !prevWinner &&
-      get().cupMatch
+      !prevWinner
     ) {
-      useCupStore.getState().recordCupResult(false);
+      if (get().cupMatch) {
+        useCupStore.getState().recordCupResult(false);
+      }
+      if (get().towerMatch) {
+        useDuelTowerStore.getState().recordFloorResult(false, 0);
+      }
+    }
+
+    // Shadow Raid Boss: ALWAYS persist cumulative boss damage whether player won or lost!
+    if (nextState.winnerId && !prevWinner && get().raidMatch) {
+      const raidRes = useRaidBossStore
+        .getState()
+        .recordRaidBattle(nextState.players.P2.lp);
+      useProgressionStore
+        .getState()
+        .addRewardCurrency(raidRes.gold, raidRes.gems, raidRes.defeated ? 40 : 10);
+      claimedRewards = {
+        gold: raidRes.gold,
+        gems: raidRes.gems,
+        xp: raidRes.defeated ? 200 : 80,
+      };
     }
 
     if (attackerLunge) {
@@ -764,6 +842,11 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     activePuzzleId: null,
     sealedMatch: false,
     cupMatch: false,
+    towerMatch: false,
+    raidMatch: false,
+    practiceMode: false,
+    replayInitOptions: null,
+    replayActions: [],
     lungingCardId: null,
     victoryRewards: null,
     matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
@@ -795,6 +878,12 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         campaignContext = null,
         sealedMatch = false,
         cupMatch = false,
+        towerMatch = false,
+        raidMatch = false,
+        practiceMode = false,
+        p1StartingLP,
+        p2StartingLP,
+        p1Relics,
       } = opts;
 
       const resolvedP1CharId: CharacterId =
@@ -838,8 +927,10 @@ export const useDuelStore = create<DuelStore>((set, get) => {
               : ' (AI)'
             : '');
 
-      const { state, events } = createGame({
+      const seed = Math.floor(Math.random() * 2_000_000_000) + 1;
+      const createOpts: CreateGameOptions = {
         formatId,
+        seed,
         p1: {
           name: p1Name,
           mainDeck: p1Main,
@@ -849,18 +940,23 @@ export const useDuelStore = create<DuelStore>((set, get) => {
           portraitUrl: p1Char.portraitUrl,
           characterId: p1Char.id,
           skillId: p1SkillId,
+          startingLP: p1StartingLP,
+          relics: p1Relics,
         },
         p2: {
-          name: p2Name,
+          name: practiceMode ? 'Trening Lutka (Combo Dummy)' : p2Name,
           mainDeck: p2Main,
           extraDeck: p2Extra,
           accentColor: p2Char.accentColor,
           aceCardId: p2Char.aceCardId,
           portraitUrl: p2Char.portraitUrl,
           characterId: p2Char.id,
-          skillId: p2SkillId,
+          skillId: practiceMode ? undefined : p2SkillId,
+          startingLP: practiceMode ? 16000 : p2StartingLP,
         },
-      });
+      };
+
+      const { state, events } = createGame(createOpts);
 
       set({
         gameState: state,
@@ -874,6 +970,11 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         activePuzzleId: null,
         sealedMatch,
         cupMatch,
+        towerMatch,
+        raidMatch,
+        practiceMode,
+        replayInitOptions: practiceMode ? null : createOpts,
+        replayActions: [],
         lungingCardId: null,
         victoryRewards: null,
         matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
@@ -894,11 +995,38 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       get().triggerAiStepIfNeeded();
     },
 
+    startPracticeDuel: (deck, characterId) => {
+      const charId: CharacterId =
+        characterId ??
+        ((deck.characterId as CharacterId | undefined) ||
+          (deck.character === 'KAIBA' ? 'kaiba' : 'yugi'));
+      get().startDuel({
+        formatId: deck.formatId,
+        mode: 'VS_AI',
+        aiDifficulty: 'NORMAL',
+        p1CharacterId: charId,
+        p2CharacterId: charId === 'kaiba' ? 'yugi' : 'kaiba',
+        customDeck: deck,
+        practiceMode: true,
+      });
+    },
+
+    resetPracticeHand: () => {
+      const opts = get().lastLaunchOpts;
+      if (opts && get().practiceMode) {
+        get().startDuel(opts);
+      }
+    },
+
     startPuzzle: (puzzleId) => {
-      if (aiTimer) clearTimeout(aiTimer);
-      if (fxTimer) clearTimeout(fxTimer);
       const puzzle = getDuelPuzzle(puzzleId);
       if (!puzzle) return;
+      get().startCustomPuzzle(puzzle);
+    },
+
+    startCustomPuzzle: (puzzle) => {
+      if (aiTimer) clearTimeout(aiTimer);
+      if (fxTimer) clearTimeout(fxTimer);
       const { state, events } = createPuzzleGame(puzzle);
       set({
         gameState: state,
@@ -911,6 +1039,11 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         activePuzzleId: puzzle.id,
         sealedMatch: false,
         cupMatch: false,
+        towerMatch: false,
+        raidMatch: false,
+        practiceMode: false,
+        replayInitOptions: null,
+        replayActions: [],
         lungingCardId: null,
         victoryRewards: null,
         matchStats: { summons: 0, highSummons: 0, spellTraps: 0, skills: 0, maxHit: 0 },
@@ -968,6 +1101,10 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         activePuzzleId: null,
         sealedMatch: false,
         cupMatch: false,
+        towerMatch: false,
+        practiceMode: false,
+        replayInitOptions: null,
+        replayActions: [],
         lungingCardId: null,
         victoryRewards: null,
         onlineTurnTimeLeft: null,
@@ -1003,13 +1140,14 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         return;
       }
 
-      set({
+      set((s) => ({
         gameState: result.state,
         perspective: computePerspective(result.state, mode),
         selectedCardId: null,
         attackingCardId: null,
         lastError: null,
-      });
+        replayActions: s.replayInitOptions ? [...s.replayActions, action] : s.replayActions,
+      }));
 
       processEvents(result.events, result.state);
       get().triggerAiStepIfNeeded();
@@ -1068,13 +1206,34 @@ export const useDuelStore = create<DuelStore>((set, get) => {
           set({ aiThinking: false });
           return;
         }
+        // Solo Combo Practice Dummy: immediately passes prompts and ends its turn!
+        if (get().practiceMode) {
+          if (current.pendingPrompt && current.pendingPrompt.playerId === 'P2') {
+            get().performAction({
+              type: 'SUBMIT_CHOICE',
+              playerId: 'P2',
+              promptId: current.pendingPrompt.id,
+              chainOptionIndex: null,
+              yes: false,
+            });
+            return;
+          }
+          if (current.activePlayerId === 'P2') {
+            get().performAction({
+              type: 'CHANGE_PHASE',
+              playerId: 'P2',
+              nextPhase: 'END',
+            });
+            return;
+          }
+        }
         const aiAction = chooseAiAction(current, 'P2', get().aiDifficulty);
         if (aiAction) {
           get().performAction(aiAction);
         } else {
           set({ aiThinking: false });
         }
-      }, fast ? 420 : 820);
+      }, get().practiceMode ? 240 : fast ? 420 : 820);
     },
   };
 });

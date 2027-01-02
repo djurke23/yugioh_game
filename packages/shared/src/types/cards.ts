@@ -81,6 +81,8 @@ export interface CardDefinition {
   accentColor?: string;
 }
 
+export type CardFinish = 'NORMAL' | 'GLOSSY' | 'ROYAL';
+
 export interface CustomDeck {
   id: string;
   name: string;
@@ -88,6 +90,7 @@ export interface CustomDeck {
   character: 'YUGI' | 'KAIBA';
   characterId?: string;
   coverCardId?: number;
+  deckBoxColor?: string;
   mainDeck: number[];
   extraDeck: number[];
   updatedAt: number;

@@ -37,6 +37,7 @@ import {
   X,
 } from 'lucide-react';
 import { exportDeckCode, useDeckStore } from '../stores/deckStore';
+import { useDuelStore } from '../stores/duelStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { playSfx } from '../utils/soundFx';
 import {
@@ -58,8 +59,39 @@ const SCRIPTED_IDS = new Set([
   33396948,
 ]);
 
-type TypeFilter = 'ALL' | 'MONSTER' | 'FUSION' | 'FLIP' | 'SPELL' | 'TRAP';
+type TypeFilter =
+  | 'ALL'
+  | 'MONSTER'
+  | 'FUSION'
+  | 'SYNCHRO'
+  | 'XYZ'
+  | 'PENDULUM'
+  | 'LINK'
+  | 'TUNER'
+  | 'RITUAL'
+  | 'FLIP'
+  | 'SPELL'
+  | 'TRAP';
 type SortMode = 'ATK' | 'DEF' | 'LEVEL' | 'NAME';
+
+const DECK_BOX_COLORS = [
+  { id: '#fbbf24', label: 'Zlato' },
+  { id: '#38bdf8', label: 'Kaiba Plava' },
+  { id: '#a855f7', label: 'Dark Magic' },
+  { id: '#ef4444', label: 'Slifer Crvena' },
+  { id: '#10b981', label: 'Pendulum Smaragd' },
+];
+
+/** Exact Hypergeometric probability of drawing >= 1 of K target cards in n draws from deck size N */
+function hypergeoAtLeastOne(N: number, K: number, n = 5): number {
+  if (N <= 0 || K <= 0 || n <= 0) return 0;
+  if (K >= N || N - K < n) return 100;
+  let probZero = 1;
+  for (let i = 0; i < n; i++) {
+    probZero *= (N - K - i) / (N - i);
+  }
+  return Math.round((1 - probZero) * 1000) / 10;
+}
 
 function shuffleCopy<T>(arr: T[]): T[] {
   const copy = [...arr];
@@ -77,6 +109,7 @@ export function DeckBuilderView() {
   const importDeck = useDeckStore((s) => s.importDeck);
   const updateDeck = useDeckStore((s) => s.updateDeck);
   const deleteDeck = useDeckStore((s) => s.deleteDeck);
+  const startPracticeDuel = useDuelStore((s) => s.startPracticeDuel);
 
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(
     decks[0]?.id ?? null,
@@ -195,6 +228,7 @@ export function DeckBuilderView() {
     }
     const total = Math.max(1, activeDeck.mainDeck.length);
     const tributeRatio = monsters > 0 ? (lv5to6 + lv7plus) / monsters : 0;
+    const drawN = activeDeck.formatId === 'CLASSIC_DM' ? 5 : 4;
     return {
       monsters,
       spells,
@@ -205,15 +239,55 @@ export function DeckBuilderView() {
       monPct: Math.round((monsters / total) * 100),
       spellPct: Math.round((spells / total) * 100),
       trapPct: Math.round((traps / total) * 100),
+      probStarter: hypergeoAtLeastOne(activeDeck.mainDeck.length, lv1to4, drawN),
+      probSpell: hypergeoAtLeastOne(activeDeck.mainDeck.length, spells, drawN),
+      probTrap: hypergeoAtLeastOne(activeDeck.mainDeck.length, traps, drawN),
       highBrickRisk: monsters >= 6 && tributeRatio > 0.42,
     };
   }, [activeDeck]);
+
+  // One-Tap Auto-Synergy Suggestions based on the deck's dominant Race / Era / Archetype
+  const synergySuggestions = useMemo(() => {
+    if (!activeDeck || activeDeck.mainDeck.length === 0) return [];
+    const raceCounts = new Map<string, number>();
+    const eraCounts = new Map<string, number>();
+    for (const id of [...activeDeck.mainDeck, ...activeDeck.extraDeck]) {
+      const def = getCardDefinition(id);
+      if (def.cardType === 'MONSTER') {
+        raceCounts.set(def.race, (raceCounts.get(def.race) ?? 0) + 1);
+      }
+      eraCounts.set(def.era, (eraCounts.get(def.era) ?? 0) + 1);
+    }
+    const topRace = [...raceCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const topEra = [...eraCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const STAPLE_BOOST = new Set([12580477, 83764718, 44095762, 5318639, 14558127, 97268402, 10045474, 24094653]);
+
+    return DM_CARDS_LIST.filter((c) => (copyMap.get(c.id) ?? 0) < 3)
+      .map((c) => {
+        let score = 0;
+        if (topRace && c.race === topRace) score += 4;
+        if (topEra && c.era === topEra) score += 3;
+        if (STAPLE_BOOST.has(c.id)) score += 3;
+        if (SCRIPTED_IDS.has(c.id)) score += 1;
+        return { card: c, score };
+      })
+      .filter((x) => x.score >= 4)
+      .sort((a, b) => b.score - a.score || (b.card.atk ?? 0) - (a.card.atk ?? 0))
+      .slice(0, 6)
+      .map((x) => x.card);
+  }, [activeDeck, copyMap]);
 
   const filteredCatalog = useMemo(() => {
     const q = query.trim().toLowerCase();
     return DM_CARDS_LIST.filter((c) => {
       if (typeFilter === 'MONSTER' && c.cardType !== 'MONSTER') return false;
-      if (typeFilter === 'FUSION' && !isExtraDeckCard(c.id)) return false;
+      if (typeFilter === 'FUSION' && c.frameType !== 'fusion') return false;
+      if (typeFilter === 'SYNCHRO' && c.frameType !== 'synchro') return false;
+      if (typeFilter === 'XYZ' && c.frameType !== 'xyz') return false;
+      if (typeFilter === 'PENDULUM' && c.frameType !== 'pendulum') return false;
+      if (typeFilter === 'LINK' && c.frameType !== 'link') return false;
+      if (typeFilter === 'RITUAL' && c.frameType !== 'ritual') return false;
+      if (typeFilter === 'TUNER' && !c.subtypes?.includes('Tuner')) return false;
       if (typeFilter === 'FLIP' && !c.subtypes?.includes('Flip')) return false;
       if (typeFilter === 'SPELL' && c.cardType !== 'SPELL') return false;
       if (typeFilter === 'TRAP' && c.cardType !== 'TRAP') return false;
@@ -547,9 +621,16 @@ export function DeckBuilderView() {
                 }}
                 className={`rounded-xl border px-2.5 py-2 text-left shrink-0 flex items-center gap-2.5 transition cursor-pointer ${
                   active
-                    ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
-                    : 'border-white/10 bg-slate-900/75 hover:border-white/25'
+                    ? 'bg-amber-400/15 shadow-[0_0_16px_rgba(251,191,36,0.2)]'
+                    : 'bg-slate-900/75 hover:border-white/25'
                 }`}
+                style={{
+                  borderColor: active
+                    ? (d.deckBoxColor ?? '#fbbf24')
+                    : d.deckBoxColor
+                      ? `${d.deckBoxColor}55`
+                      : 'rgba(255,255,255,0.1)',
+                }}
               >
                 <div className="relative shrink-0">
                   {coverDef?.imageUrl ? (
@@ -745,6 +826,41 @@ export function DeckBuilderView() {
                 Test Ruka (5)
               </button>
 
+              <button
+                type="button"
+                disabled={!validation?.valid}
+                onClick={() => {
+                  playSfx('ace_summon');
+                  startPracticeDuel(activeDeck);
+                }}
+                className="rounded-lg border border-emerald-400/55 bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-35 px-2.5 py-1 text-[11px] font-black text-emerald-200 flex items-center gap-1 cursor-pointer"
+                title="Pokreni Solo Combo Practice protiv trening lutke!"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Solo Test Duel
+              </button>
+
+              {/* Deck Box Color Customizer */}
+              <div className="flex items-center gap-1 ml-auto" title="Boja Deck Box-a">
+                {DECK_BOX_COLORS.map((col) => (
+                  <button
+                    key={col.id}
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      updateDeck({ ...activeDeck, deckBoxColor: col.id });
+                    }}
+                    className={`w-4 h-4 rounded-full border cursor-pointer transition ${
+                      (activeDeck.deckBoxColor ?? '#fbbf24') === col.id
+                        ? 'scale-125 border-white'
+                        : 'border-white/25 opacity-75'
+                    }`}
+                    style={{ background: col.id }}
+                    title={`Deck Box: ${col.label}`}
+                  />
+                ))}
+              </div>
+
               {activeDeck.mainDeck.length <
                 DECK_LIMITS[activeDeck.formatId].minMain && (
                 <button
@@ -883,7 +999,47 @@ export function DeckBuilderView() {
                       <span>Visok udeo Tribute čudovišta (★5+) — dodaj više ★1–4 čudovišta.</span>
                     </div>
                   )}
+
+                  {/* Hypergeometric Opening Hand Probability Strip */}
+                  <div className="grid grid-cols-3 gap-1.5 pt-1 text-center font-hud text-[9.5px]">
+                    <div className="rounded-lg bg-slate-950/75 border border-orange-400/30 px-1.5 py-1">
+                      <div className="text-slate-400">★1–4 Starter</div>
+                      <div className="text-orange-300 font-black">{analytics.probStarter}%</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-950/75 border border-teal-400/30 px-1.5 py-1">
+                      <div className="text-slate-400">Spell u 1. ruci</div>
+                      <div className="text-teal-300 font-black">{analytics.probSpell}%</div>
+                    </div>
+                    <div className="rounded-lg bg-slate-950/75 border border-pink-400/30 px-1.5 py-1">
+                      <div className="text-slate-400">Trap u 1. ruci</div>
+                      <div className="text-pink-300 font-black">{analytics.probTrap}%</div>
+                    </div>
+                  </div>
                 </div>
+
+                {/* One-Tap Auto-Synergy Suggestions */}
+                {synergySuggestions.length > 0 && (
+                  <div className="pt-2 border-t border-white/10 space-y-1.5">
+                    <div className="text-[10px] font-hud font-bold uppercase text-amber-300 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" />
+                      Preporučene Sinergije (1-Klik Dodaj)
+                    </div>
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      {synergySuggestions.map((sc) => (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          onClick={() => addCardToDeck(sc.id)}
+                          className="shrink-0 rounded-lg border border-amber-400/35 bg-slate-950/85 hover:border-amber-300 px-2 py-1 text-[10px] font-bold text-slate-100 cursor-pointer flex items-center gap-1"
+                          title={`Dodaj ${sc.name}`}
+                        >
+                          <Plus className="w-3 h-3 text-emerald-400" />
+                          <span className="max-w-[115px] truncate">{sc.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {!validation.valid && (
                   <ul className="space-y-0.5 text-[11px] text-amber-200/90">
@@ -1127,6 +1283,12 @@ export function DeckBuilderView() {
                   ['ALL', 'Sve'],
                   ['MONSTER', 'Monster'],
                   ['FUSION', 'Fusion'],
+                  ['SYNCHRO', 'Synchro'],
+                  ['XYZ', 'Xyz'],
+                  ['PENDULUM', 'Pendulum'],
+                  ['LINK', 'Link'],
+                  ['TUNER', 'Tuner'],
+                  ['RITUAL', 'Ritual'],
                   ['FLIP', 'Flip'],
                   ['SPELL', 'Spell'],
                   ['TRAP', 'Trap'],
@@ -1183,10 +1345,17 @@ export function DeckBuilderView() {
                         type="button"
                         disabled={craftPoints < 30}
                         onClick={() => {
-                          if (craftCard(card.id, 30)) {
-                            playSfx('ace_summon');
-                            setCraftMessage(`Kraftovano: ${card.name}`);
-                            setTimeout(() => setCraftMessage(null), 2200);
+                          const res = craftCard(card.id, 30);
+                          if (res.ok) {
+                            playSfx(res.finish === 'ROYAL' ? 'royal_pull' : 'ace_summon');
+                            const extra =
+                              res.unlockedSecretIds.length > 0
+                                ? ' · 🔑 Secret Pack!'
+                                : res.finish && res.finish !== 'NORMAL'
+                                  ? ` (${res.finish}!)`
+                                  : '';
+                            setCraftMessage(`Kraftovano: ${card.name}${extra}`);
+                            setTimeout(() => setCraftMessage(null), 2800);
                           }
                         }}
                         className="w-full rounded-lg border border-fuchsia-400/35 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 disabled:opacity-35 py-0.5 text-[9px] font-black text-fuchsia-200 cursor-pointer"

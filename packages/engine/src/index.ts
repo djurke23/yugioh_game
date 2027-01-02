@@ -6,6 +6,7 @@ export * from './projection.js';
 export * from './effects/registry.js';
 export * from './effects/dmEffects.js';
 export * from './effects/dmEffectsPhase2.js';
+export * from './effects/dmEffectsPhase3.js';
 export * from './skills/skillRegistry.js';
 export * from './engine.js';
 export * from './ai/basicAi.js';
