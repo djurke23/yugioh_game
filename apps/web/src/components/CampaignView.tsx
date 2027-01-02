@@ -312,33 +312,30 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
       : null;
 
   return (
-    <div className="space-y-4 pb-6">
-      {/* Header & Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div>
-          <h2 className="text-2xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-amber-400" />
-            Duel World — Mapa Svetova
+    <div className="space-y-2.5 pb-2">
+      {/* Compact Header & Mode Switcher (Zero-Scroll iPhone Layout) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-display font-bold uppercase tracking-wider text-white flex items-center gap-1.5 leading-none">
+            <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="truncate">Duel World · {CAMPAIGN_CHAPTERS.length} Svetova</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Osvoji svih 5 anime svetova — svaki svet ima svoj Tutorijal i Boss duele!
-          </p>
         </div>
 
-        <div className="inline-flex md-panel p-1 gap-1">
+        <div className="inline-flex md-panel p-0.5 gap-0.5 shrink-0">
           <button
             type="button"
             onClick={() => {
               playSfx('click');
               setMode('ANIME_STORY');
             }}
-            className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 transition cursor-pointer ${
+            className={`px-2.5 py-1 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 transition cursor-pointer ${
               mode === 'ANIME_STORY'
                 ? 'ygo-btn-gold text-slate-950'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3 h-3" />
             Story
           </button>
           <button
@@ -347,20 +344,20 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
               playSfx('click');
               setMode('CONQUEST');
             }}
-            className={`px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wider flex items-center gap-1.5 transition cursor-pointer ${
+            className={`px-2.5 py-1 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 transition cursor-pointer ${
               mode === 'CONQUEST'
                 ? 'ygo-btn-cyan text-slate-950'
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            <Swords className="w-3.5 h-3.5" />
+            <Swords className="w-3 h-3" />
             Conquest
           </button>
         </div>
       </div>
 
-      {/* 5-World Selector Strip (Master Duel Illustrated Gate Cards) */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      {/* Compact World Selector Strip */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {CAMPAIGN_CHAPTERS.map((ch, idx) => {
           const meta = WORLD_META[ch.id] ?? WORLD_META.duelist_kingdom;
           const active = ch.id === activeChapter.id;
@@ -376,13 +373,13 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                 triggerHaptic('light');
                 setActiveWorldId(ch.id);
               }}
-              className={`relative w-44 h-16 shrink-0 transition cursor-pointer overflow-hidden border text-left ${
+              className={`relative w-36 h-11 shrink-0 transition cursor-pointer overflow-hidden border text-left ${
                 active
-                  ? 'border-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.45)]'
+                  ? 'border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.45)]'
                   : 'border-white/15 opacity-75 hover:opacity-100'
               }`}
               style={{
-                clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
+                clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)',
               }}
             >
               <img
@@ -390,18 +387,14 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                 alt={meta.shortName}
                 className="absolute inset-0 w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/65 to-transparent" />
-              <div className="relative z-10 h-full px-2.5 py-1.5 flex flex-col justify-between">
-                <div className="text-[8.5px] font-hud font-bold uppercase tracking-wider text-amber-300">
-                  Svet {idx + 1} · {meta.eraTag}
+              <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/70 to-transparent" />
+              <div className="relative z-10 h-full px-2 py-1 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-1 text-[8px] font-hud font-bold uppercase text-amber-300 leading-none">
+                  <span>W{idx + 1} · {meta.eraTag.split(' ')[0]}</span>
+                  <span className="text-emerald-300">{clearedCount}/{ch.stages.length}</span>
                 </div>
-                <div>
-                  <div className="text-xs font-display font-bold uppercase tracking-wide text-white leading-tight truncate">
-                    {meta.shortName}
-                  </div>
-                  <div className="text-[9.5px] font-hud text-emerald-300">
-                    {clearedCount}/{ch.stages.length} CLEAR
-                  </div>
+                <div className="text-[11px] font-display font-bold uppercase tracking-wide text-white leading-none truncate">
+                  {meta.shortName}
                 </div>
               </div>
             </motion.button>
@@ -410,65 +403,60 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
       </div>
 
       {/* ========================================================
-          INTERACTIVE WINDING WORLD MAP (CINEMATIC HERO BANNER + NODES)
+          COMPACT INTERACTIVE WINDING WORLD MAP (FITS ABOVE FOLD!)
          ======================================================== */}
       <div className="relative md-panel-gold overflow-hidden shadow-2xl">
-        {/* Cinematic Hero Banner Top Strip */}
-        <div className="relative h-28 sm:h-32 w-full overflow-hidden border-b border-amber-400/35">
+        {/* Compact Hero Banner Top Strip */}
+        <div className="relative h-14 sm:h-16 w-full overflow-hidden border-b border-amber-400/35">
           <img
             src={worldMeta.backdropImage}
             alt={activeChapter.title}
             className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/55 to-transparent" />
-          <div className="relative z-10 h-full px-4 py-3 flex flex-col justify-between">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="text-[9.5px] font-hud font-bold uppercase tracking-[0.22em] text-amber-300">
-                  {worldMeta.eraTag}
-                </div>
-                <div
-                  className="text-lg sm:text-xl font-display font-bold uppercase tracking-wider leading-tight drop-shadow"
-                  style={{ color: activeChapter.accentColor }}
-                >
-                  {activeChapter.title}
-                </div>
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/94 via-slate-950/68 to-slate-950/45" />
+          <div className="relative z-10 h-full px-3 py-1.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[8.5px] font-hud font-bold uppercase tracking-[0.18em] text-amber-300 leading-none">
+                {worldMeta.eraTag}
               </div>
-              <div className="inline-flex md-panel p-0.5 shrink-0">
-                {(
-                  [
-                    ['EPISODE_DEFAULT', 'Auto'],
-                    ['CLASSIC_DM', '8000'],
-                    ['SPEED_DUEL', '4000'],
-                    ['RUSH_DUEL', 'RUSH'],
-                  ] as [FormatChoice, string][]
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      playSfx('click');
-                      setFormatChoice(id);
-                    }}
-                    className={`px-2 py-1 text-[9.5px] font-hud font-bold cursor-pointer ${
-                      formatChoice === id
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'text-slate-300'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div
+                className="text-sm sm:text-base font-display font-bold uppercase tracking-wider leading-tight truncate drop-shadow"
+                style={{ color: activeChapter.accentColor }}
+              >
+                {activeChapter.title}
               </div>
             </div>
-            <p className="text-[11px] text-slate-200/95 max-w-md line-clamp-2">
-              {activeChapter.description}
-            </p>
+            <div className="inline-flex md-panel p-0.5 shrink-0">
+              {(
+                [
+                  ['EPISODE_DEFAULT', 'Auto'],
+                  ['CLASSIC_DM', '8000'],
+                  ['SPEED_DUEL', '4000'],
+                  ['RUSH_DUEL', 'RUSH'],
+                ] as [FormatChoice, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    setFormatChoice(id);
+                  }}
+                  className={`px-1.5 py-0.5 text-[9px] font-hud font-bold cursor-pointer ${
+                    formatChoice === id
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'text-slate-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Visual Interactive Winding Level Trail */}
-        <div className="relative z-10 h-52 sm:h-60 w-full select-none">
+        {/* Visual Interactive Winding Level Trail (Compact Height) */}
+        <div className="relative z-10 h-32 sm:h-40 w-full select-none">
           {/* Glowing SVG Connecting Path */}
           <svg
             viewBox="0 0 100 100"
@@ -507,6 +495,16 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                 type="button"
                 whileTap={{ scale: 0.9 }}
                 onClick={() => {
+                  if (isSelected) {
+                    if (node.kind === 'TUTORIAL' && tutorialPuzzle) {
+                      playSfx('ace_summon');
+                      triggerHaptic('heavy');
+                      startPuzzle(tutorialPuzzle.id);
+                    } else if (node.stage) {
+                      handleStageClick(node.stage);
+                    }
+                    return;
+                  }
                   playSfx('click');
                   triggerHaptic('light');
                   setSelectedNodeId(node.id);
@@ -526,14 +524,14 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                   }`}
                 >
                   {node.kind === 'TUTORIAL' ? (
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-indigo-900 via-violet-950 to-slate-950 flex items-center justify-center">
-                      <GraduationCap className="w-6 h-6 text-sky-300" />
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-indigo-900 via-violet-950 to-slate-950 flex items-center justify-center">
+                      <GraduationCap className="w-5 h-5 text-sky-300" />
                     </div>
                   ) : (
                     <img
                       src={oppChar?.portraitUrl}
                       alt={oppChar?.name}
-                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover object-top bg-slate-950"
+                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover object-top bg-slate-950"
                     />
                   )}
 
@@ -647,52 +645,43 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
       )}
 
       {/* ========================================================
-          SELECTED NODE LAUNCH CARD (TUTORIAL STAGE OR EPISODE!)
+          SELECTED NODE LAUNCH CARD (ZERO-SCROLL ABOVE-THE-FOLD!)
          ======================================================== */}
       {selectedNodeId === 'TUTORIAL' ? (
         <motion.div
           key={`tut_${activeChapter.id}`}
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-3xl border-2 border-violet-400/50 bg-gradient-to-br from-indigo-950/85 via-slate-900/95 to-slate-950 p-4 sm:p-5 space-y-3.5 shadow-2xl"
+          className="rounded-2xl border-2 border-violet-400/50 bg-gradient-to-br from-indigo-950/90 via-slate-900/95 to-slate-950 p-3 sm:p-4 space-y-2.5 shadow-2xl"
         >
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/20 border border-violet-400/50 px-2.5 py-0.5 text-[10px] font-black text-violet-200">
-                <GraduationCap className="w-3.5 h-3.5" />
-                NIVO 0 · TUTORIJAL SVETA ({worldMeta.shortName})
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1 rounded-full bg-violet-500/20 border border-violet-400/50 px-2 py-0.5 text-[9.5px] font-black text-violet-200">
+                <GraduationCap className="w-3 h-3" />
+                NIVO 0 · TUTORIJAL ({worldMeta.shortName})
               </div>
-              <h3 className="text-base sm:text-lg font-black text-white mt-1.5">
+              <h3 className="text-sm sm:text-base font-black text-white mt-1 leading-tight">
                 {worldMeta.tutorialTitle}
               </h3>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-[11px] text-slate-300 mt-0.5 line-clamp-2">
                 {worldMeta.tutorialSubtitle}
               </p>
             </div>
             {tutorialCleared && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-1 text-[10px] font-black text-emerald-300 shrink-0">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Naučeno
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2 py-0.5 text-[9.5px] font-black text-emerald-300 shrink-0">
+                <CheckCircle2 className="w-3 h-3" /> Naučeno
               </span>
             )}
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-slate-950/75 p-3 space-y-1.5 text-xs text-slate-200">
-            {worldMeta.learnBullets.map((b, idx) => (
-              <div key={idx} className="flex items-start gap-2 leading-relaxed">
-                <span className="text-amber-400 font-black">★</span>
-                <span>{b}</span>
-              </div>
-            ))}
-          </div>
-
           {tutorialPuzzle && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex items-center gap-2 text-xs font-mono font-black">
-                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 px-2.5 py-1 text-amber-300">
-                  <DuelGoldIcon className="w-4 h-4" />+{tutorialPuzzle.rewards.gold}
+            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-mono font-black shrink-0">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 px-2 py-1 text-amber-300">
+                  <DuelGoldIcon className="w-3.5 h-3.5" />+{tutorialPuzzle.rewards.gold}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-lg bg-sky-400/15 px-2.5 py-1 text-sky-300">
-                  <DuelGemIcon className="w-4 h-4" />+{tutorialPuzzle.rewards.gems}
+                <span className="inline-flex items-center gap-1 rounded-lg bg-sky-400/15 px-2 py-1 text-sky-300">
+                  <DuelGemIcon className="w-3.5 h-3.5" />+{tutorialPuzzle.rewards.gems}
                 </span>
               </div>
 
@@ -704,13 +693,22 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                   triggerHaptic('heavy');
                   startPuzzle(tutorialPuzzle.id);
                 }}
-                className="ygo-btn-gold px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950 flex items-center gap-1.5 cursor-pointer"
+                className="flex-1 ygo-btn-gold px-4 py-2.5 text-xs sm:text-sm font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <GraduationCap className="w-4 h-4" />
-                Pokreni Tutorijal (sa Trenerom!)
+                POKRENI TUTORIJAL!
               </motion.button>
             </div>
           )}
+
+          <div className="rounded-xl border border-white/10 bg-slate-950/75 p-2.5 space-y-1 text-[11px] text-slate-300">
+            {worldMeta.learnBullets.slice(0, 2).map((b, idx) => (
+              <div key={idx} className="flex items-start gap-1.5 leading-snug">
+                <span className="text-amber-400 font-black">★</span>
+                <span>{b}</span>
+              </div>
+            ))}
+          </div>
         </motion.div>
       ) : selectedStage ? (
         (() => {
@@ -725,100 +723,95 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
           return (
             <motion.div
               key={selectedStage.id}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-3xl border-2 border-amber-400/45 bg-gradient-to-br from-slate-900/95 via-slate-950 to-indigo-950/75 p-4 sm:p-5 space-y-3.5 shadow-2xl"
+              className="rounded-2xl border-2 border-amber-400/50 bg-gradient-to-br from-slate-900/95 via-slate-950 to-indigo-950/80 p-3 sm:p-4 space-y-2.5 shadow-2xl"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-black text-amber-300">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="rounded-md bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.5 text-[9.5px] font-black text-amber-300 shrink-0">
                     {selectedStage.episodeLabel}
                   </span>
-                  <span className="rounded-md bg-slate-900 border border-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-300">
-                    {resolveFormat(selectedStage) === 'CLASSIC_DM'
-                      ? 'Regular 8000'
-                      : 'Speed 4000'}
-                  </span>
+                  <h3 className="font-black text-xs sm:text-sm text-white truncate">
+                    {selectedStage.title}
+                  </h3>
                 </div>
-                {isCleared && (
-                  <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-400">
-                    <CheckCircle2 className="w-4 h-4" /> Osvojeno
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="rounded-md bg-slate-900 border border-white/10 px-1.5 py-0.5 text-[9px] font-bold text-slate-300">
+                    {resolveFormat(selectedStage) === 'CLASSIC_DM'
+                      ? '8000 LP'
+                      : resolveFormat(selectedStage) === 'RUSH_DUEL'
+                        ? 'RUSH ∞'
+                        : '4000 LP'}
                   </span>
-                )}
+                  {isCleared && (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  )}
+                </div>
               </div>
 
-              {/* Face-to-Face Anime Matchup Visual */}
+              {/* Compact Face-to-Face Anime Matchup Visual */}
               <div
-                className="rounded-2xl border border-white/10 p-3 flex items-center justify-between gap-2"
+                className="rounded-xl border border-white/10 p-2 flex items-center justify-between gap-2"
                 style={{
                   background: `linear-gradient(90deg, ${playerChar.accentColor}30 0%, rgba(15,23,42,0.88) 50%, ${opp.accentColor}30 100%)`,
                 }}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
                   <img
                     src={playerChar.portraitUrl}
                     alt={playerChar.name}
-                    className="w-13 h-13 rounded-2xl object-cover object-top border-2 shrink-0 shadow-lg"
+                    className="w-10 h-10 rounded-xl object-cover object-top border-2 shrink-0 shadow"
                     style={{ borderColor: playerChar.accentColor }}
                   />
                   <div className="min-w-0">
-                    <div className="text-[9px] uppercase font-black text-emerald-300">
+                    <div className="text-[8.5px] uppercase font-black text-emerald-300 leading-none">
                       Ti igraš
                     </div>
-                    <div className="text-sm font-black text-white truncate">
+                    <div className="text-xs font-black text-white truncate">
                       {playerChar.name}
                     </div>
                   </div>
                 </div>
 
-                <span className="text-sm font-black italic text-amber-400 px-1 shrink-0">
+                <span className="text-xs font-black italic text-amber-400 px-1 shrink-0">
                   VS
                 </span>
 
-                <div className="flex items-center gap-2.5 min-w-0 flex-row-reverse text-right">
+                <div className="flex items-center gap-2 min-w-0 flex-row-reverse text-right">
                   <img
                     src={opp.portraitUrl}
                     alt={opp.name}
-                    className="w-13 h-13 rounded-2xl object-cover object-top border-2 shrink-0 shadow-lg"
+                    className="w-10 h-10 rounded-xl object-cover object-top border-2 shrink-0 shadow"
                     style={{ borderColor: opp.accentColor }}
                   />
                   <div className="min-w-0">
-                    <div className="text-[9px] uppercase font-black text-rose-300">
+                    <div className="text-[8.5px] uppercase font-black text-rose-300 leading-none">
                       Rival
                     </div>
-                    <div className="text-sm font-black text-white truncate">
+                    <div className="text-xs font-black text-white truncate">
                       {opp.name}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div>
-                <h3 className="font-black text-base text-white">
-                  {selectedStage.title}
-                </h3>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  {mode === 'ANIME_STORY'
-                    ? `Kanonski špilovi · ${canonPlayer.name.split(' ')[0]} (${canonPlayer.skills.find((s) => s.id === selectedStage.canonPlayerSkillId)?.name})`
-                    : `Tvoj špil protiv ${opp.name}`}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 px-2.5 py-1 text-amber-300">
-                    <DuelGoldIcon className="w-4 h-4" />+{selectedStage.rewards.gold}
+              {/* Rewards + Full-Width Instant Launch Button (ZERO SCROLL!) */}
+              <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-0.5 rounded-lg bg-amber-400/15 px-2 py-1 text-amber-300">
+                    <DuelGoldIcon className="w-3.5 h-3.5" />+{selectedStage.rewards.gold}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-sky-400/15 px-2.5 py-1 text-sky-300">
-                    <DuelGemIcon className="w-4 h-4" />+{selectedStage.rewards.gems}
+                  <span className="inline-flex items-center gap-0.5 rounded-lg bg-sky-400/15 px-2 py-1 text-sky-300">
+                    <DuelGemIcon className="w-3.5 h-3.5" />+{selectedStage.rewards.gems}
                   </span>
-                  <span className="rounded-lg bg-violet-400/15 px-2.5 py-1 text-violet-200">
+                  <span className="rounded-lg bg-violet-400/15 px-2 py-1 text-violet-200">
                     +{selectedStage.rewards.xp} XP
                   </span>
                   {selectedStage.rewards.unlockCharacterId && (
-                    <span className="rounded-lg bg-emerald-400/20 px-2.5 py-1 text-emerald-300">
-                      <Trophy className="w-3 h-3 inline mr-1" />
-                      Otključava: {getCharacter(selectedStage.rewards.unlockCharacterId).name.split(' ')[0]}
+                    <span className="rounded-lg bg-emerald-400/20 px-2 py-1 text-emerald-300">
+                      <Trophy className="w-3 h-3 inline mr-0.5" />
+                      {getCharacter(selectedStage.rewards.unlockCharacterId).name.split(' ')[0]}
                     </span>
                   )}
                 </div>
@@ -827,7 +820,7 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                   type="button"
                   whileTap={{ scale: 0.96 }}
                   onClick={() => handleStageClick(selectedStage)}
-                  className="ygo-btn-gold px-6 py-2.5 text-sm font-black text-slate-950 flex items-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto ygo-btn-gold px-6 py-2.5 text-sm font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_24px_rgba(251,191,36,0.45)]"
                 >
                   <Play className="w-4 h-4 fill-slate-950" />
                   {mode === 'ANIME_STORY' ? 'POKRENI DUEL!' : 'NAPADNI NIVO!'}

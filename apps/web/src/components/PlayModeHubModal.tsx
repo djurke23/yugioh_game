@@ -950,17 +950,19 @@ export function PlayModeHubModal({
                   )}
                 </div>
 
-                {/* Launch Match CTA */}
-                <button
-                  type="button"
-                  onClick={() => launchMatch(screen === 'LOCAL_1V1')}
-                  className="w-full rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 hover:brightness-110 active:scale-[0.98] py-3.5 px-5 font-black text-slate-950 text-sm shadow-[0_0_26px_rgba(251,191,36,0.45)] flex items-center justify-center gap-2 transition cursor-pointer"
-                >
-                  <Play className="w-4 h-4 fill-slate-950" />
-                  {screen === 'CASUAL'
-                    ? `DUEL: ${p1Char.name.split(' ')[0]} vs ${p2Char.name.split(' ')[0]}!`
-                    : `POKRENI 1v1: ${p1Char.name.split(' ')[0]} vs ${p2Char.name.split(' ')[0]}!`}
-                </button>
+                {/* Launch Match CTA (Sticky Bottom — Zero Scroll!) */}
+                <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-amber-400/30">
+                  <button
+                    type="button"
+                    onClick={() => launchMatch(screen === 'LOCAL_1V1')}
+                    className="w-full rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 hover:brightness-110 active:scale-[0.98] py-3.5 px-5 font-black text-slate-950 text-sm shadow-[0_0_26px_rgba(251,191,36,0.45)] flex items-center justify-center gap-2 transition cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 fill-slate-950" />
+                    {screen === 'CASUAL'
+                      ? `DUEL: ${p1Char.name.split(' ')[0]} vs ${p2Char.name.split(' ')[0]}!`
+                      : `POKRENI 1v1: ${p1Char.name.split(' ')[0]} vs ${p2Char.name.split(' ')[0]}!`}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1007,26 +1009,28 @@ export function PlayModeHubModal({
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playSfx('ace_summon');
-                        triggerHaptic('heavy');
-                        const custom = validDecksForFormat.find(
-                          (d) => d.id === p1DeckId,
-                        );
-                        startTowerRun(
-                          p1CharId,
-                          formatId,
-                          custom?.mainDeck,
-                          custom?.extraDeck,
-                        );
-                      }}
-                      className="w-full ygo-btn-gold py-3.5 text-sm font-hud font-black text-slate-950 flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Play className="w-4 h-4 fill-slate-950" />
-                      ZAPOČNI USPON ({p1Char.name.split(' ')[0]})
-                    </button>
+                    <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-amber-400/30">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSfx('ace_summon');
+                          triggerHaptic('heavy');
+                          const custom = validDecksForFormat.find(
+                            (d) => d.id === p1DeckId,
+                          );
+                          startTowerRun(
+                            p1CharId,
+                            formatId,
+                            custom?.mainDeck,
+                            custom?.extraDeck,
+                          );
+                        }}
+                        className="w-full ygo-btn-gold py-3.5 text-sm font-hud font-black text-slate-950 flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Play className="w-4 h-4 fill-slate-950" />
+                        ZAPOČNI USPON ({p1Char.name.split(' ')[0]})
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -1180,41 +1184,43 @@ export function PlayModeHubModal({
                               </div>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playSfx('ace_summon');
-                                triggerHaptic('heavy');
-                                const ch = getCharacter(towerRun.characterId);
-                                startDuel({
-                                  formatId: towerRun.formatId,
-                                  mode: 'VS_AI',
-                                  aiDifficulty: oppInfo.aiDifficulty,
-                                  p1CharacterId: towerRun.characterId,
-                                  p2CharacterId: oppInfo.characterId,
-                                  customDeck: {
-                                    id: 'tower_deck',
-                                    name: `Tower F${towerRun.floor}`,
+                            <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-rose-400/30">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  playSfx('ace_summon');
+                                  triggerHaptic('heavy');
+                                  const ch = getCharacter(towerRun.characterId);
+                                  startDuel({
                                     formatId: towerRun.formatId,
-                                    character:
-                                      towerRun.characterId === 'kaiba' ? 'KAIBA' : 'YUGI',
-                                    characterId: ch.id,
-                                    mainDeck: towerRun.deck,
-                                    extraDeck: towerRun.extraDeck,
-                                    updatedAt: Date.now(),
-                                  },
-                                  towerMatch: true,
-                                  p1StartingLP: towerRun.currentLp,
-                                  p2StartingLP: oppLp,
-                                  p1Relics: towerRun.relics,
-                                });
-                                handleClose();
-                              }}
-                              className="w-full ygo-btn-crimson py-3.5 text-sm font-hud font-black text-white flex items-center justify-center gap-2 cursor-pointer"
-                            >
-                              <Play className="w-4 h-4 fill-white" />
-                              BORBA ZA SPRAT {towerRun.floor}!
-                            </button>
+                                    mode: 'VS_AI',
+                                    aiDifficulty: oppInfo.aiDifficulty,
+                                    p1CharacterId: towerRun.characterId,
+                                    p2CharacterId: oppInfo.characterId,
+                                    customDeck: {
+                                      id: 'tower_deck',
+                                      name: `Tower F${towerRun.floor}`,
+                                      formatId: towerRun.formatId,
+                                      character:
+                                        towerRun.characterId === 'kaiba' ? 'KAIBA' : 'YUGI',
+                                      characterId: ch.id,
+                                      mainDeck: towerRun.deck,
+                                      extraDeck: towerRun.extraDeck,
+                                      updatedAt: Date.now(),
+                                    },
+                                    towerMatch: true,
+                                    p1StartingLP: towerRun.currentLp,
+                                    p2StartingLP: oppLp,
+                                    p1Relics: towerRun.relics,
+                                  });
+                                  handleClose();
+                                }}
+                                className="w-full ygo-btn-crimson py-3.5 text-sm font-hud font-black text-white flex items-center justify-center gap-2 cursor-pointer"
+                              >
+                                <Play className="w-4 h-4 fill-white" />
+                                BORBA ZA SPRAT {towerRun.floor}!
+                              </button>
+                            </div>
                           </div>
                         );
                       })()
@@ -1311,45 +1317,47 @@ export function PlayModeHubModal({
                   })}
                 </div>
 
-                {raidCurrentLp <= 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSfx('ace_summon');
-                      advanceToNextBoss();
-                    }}
-                    className="w-full ygo-btn-gold py-3.5 text-sm font-hud font-black text-slate-950 cursor-pointer"
-                  >
-                    PRIZOVI SLEDEĆEG SHADOW RAID BOSS-A!
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSfx('ace_summon');
-                      triggerHaptic('heavy');
-                      const custom = validDecksForFormat.find(
-                        (d) => d.id === p1DeckId,
-                      );
-                      startDuel({
-                        formatId: 'CLASSIC_DM',
-                        mode: 'VS_AI',
-                        aiDifficulty: 'LEGEND',
-                        p1CharacterId: p1CharId,
-                        p1SkillId,
-                        p2CharacterId: raidBoss.characterId,
-                        customDeck: custom ?? null,
-                        raidMatch: true,
-                        p2StartingLP: raidCurrentLp,
-                      });
-                      handleClose();
-                    }}
-                    className="w-full ygo-btn-crimson py-3.5 text-sm font-hud font-black text-white flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Play className="w-4 h-4 fill-white" />
-                    NAPADNI BOSS-A ({raidCurrentLp.toLocaleString()} LP · 👑 LEGEND AI)
-                  </button>
-                )}
+                <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-fuchsia-400/35">
+                  {raidCurrentLp <= 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        advanceToNextBoss();
+                      }}
+                      className="w-full ygo-btn-gold py-3.5 text-sm font-hud font-black text-slate-950 cursor-pointer"
+                    >
+                      PRIZOVI SLEDEĆEG SHADOW RAID BOSS-A!
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('ace_summon');
+                        triggerHaptic('heavy');
+                        const custom = validDecksForFormat.find(
+                          (d) => d.id === p1DeckId,
+                        );
+                        startDuel({
+                          formatId: 'CLASSIC_DM',
+                          mode: 'VS_AI',
+                          aiDifficulty: 'LEGEND',
+                          p1CharacterId: p1CharId,
+                          p1SkillId,
+                          p2CharacterId: raidBoss.characterId,
+                          customDeck: custom ?? null,
+                          raidMatch: true,
+                          p2StartingLP: raidCurrentLp,
+                        });
+                        handleClose();
+                      }}
+                      className="w-full ygo-btn-crimson py-3.5 text-sm font-hud font-black text-white flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Play className="w-4 h-4 fill-white" />
+                      NAPADNI BOSS-A ({raidCurrentLp.toLocaleString()} LP · 👑 LEGEND)
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
