@@ -23,6 +23,22 @@ const CHARACTER_VOICES: Partial<Record<CharacterId, VoiceProfile>> = {
   yuma: { pitch: 1.14, rate: 1.16 },
   yuya: { pitch: 1.1, rate: 1.14 },
   yusaku: { pitch: 0.9, rate: 1.06 },
+  tea: { pitch: 1.28, rate: 1.06 },
+  rebecca: { pitch: 1.32, rate: 1.1 },
+  mokuba: { pitch: 1.24, rate: 1.12 },
+  weevil: { pitch: 1.18, rate: 1.16 },
+  rex: { pitch: 0.94, rate: 1.12 },
+  mako: { pitch: 0.88, rate: 1.04 },
+  keith: { pitch: 0.8, rate: 1.06 },
+  odion: { pitch: 0.72, rate: 0.94 },
+  paradox: { pitch: 0.9, rate: 1.02 },
+  espa: { pitch: 1.02, rate: 1.08 },
+  tristan: { pitch: 0.92, rate: 1.1 },
+  solomon: { pitch: 0.76, rate: 0.92 },
+  duke: { pitch: 0.98, rate: 1.08 },
+  bonz: { pitch: 1.14, rate: 0.98 },
+  arkana: { pitch: 0.84, rate: 1.04 },
+  lumis_umbra: { pitch: 0.78, rate: 1.0 },
 };
 
 let lastSpokenAt = 0;

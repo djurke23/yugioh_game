@@ -8,6 +8,8 @@ import {
   Sparkles,
   Swords,
 } from 'lucide-react';
+import { BEGINNER_LESSONS } from '../data/beginnerLessons';
+import { useDuelStore } from '../stores/duelStore';
 import {
   useSettingsStore,
   type PreferredCharacter,
@@ -33,6 +35,16 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     playSfx('ace_summon');
     completeOnboarding(pickedChar);
     onComplete();
+  };
+
+  const handleStartBeginnerCourse = () => {
+    playSfx('ace_summon');
+    completeOnboarding(pickedChar);
+    onComplete();
+    const firstLesson = BEGINNER_LESSONS[0];
+    if (firstLesson?.puzzle) {
+      useDuelStore.getState().startCustomPuzzle(firstLesson.puzzle);
+    }
   };
 
   return (
@@ -283,14 +295,23 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             <ChevronRight className="w-4 h-4" />
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={handleFinish}
-            className="flex-1 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 py-3 px-5 text-sm font-black text-slate-950 flex items-center justify-center gap-1.5 shadow-[0_0_24px_rgba(251,191,36,0.4)] cursor-pointer"
-          >
-            Uđi u Duel Arenu!
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <div className="flex-1 flex flex-col sm:flex-row gap-2">
+            <button
+              type="button"
+              onClick={handleStartBeginnerCourse}
+              className="flex-1 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 py-3 px-4 text-xs sm:text-sm font-black text-slate-950 flex items-center justify-center gap-1.5 shadow-[0_0_24px_rgba(52,211,153,0.45)] cursor-pointer"
+            >
+              🎓 Nauči za 3 min (Prvi Duel)
+            </button>
+            <button
+              type="button"
+              onClick={handleFinish}
+              className="flex-1 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 py-3 px-4 text-xs sm:text-sm font-black text-slate-950 flex items-center justify-center gap-1.5 shadow-[0_0_24px_rgba(251,191,36,0.4)] cursor-pointer"
+            >
+              Odmah u Arenu
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         )}
       </div>
     </div>

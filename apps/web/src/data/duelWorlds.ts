@@ -31,7 +31,7 @@ export const DUEL_WORLD_LIST: DuelWorldInfo[] = [
     location: 'Domino City · Duelist Kingdom',
     mechanicBadge: 'Tribute & Ritual',
     description:
-      'Originalna faraonska era: Yugi, Kaiba, Joey, Mai, Pegasus, Marik i Bakura.',
+      'Kompletna DM Duel Links postava (25 likova!): Yugi, Kaiba, Joey, Mai, Pegasus, Marik, Bakura, Dartz, Ishizu, Téa, Weevil, Rex, Mako, Keith, Odion, Paradox, Mokuba, Espa, Tristan, Solomon, Duke, Bonz, Arkana, Lumis & Umbra, Rebecca!',
     bannerImage: '/assets/worlds/duelist_kingdom.jpg',
     accentColor: '#f59e0b',
     defaultFormat: 'CLASSIC_DM',

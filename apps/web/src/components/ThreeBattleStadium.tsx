@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import type { ArenaLocationId } from '@yugioh/shared';
 import { useSettingsStore } from '../stores/settingsStore';
 import { createAdaptiveMonsterRig } from '../three/gltfMonsterLoader';
 import { hasDedicated3DHologram } from '../three/monsterModels';
@@ -16,6 +17,7 @@ interface ThreeBattleStadiumProps {
   climax: boolean;
   cameraPulse?: boolean;
   activeFieldCardId?: number | null;
+  arenaLocation?: ArenaLocationId | null;
   aceMonsters: ActiveBoardMonster[];
 }
 
@@ -54,6 +56,7 @@ export function ThreeBattleStadium({
   climax,
   cameraPulse = false,
   activeFieldCardId = null,
+  arenaLocation = null,
   aceMonsters,
 }: ThreeBattleStadiumProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -150,6 +153,150 @@ export function ThreeBattleStadium({
     centerRing.rotation.x = Math.PI / 2;
     centerRing.position.y = -1.16;
     scene.add(centerRing);
+
+    // 2B. 3D Anime Environment Scenery surrounding the Duel Board (Forest, Castle, Street, Blimp, Tomb...)
+    const envGroup = new THREE.Group();
+    const envAnimators: ((t: number) => void)[] = [];
+    if (arenaLocation === 'FOREST') {
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 });
+      const spots = [
+        [-6.4, -3.5], [-5.2, -5.2], [-6.8, -0.8], [-5.8, 2.2],
+        [6.4, -3.5], [5.2, -5.2], [6.8, -0.8], [5.8, 2.2],
+        [-2.8, -6.2], [2.8, -6.2], [0, -6.8],
+      ];
+      for (const [x, z] of spots) {
+        const tr = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.4, 7), trunkMat);
+        trunk.position.y = -0.5;
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.1, 8), leafMat);
+        c1.position.y = 0.8;
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.6, 8), leafMat);
+        c2.position.y = 1.9;
+        tr.add(trunk, c1, c2);
+        tr.position.set(x, 0, z);
+        envGroup.add(tr);
+      }
+    } else if (arenaLocation === 'CASTLE') {
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      const pillars = [[-6.2, -4.4], [-6.2, 0.2], [6.2, -4.4], [6.2, 0.2], [-3.2, -6.4], [3.2, -6.4]];
+      const flames: THREE.Mesh[] = [];
+      for (const [x, z] of pillars) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 5.2, 10), stoneMat);
+        col.position.set(x, 1.4, z);
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.65, 8), flameMat);
+        flame.position.set(x, 2.3, z + (x < 0 ? 0.42 : -0.42));
+        envGroup.add(col, flame);
+        flames.push(flame);
+      }
+      envAnimators.push((t) => {
+        flames.forEach((f, idx) => {
+          f.scale.y = 0.85 + Math.sin(t * 9 + idx) * 0.24;
+        });
+      });
+    } else if (arenaLocation === 'CITY_STREET') {
+      const bldgMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.45 });
+      const winMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const spots: [number, number, number][] = [
+        [-6.6, -4.8, 5.2], [-4.2, -6.4, 6.4], [-1.2, -7.2, 5.6],
+        [1.8, -7.0, 6.8], [4.6, -6.2, 5.8], [6.6, -4.4, 4.9],
+      ];
+      for (const [x, z, h] of spots) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, h, 1.8), bldgMat);
+        b.position.set(x, -1.2 + h / 2, z);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.12, 1.86), winMat);
+        top.position.set(x, -1.2 + h - 0.15, z);
+        envGroup.add(b, top);
+      }
+    } else if (arenaLocation === 'SHIP_DECK' || arenaLocation === 'OCEAN_CLIFF') {
+      const waveMat = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        roughness: 0.25,
+        metalness: 0.6,
+        transparent: true,
+        opacity: 0.48,
+      });
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(34, 24), waveMat);
+      sea.rotation.x = -Math.PI / 2;
+      sea.position.y = -1.32;
+      envGroup.add(sea);
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 });
+      for (const x of [-6.4, 6.4]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 11), railMat);
+        rail.position.set(x, -0.35, -0.5);
+        envGroup.add(rail);
+      }
+      envAnimators.push((t) => {
+        sea.position.y = -1.32 + Math.sin(t * 1.8) * 0.08;
+      });
+    } else if (arenaLocation === 'LABYRINTH') {
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+      const walls: [number, number, number, number][] = [
+        [-6.4, -2.5, 0.6, 8.5], [6.4, -2.5, 0.6, 8.5], [0, -6.8, 13.4, 0.6],
+      ];
+      for (const [x, z, w, d] of walls) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, 3.8, d), wallMat);
+        m.position.set(x, 0.7, z);
+        envGroup.add(m);
+      }
+    } else if (arenaLocation === 'KAIBA_BLIMP') {
+      const trussMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.3 });
+      for (const x of [-6.4, 6.4]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.6, 0.28), trussMat);
+        beam.position.set(x, 1.1, -4.5);
+        envGroup.add(beam);
+      }
+      const cloudMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.14 });
+      const clouds: THREE.Mesh[] = [];
+      for (let i = 0; i < 6; i++) {
+        const c = new THREE.Mesh(new THREE.SphereGeometry(1.7, 10, 8), cloudMat);
+        c.scale.set(2.2, 0.45, 1.2);
+        c.position.set((i - 2.5) * 3.2, -1.7, -5.5 - (i % 2) * 1.5);
+        envGroup.add(c);
+        clouds.push(c);
+      }
+      envAnimators.push((t) => {
+        clouds.forEach((c, idx) => {
+          c.position.x = ((idx - 2.5) * 3.2 + Math.sin(t * 0.2 + idx) * 1.1);
+        });
+      });
+    } else if (arenaLocation === 'ANCIENT_TOMB') {
+      const sandMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 });
+      const goldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+      for (const [x, z] of [[-5.8, -4.6], [5.8, -4.6], [-4.2, -6.5], [4.2, -6.5]]) {
+        const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.55, 5.0, 4), sandMat);
+        obelisk.position.set(x, 1.3, z);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.7, 4), goldMat);
+        cap.position.set(x, 4.1, z);
+        envGroup.add(obelisk, cap);
+      }
+    } else if (arenaLocation === 'ACADEMY_DOME') {
+      const colors = [0xef4444, 0xeab308, 0x3b82f6];
+      [-5.6, 0, 5.6].forEach((x, i) => {
+        const col = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.42, 4.4, 10),
+          new THREE.MeshStandardMaterial({ color: colors[i], roughness: 0.45 }),
+        );
+        col.position.set(x, 1.0, -6.2);
+        envGroup.add(col);
+      });
+    } else if (arenaLocation === 'CYBER_HIGHWAY') {
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.42 });
+      const gates: THREE.Mesh[] = [];
+      for (let i = 0; i < 3; i++) {
+        const gate = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.08, 8, 40, Math.PI), ringMat);
+        gate.position.set(0, -1.2, -2.5 - i * 2.4);
+        envGroup.add(gate);
+        gates.push(gate);
+      }
+      envAnimators.push((t) => {
+        gates.forEach((g, i) => {
+          g.position.z = -2.2 - ((i * 2.4 + t * 1.4) % 7.2);
+        });
+      });
+    }
+    scene.add(envGroup);
 
     // 3. Light Pillars & Floating Mini 3D Holograms for Active Ace Monsters on Field!
     const activeRigs: {
@@ -251,6 +398,7 @@ export function ThreeBattleStadium({
         r.update(t);
         r.group.position.y = r.baseY + Math.sin(t * 2.2) * 0.08;
       }
+      for (const fn of envAnimators) fn(t);
 
       const attr = pGeom.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pCount; i++) {
@@ -273,7 +421,7 @@ export function ThreeBattleStadium({
       pGeom.dispose();
       pMat.dispose();
     };
-  }, [themeId, climax, aceKey, graphicsQuality, activeFieldCardId]);
+  }, [themeId, climax, aceKey, graphicsQuality, activeFieldCardId, arenaLocation]);
 
   return (
     <div

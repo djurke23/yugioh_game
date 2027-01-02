@@ -24,9 +24,9 @@ import {
 const FILLER = [91152256, 91152256, 91152256, 91152256, 91152256, 91152256, 91152256];
 
 describe('Phase 3: Characters, Duel Links Skills, Campaign & Booster Packs', () => {
-  it('validates all 22 character decks across all 8 eras, 24 campaign stages, and ZERO unscripted cards in catalog', () => {
-    expect(CHARACTER_LIST).toHaveLength(22);
-    expect(ALL_CAMPAIGN_STAGES).toHaveLength(24);
+  it('validates all 38 character decks across all 8 eras, 29 campaign stages, and ZERO unscripted cards in catalog', () => {
+    expect(CHARACTER_LIST).toHaveLength(38);
+    expect(ALL_CAMPAIGN_STAGES).toHaveLength(29);
 
     // Bug Bash Guarantee: every single card in catalog is either Normal, Fusion with recipe, or scripted/passive!
     const scriptedSet = new Set([

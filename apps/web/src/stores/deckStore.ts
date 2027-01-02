@@ -80,6 +80,22 @@ export function parseDeckCode(
         'ishizu',
         'jesse',
         'akiza',
+        'tea',
+        'weevil',
+        'rex',
+        'mako',
+        'keith',
+        'odion',
+        'paradox',
+        'mokuba',
+        'espa',
+        'tristan',
+        'solomon',
+        'duke',
+        'bonz',
+        'arkana',
+        'lumis_umbra',
+        'rebecca',
       ];
       const charId = validChars.includes(parsed.c as CharacterId)
         ? (parsed.c as CharacterId)

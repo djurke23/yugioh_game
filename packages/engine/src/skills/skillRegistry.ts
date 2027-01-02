@@ -985,6 +985,584 @@ export const SKILL_REGISTRY: Record<SkillId, SkillDefinition> = {
       });
     },
   },
+
+  // === COMPLETE DUEL LINKS DM ROSTER SKILLS (32 SKILLS) ===
+  holy_guard: {
+    id: 'holy_guard',
+    name: 'Holy Guard',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      changeLP(state, playerId, 900, 'EFFECT', events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'holy_g'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 300,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '✨ Holy Guard! +900 LP i +300 ATK tvojim čudovištima!' });
+    },
+  },
+  duel_standby: {
+    id: 'duel_standby',
+    name: 'Duel, Standby!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      drawCards(state, playerId, 1, events);
+      changeLP(state, playerId, 400, 'EFFECT', events);
+      events.push({ type: 'LOG', message: '💖 Duel, Standby! Vučeš 1 kartu i dobijaš +400 LP!' });
+    },
+  },
+  parasite_infestation: {
+    id: 'parasite_infestation',
+    name: 'Parasite Infestation',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      changeLP(state, getOpponent(playerId), -600, 'EFFECT', events);
+      spawnCardToHand(state, playerId, 87430998, events);
+      events.push({ type: 'LOG', message: '🐛 Parasite Infestation! 600 štete protivniku i Forest u ruci!' });
+    },
+  },
+  insect_uprising: {
+    id: 'insect_uprising',
+    name: 'Insect Uprising',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'ins_up'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      for (const m of getCardsInZone(state, getOpponent(playerId), 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'ins_dn'),
+            targetInstanceId: m.instanceId,
+            atkDelta: -300,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '🦟 Insect Uprising! Tvoja čudovišta +400 ATK, protivnikova -300 ATK!' });
+    },
+  },
+  dinosaur_kingdom: {
+    id: 'dinosaur_kingdom',
+    name: 'Dinosaur Kingdom',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 23424603, events);
+    },
+  },
+  titan_showdown: {
+    id: 'titan_showdown',
+    name: 'Titan Showdown',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((m) => m.faceUp),
+    execute: (state, playerId, events) => {
+      const best = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((m) => m.faceUp)
+        .sort((a, b) => getEffectiveStats(state, b.instanceId).atk - getEffectiveStats(state, a.instanceId).atk)[0];
+      if (!best) return;
+      state.continuousModifiers.push({
+        id: nextId(state, 'titan_sh'),
+        targetInstanceId: best.instanceId,
+        atkDelta: 1000,
+        expiresAt: 'END_OF_TURN',
+      });
+      events.push({ type: 'LOG', message: `🦖 Titan Showdown! ${getCardDefinition(best.cardId).name} dobija +1000 ATK!` });
+    },
+  },
+  mythic_depths: {
+    id: 'mythic_depths',
+    name: 'Mythic Depths',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 22702055, events);
+    },
+  },
+  menace_from_the_deep: {
+    id: 'menace_from_the_deep',
+    name: 'Menace from the Deep',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp && getCardDefinition(m.cardId).attribute === 'WATER') {
+          state.continuousModifiers.push({
+            id: nextId(state, 'menace'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 600,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      changeLP(state, getOpponent(playerId), -300, 'EFFECT', events);
+      events.push({ type: 'LOG', message: '🌊 Menace from the Deep! WATER +600 ATK i 300 talasne štete!' });
+    },
+  },
+  switcheroo: {
+    id: 'switcheroo',
+    name: 'Switcheroo',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      drawCards(state, playerId, 1, events);
+      events.push({ type: 'LOG', message: '🃏 Switcheroo! Bandit Keith vuče svežu kartu iz špila!' });
+    },
+  },
+  sleight_of_hand: {
+    id: 'sleight_of_hand',
+    name: 'Sleight of Hand',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((m) => m.faceUp),
+    execute: (state, playerId, events) => {
+      const best = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((m) => m.faceUp)
+        .sort((a, b) => getEffectiveStats(state, b.instanceId).atk - getEffectiveStats(state, a.instanceId).atk)[0];
+      if (!best) return;
+      state.continuousModifiers.push({
+        id: nextId(state, 'sleight'),
+        sourceInstanceId: best.instanceId,
+        targetInstanceId: best.instanceId,
+        atkDelta: 700,
+        expiresAt: 'WHILE_SOURCE_ON_FIELD',
+      });
+      events.push({ type: 'LOG', message: `🔫 Sleight of Hand! ${getCardDefinition(best.cardId).name} trajno dobija +700 ATK!` });
+    },
+  },
+  chain_reaction: {
+    id: 'chain_reaction',
+    name: 'Chain Reaction',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      changeLP(state, getOpponent(playerId), -500, 'EFFECT', events);
+      spawnCardToHand(state, playerId, 28649820, events);
+      events.push({ type: 'LOG', message: '🦂 Chain Reaction! 500 štete i Embodiment of Apophis u ruci!' });
+    },
+  },
+  endless_trap_hell: {
+    id: 'endless_trap_hell',
+    name: 'Endless Trap Hell',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'GY').some((c) => getCardDefinition(c.cardId).cardType === 'TRAP'),
+    execute: (state, playerId, events) => {
+      const trap = getCardsInZone(state, playerId, 'GY').find(
+        (c) => getCardDefinition(c.cardId).cardType === 'TRAP',
+      );
+      if (!trap) return;
+      trap.zone = 'HAND';
+      trap.slotIndex = undefined;
+      trap.faceUp = true;
+      events.push({ type: 'LOG', message: `🕳️ Endless Trap Hell! ${getCardDefinition(trap.cardId).name} se vraća iz Groblja u ruku!` });
+    },
+  },
+  labyrinth_builder: {
+    id: 'labyrinth_builder',
+    name: 'Labyrinth Builder',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').length < state.format.monsterZoneCount,
+    execute: (state, playerId, events) => {
+      const slot = Array.from({ length: state.format.monsterZoneCount }, (_, i) => i).find(
+        (s) => !getCardsInZone(state, playerId, 'MONSTER').some((c) => c.slotIndex === s),
+      );
+      if (slot === undefined) return;
+      const instId = nextId(state, `${playerId}_labwall`);
+      state.cards[instId] = {
+        instanceId: instId,
+        cardId: 67284908,
+        ownerId: playerId,
+        controllerId: playerId,
+        zone: 'MONSTER',
+        slotIndex: slot,
+        position: 'DEF',
+        faceUp: true,
+        turnPlaced: state.turnNumber,
+        turnSummoned: state.turnNumber,
+        hasAttacked: false,
+        hasChangedPosition: false,
+        attachedMaterialIds: [],
+        counters: {},
+      };
+      events.push({
+        type: 'MONSTER_SUMMONED',
+        playerId,
+        cardInstanceId: instId,
+        cardId: 67284908,
+        summonType: 'SPECIAL',
+        position: 'DEF',
+      });
+      events.push({ type: 'LOG', message: '🧱 Labyrinth Builder! Labyrinth Wall (3000 DEF) niče iz zemlje!' });
+    },
+  },
+  elements_unite: {
+    id: 'elements_unite',
+    name: 'Elements Unite!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 25833572, events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'elem_u'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '⚡ Elements Unite! Gate Guardian (3750 ATK) ulazi u tvoju ruku!' });
+    },
+  },
+  see_you_later: {
+    id: 'see_you_later',
+    name: 'See You Later!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      changeLP(state, playerId, 600, 'EFFECT', events);
+      drawCards(state, playerId, 1, events);
+      events.push({ type: 'LOG', message: '👋 See You Later! +600 LP i 1 sveža karta!' });
+    },
+  },
+  monstermorph_evolution: {
+    id: 'monstermorph_evolution',
+    name: 'Monstermorph: Evolution',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((m) => m.faceUp),
+    execute: (state, playerId, events) => {
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'morph'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 500,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '🧬 Monstermorph: Evolution! Sva tvoja čudovišta +500 ATK!' });
+    },
+  },
+  cyber_energy_shock: {
+    id: 'cyber_energy_shock',
+    name: 'Cyber Energy Shock',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      const opp = getOpponent(playerId);
+      const backrow = getCardsInZone(state, opp, 'SPELL_TRAP')[0];
+      if (backrow) {
+        backrow.zone = 'GY';
+        backrow.slotIndex = undefined;
+        backrow.faceUp = true;
+        events.push({
+          type: 'LOG',
+          message: `⚡ Cyber Energy Shock uništava protivničku kartu ${getCardDefinition(backrow.cardId).name}!`,
+        });
+      }
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'ces'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+    },
+  },
+  psychic_onslaught: {
+    id: 'psychic_onslaught',
+    name: 'Psychic Onslaught',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 77585513, events);
+      events.push({ type: 'LOG', message: '🔮 Psychic Onslaught! Jinzo (2400 ATK) ulazi u tvoju ruku!' });
+    },
+  },
+  super_strength: {
+    id: 'super_strength',
+    name: 'Super Strength!',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((m) => m.faceUp),
+    execute: (state, playerId, events) => {
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'super_s'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 600,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '💪 Super Strength! Sva tvoja čudovišta dobijaju +600 ATK!' });
+    },
+  },
+  battleguard_echo: {
+    id: 'battleguard_echo',
+    name: 'Battleguard Echo',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      drawCards(state, playerId, 1, events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'bg_echo'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '🛡️ Battleguard Echo! Vučeš 1 kartu i dobijaš +400 ATK!' });
+    },
+  },
+  grandpas_cards: {
+    id: 'grandpas_cards',
+    name: "Grandpa's Cards",
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length >= 1,
+    execute: (state, playerId, events) => {
+      drawCards(state, playerId, Math.min(2, state.deckOrder[playerId].length), events);
+      events.push({ type: 'LOG', message: "📜 Grandpa's Cards! Solomon vuče 2 karte — korak bliže Exodiji!" });
+    },
+  },
+  ancient_rules_skill: {
+    id: 'ancient_rules_skill',
+    name: 'Ancient Rules',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      changeLP(state, playerId, 500, 'EFFECT', events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'anc_r'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 500,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '🏛️ Ancient Rules! +500 LP i +500 ATK tvojim čudovištima!' });
+    },
+  },
+  dice_dimension: {
+    id: 'dice_dimension',
+    name: 'Dice Dimension',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((m) => m.faceUp),
+    execute: (state, playerId, events) => {
+      const roll = Math.floor(Math.random() * 6) + 1;
+      const boost = roll * 200;
+      const best = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((m) => m.faceUp)
+        .sort((a, b) => getEffectiveStats(state, b.instanceId).atk - getEffectiveStats(state, a.instanceId).atk)[0];
+      if (!best) return;
+      state.continuousModifiers.push({
+        id: nextId(state, 'dice_d'),
+        targetInstanceId: best.instanceId,
+        atkDelta: boost,
+        expiresAt: 'END_OF_TURN',
+      });
+      events.push({ type: 'LOG', message: `🎲 Dice Dimension! Kockica pokazuje ${roll} → +${boost} ATK!` });
+    },
+  },
+  summon_dice: {
+    id: 'summon_dice',
+    name: 'Summon Dice',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      changeLP(state, playerId, 500, 'EFFECT', events);
+      drawCards(state, playerId, 1, events);
+      events.push({ type: 'LOG', message: '🎲 Summon Dice! +500 LP i 1 dodatna karta!' });
+    },
+  },
+  straight_to_the_grave: {
+    id: 'straight_to_the_grave',
+    name: 'Straight to the Grave',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 23424603, events);
+    },
+  },
+  posthumous_army: {
+    id: 'posthumous_army',
+    name: 'Posthumous Army',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').length < state.format.monsterZoneCount &&
+      getCardsInZone(state, playerId, 'GY').some((c) => getCardDefinition(c.cardId).cardType === 'MONSTER'),
+    execute: (state, playerId, events) => {
+      const slot = Array.from({ length: state.format.monsterZoneCount }, (_, i) => i).find(
+        (s) => !getCardsInZone(state, playerId, 'MONSTER').some((c) => c.slotIndex === s),
+      );
+      if (slot === undefined) return;
+      const mon = getCardsInZone(state, playerId, 'GY')
+        .filter((c) => getCardDefinition(c.cardId).cardType === 'MONSTER')
+        .sort((a, b) => (getCardDefinition(b.cardId).atk ?? 0) - (getCardDefinition(a.cardId).atk ?? 0))[0];
+      if (!mon) return;
+      mon.zone = 'MONSTER';
+      mon.slotIndex = slot;
+      mon.position = 'ATK';
+      mon.faceUp = true;
+      mon.turnPlaced = state.turnNumber;
+      mon.turnSummoned = state.turnNumber;
+      events.push({
+        type: 'MONSTER_SUMMONED',
+        playerId,
+        cardInstanceId: mon.instanceId,
+        cardId: mon.cardId,
+        summonType: 'SPECIAL',
+        position: 'ATK',
+      });
+      events.push({ type: 'LOG', message: `🎃 Posthumous Army oživljava ${getCardDefinition(mon.cardId).name} iz Groblja!` });
+    },
+  },
+  trick_up_the_sleeve: {
+    id: 'trick_up_the_sleeve',
+    name: 'A Trick up the Sleeve',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 36996508, events);
+      events.push({ type: 'LOG', message: '🎩 A Trick up the Sleeve! Crveni Dark Magician ulazi u tvoju ruku!' });
+    },
+  },
+  master_of_magicians: {
+    id: 'master_of_magicians',
+    name: 'Master of Magicians',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 12580477, events);
+      events.push({ type: 'LOG', message: '🪄 Master of Magicians! Arkana izvlači razornu magiju iz rukava!' });
+    },
+  },
+  light_and_dark: {
+    id: 'light_and_dark',
+    name: 'Light and Dark',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      drawCards(state, playerId, 1, events);
+      changeLP(state, getOpponent(playerId), -400, 'EFFECT', events);
+      events.push({ type: 'LOG', message: '🎭 Light and Dark! Vučeš 1 kartu i nanosiš 400 štete senki!' });
+    },
+  },
+  masked_tribute: {
+    id: 'masked_tribute',
+    name: 'Masked Tribute',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 49064413, events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'mask_t'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '🎭 Masked Tribute! The Masked Beast (3200 ATK) ulazi u ruku (+400 ATK)!' });
+    },
+  },
+  child_prodigy: {
+    id: 'child_prodigy',
+    name: 'Child Prodigy',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      changeLP(state, playerId, 800, 'EFFECT', events);
+      changeLP(state, getOpponent(playerId), -500, 'EFFECT', events);
+      events.push({ type: 'LOG', message: '🔥 Child Prodigy! +800 LP za tebe i 500 vatrene štete protivniku!' });
+    },
+  },
+  emerald_cure: {
+    id: 'emerald_cure',
+    name: 'Emerald Cure',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      changeLP(state, playerId, 1200, 'EFFECT', events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'em_cure'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({ type: 'LOG', message: '💎 Emerald Cure! +1200 LP i +400 ATK tvojim čudovištima!' });
+    },
+  },
 };
 
 export function getSkillDefinition(skillId: SkillId): SkillDefinition {

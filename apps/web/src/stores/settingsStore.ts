@@ -77,6 +77,22 @@ function normalizeCharacter(val: unknown): CharacterId {
     'ishizu',
     'jesse',
     'akiza',
+    'tea',
+    'weevil',
+    'rex',
+    'mako',
+    'keith',
+    'odion',
+    'paradox',
+    'mokuba',
+    'espa',
+    'tristan',
+    'solomon',
+    'duke',
+    'bonz',
+    'arkana',
+    'lumis_umbra',
+    'rebecca',
   ];
   return (valid.includes(lower as CharacterId) ? lower : 'yugi') as CharacterId;
 }

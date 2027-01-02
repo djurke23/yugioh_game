@@ -4848,5 +4848,419 @@
     "accentColor": "#fb7185",
     "imageUrl": "https://images.ygoprodeck.com/images/cards_small/52645235.jpg",
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/52645235.jpg"
+  },
+  {
+    "id": 91512835,
+    "name": "Insect Queen",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Insect",
+    "level": 7,
+    "atk": 2200,
+    "def": 2400,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Gains +200 ATK for each Insect monster on the field! Once per turn: Spawn an Insect Swarm surge (+400 ATK)!",
+    "accentColor": "#84cc16",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/91512835.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/91512835.jpg"
+  },
+  {
+    "id": 94119974,
+    "name": "Two-Headed King Rex",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "normal",
+    "attribute": "EARTH",
+    "race": "Dinosaur",
+    "level": 4,
+    "atk": 1600,
+    "def": 1200,
+    "subtypes": [
+      "Normal"
+    ],
+    "description": "A powerful monster whose two heads attack as one. Rex Raptor’s fierce Jurassic ace!",
+    "accentColor": "#f59e0b",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/94119974.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/94119974.jpg"
+  },
+  {
+    "id": 3643300,
+    "name": "The Legendary Fisherman",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "WATER",
+    "race": "Warrior",
+    "level": 5,
+    "atk": 1850,
+    "def": 1600,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "While Umi is on the field, gains +500 ATK and deals 400 direct wave damage once per turn!",
+    "accentColor": "#06b6d4",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/3643300.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/3643300.jpg"
+  },
+  {
+    "id": 81480460,
+    "name": "Barrel Dragon",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Machine",
+    "level": 7,
+    "atk": 2600,
+    "def": 2200,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Flip 3 coins — if 2+ are Heads, destroy 1 opponent monster with triple-barrel cannon fire!",
+    "accentColor": "#64748b",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/81480460.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/81480460.jpg"
+  },
+  {
+    "id": 89194033,
+    "name": "Mystical Beast of Serket",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Fairy",
+    "level": 6,
+    "atk": 2500,
+    "def": 2000,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Odion’s sacred scorpion deity! Once per turn: Devour enemy energy to gain +500 ATK and deal 400 damage!",
+    "accentColor": "#d97706",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/89194033.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/89194033.jpg"
+  },
+  {
+    "id": 25833572,
+    "name": "Gate Guardian",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Warrior",
+    "level": 11,
+    "atk": 3750,
+    "def": 3400,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Paradox Brothers’ ultimate 3750 ATK titan! Once per turn: Unleash elemental blast for 800 damage!",
+    "accentColor": "#6366f1",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/25833572.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/25833572.jpg"
+  },
+  {
+    "id": 25955164,
+    "name": "Sanga of the Thunder",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "LIGHT",
+    "race": "Thunder",
+    "level": 7,
+    "atk": 2600,
+    "def": 2200,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Strike the opponent’s strongest monster with lightning, reducing its ATK by 1000!",
+    "accentColor": "#eab308",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/25955164.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/25955164.jpg"
+  },
+  {
+    "id": 98434877,
+    "name": "Suijin",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "WATER",
+    "race": "Aqua",
+    "level": 7,
+    "atk": 2500,
+    "def": 2400,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Wash over the opponent’s strongest monster, reducing its ATK by 1000!",
+    "accentColor": "#0ea5e9",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/98434877.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/98434877.jpg"
+  },
+  {
+    "id": 62340868,
+    "name": "Kazejin",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "WIND",
+    "race": "Spellcaster",
+    "level": 7,
+    "atk": 2400,
+    "def": 2200,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Blast the opponent’s strongest monster with gale winds, reducing its ATK by 1000!",
+    "accentColor": "#10b981",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/62340868.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/62340868.jpg"
+  },
+  {
+    "id": 67284908,
+    "name": "Labyrinth Wall",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "normal",
+    "attribute": "EARTH",
+    "race": "Rock",
+    "level": 5,
+    "atk": 0,
+    "def": 3000,
+    "subtypes": [
+      "Normal"
+    ],
+    "description": "These walls form a labyrinth with no exit for enemies. Impenetrable 3000 DEF fortress!",
+    "accentColor": "#a8a29e",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/67284908.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/67284908.jpg"
+  },
+  {
+    "id": 30243636,
+    "name": "Hungry Burger",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Warrior",
+    "level": 6,
+    "atk": 2000,
+    "def": 1850,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Mokuba’s iconic gourmet monster! Once per turn: Take a bite to gain +500 LP and +400 ATK!",
+    "accentColor": "#f97316",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/30243636.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/30243636.jpg"
+  },
+  {
+    "id": 6400512,
+    "name": "Cyber Commander",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "normal",
+    "attribute": "DARK",
+    "race": "Machine",
+    "level": 2,
+    "atk": 750,
+    "def": 700,
+    "subtypes": [
+      "Normal"
+    ],
+    "description": "A strike force equipped with rocket launchers. Tristan Taylor’s favorite card!",
+    "accentColor": "#38bdf8",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/6400512.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/6400512.jpg"
+  },
+  {
+    "id": 15744417,
+    "name": "Orgoth the Relentless",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Warrior",
+    "level": 7,
+    "atk": 2500,
+    "def": 2450,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Duke Devlin’s Dungeon Dice ace! Once per turn: Roll 3 dice and gain ATK equal to total x 100!",
+    "accentColor": "#ef4444",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/15744417.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/15744417.jpg"
+  },
+  {
+    "id": 29155212,
+    "name": "Pumpking the King of Ghosts",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Zombie",
+    "level": 6,
+    "atk": 1800,
+    "def": 2000,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Bonz’s spectral monarch! Once per turn: Empower all your Zombie monsters by +400 ATK!",
+    "accentColor": "#f97316",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/29155212.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/29155212.jpg"
+  },
+  {
+    "id": 49064413,
+    "name": "The Masked Beast",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Fiend",
+    "level": 8,
+    "atk": 3200,
+    "def": 1800,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Lumis & Umbra’s terrifying 3200 ATK fiend! Once per turn: Inflict 500 shadow burn damage!",
+    "accentColor": "#9333ea",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/49064413.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/49064413.jpg"
+  },
+  {
+    "id": 64752646,
+    "name": "Fire Princess",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "FIRE",
+    "race": "Pyro",
+    "level": 4,
+    "atk": 1300,
+    "def": 1500,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Rebecca Hawkins’ burn-heal engine! Once per turn: Gain 500 LP and deal 500 burn damage!",
+    "accentColor": "#fb7185",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/64752646.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/64752646.jpg"
+  },
+  {
+    "id": 11091375,
+    "name": "Luster Dragon",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "normal",
+    "attribute": "WIND",
+    "race": "Dragon",
+    "level": 4,
+    "atk": 1900,
+    "def": 1600,
+    "subtypes": [
+      "Normal"
+    ],
+    "description": "A very beautiful dragon covered with sapphire. 1900 ATK Level 4 powerhouse!",
+    "accentColor": "#38bdf8",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/11091375.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/11091375.jpg"
+  },
+  {
+    "id": 53586134,
+    "name": "Mechanicalchaser",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "normal",
+    "attribute": "DARK",
+    "race": "Machine",
+    "level": 4,
+    "atk": 1850,
+    "def": 800,
+    "subtypes": [
+      "Normal"
+    ],
+    "description": "A hunter that relentlessly pursues its target by order of the Machine King.",
+    "accentColor": "#94a3b8",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/53586134.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/53586134.jpg"
+  },
+  {
+    "id": 46700124,
+    "name": "Machine King",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Machine",
+    "level": 6,
+    "atk": 2200,
+    "def": 2000,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Boost all Machine monsters on your field by +300 ATK!",
+    "accentColor": "#64748b",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/46700124.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/46700124.jpg"
+  },
+  {
+    "id": 28649820,
+    "name": "Embodiment of Apophis",
+    "era": "DM",
+    "cardType": "TRAP",
+    "frameType": "trap",
+    "race": "Continuous",
+    "subtypes": [
+      "Continuous Trap"
+    ],
+    "description": "Special Summon a 1600 ATK / 1800 DEF Serpent Warrior onto your Monster Zone!",
+    "accentColor": "#ec4899",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/28649820.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/28649820.jpg"
+  },
+  {
+    "id": 2204038,
+    "name": "Vampire Lord",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Zombie",
+    "level": 5,
+    "atk": 2000,
+    "def": 1500,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Drain 500 LP from the opponent and boost Vampire Lord by +300 ATK!",
+    "accentColor": "#be123c",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/2204038.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/2204038.jpg"
+  },
+  {
+    "id": 77044671,
+    "name": "Pyramid Turtle",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Zombie",
+    "level": 4,
+    "atk": 1200,
+    "def": 1400,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Summon a Zombie reinforcement from your Deck or Hand onto the field!",
+    "accentColor": "#14b8a6",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/77044671.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/77044671.jpg"
   }
 ]

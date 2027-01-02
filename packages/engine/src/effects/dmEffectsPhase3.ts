@@ -1902,4 +1902,517 @@ export function registerDmPhase3Effects(): void {
       },
     ],
   });
+
+  // === DUEL LINKS DM ROSTER SIGNATURE CARDS ===
+  // Insect Queen (91512835): +400 ATK Insect Swarm boost
+  registerCardScript(91512835, {
+    effects: [
+      {
+        id: 'insect_queen_swarm',
+        label: 'Insect Swarm (+400 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.iqTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.iqTurn = state.turnNumber;
+          const insectCount = Object.values(state.cards).filter(
+            (c) => c.zone === 'MONSTER' && c.faceUp && getCardDefinition(c.cardId).race === 'Insect',
+          ).length;
+          const bonus = 200 + insectCount * 200;
+          state.continuousModifiers.push({
+            id: nextId(state, 'insect_q'),
+            targetInstanceId: sourceId,
+            atkDelta: bonus,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({ type: 'LOG', message: `🦟 Insect Queen okuplja roj (+${bonus} ATK) za ${state.players[playerId].name}!` });
+        },
+      },
+    ],
+  });
+
+  // The Legendary Fisherman (3643300): +500 ATK + 400 wave burn if Umi is active
+  registerCardScript(3643300, {
+    effects: [
+      {
+        id: 'fisherman_wave',
+        label: 'Ocean Harpoon (+500 ATK & 400 štete)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.lfTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.lfTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'fisherman'),
+            targetInstanceId: sourceId,
+            atkDelta: 500,
+            expiresAt: 'END_OF_TURN',
+          });
+          changeLP(state, getOpponent(playerId), -400, 'EFFECT', events);
+          events.push({ type: 'LOG', message: '🌊 The Legendary Fisherman pogađa talasom (+500 ATK, 400 štete)!' });
+        },
+      },
+    ],
+  });
+
+  // Barrel Dragon (81480460): Flip 3 coins -> if 2+ heads destroy strongest enemy monster!
+  registerCardScript(81480460, {
+    effects: [
+      {
+        id: 'barrel_dragon_cannon',
+        label: 'Triple Barrel Shot (3 Novčića → Uništi 1 čudovište)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          const opp = getOpponent(playerId);
+          return Boolean(
+            self &&
+              self.zone === 'MONSTER' &&
+              self.faceUp &&
+              self.counters.bdTurn !== state.turnNumber &&
+              getCardsInZone(state, opp, 'MONSTER').length > 0,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.bdTurn = state.turnNumber;
+          const flips = [0, 1, 2].map(() => (Math.random() < 0.55 ? 'HEADS' : 'TAILS'));
+          const heads = flips.filter((f) => f === 'HEADS').length;
+          if (heads >= 2) {
+            const opp = getOpponent(playerId);
+            const target = getCardsInZone(state, opp, 'MONSTER').sort(
+              (a, b) => getEffectiveStats(state, b.instanceId).atk - getEffectiveStats(state, a.instanceId).atk,
+            )[0];
+            if (target) {
+              sendToGY(state, target.instanceId, events);
+              events.push({
+                type: 'LOG',
+                message: `🔫 Barrel Dragon baca novčiće (${heads}/3 Glava) i raznosi ${getCardDefinition(target.cardId).name}!`,
+              });
+            }
+          } else {
+            events.push({
+              type: 'LOG',
+              message: `🔫 Barrel Dragon baca novčiće (${heads}/3 Glava) — promašaj!`,
+            });
+          }
+        },
+      },
+    ],
+  });
+
+  // Mystical Beast of Serket (89194033): +500 ATK & 400 burn
+  registerCardScript(89194033, {
+    effects: [
+      {
+        id: 'serket_devour',
+        label: 'Sacred Venom (+500 ATK & 400 štete)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.skTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.skTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'serket'),
+            sourceInstanceId: sourceId,
+            targetInstanceId: sourceId,
+            atkDelta: 500,
+            expiresAt: 'WHILE_SOURCE_ON_FIELD',
+          });
+          changeLP(state, getOpponent(playerId), -400, 'EFFECT', events);
+          events.push({ type: 'LOG', message: '🦂 Mystical Beast of Serket dobija trajno +500 ATK i nanosi 400 štete!' });
+        },
+      },
+    ],
+  });
+
+  // Gate Guardian (25833572): 800 elemental blast
+  registerCardScript(25833572, {
+    effects: [
+      {
+        id: 'gate_guardian_blast',
+        label: 'Elemental Cataclysm (800 štete)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.ggTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.ggTurn = state.turnNumber;
+          changeLP(state, getOpponent(playerId), -800, 'EFFECT', events);
+          events.push({ type: 'LOG', message: '⚡ Gate Guardian ispaljuje trostruki elementalni udar (800 štete)!' });
+        },
+      },
+    ],
+  });
+
+  // Sanga (25955164), Suijin (98434877), Kazejin (62340868): Drop enemy strongest monster ATK by -1000
+  for (const guardianId of [25955164, 98434877, 62340868]) {
+    registerCardScript(guardianId, {
+      effects: [
+        {
+          id: `guardian_weaken_${guardianId}`,
+          label: 'Elemental Barrier (-1000 ATK protivniku)',
+          kind: 'ACTIVATION',
+          spellSpeed: 1,
+          canActivate: ({ state, playerId, sourceId }) => {
+            const self = state.cards[sourceId];
+            return Boolean(
+              self &&
+                self.zone === 'MONSTER' &&
+                self.faceUp &&
+                self.counters.gdTurn !== state.turnNumber &&
+                getCardsInZone(state, getOpponent(playerId), 'MONSTER').some((c) => c.faceUp),
+            );
+          },
+          resolve: ({ state, playerId, sourceId, events }) => {
+            const self = state.cards[sourceId];
+            if (!self) return;
+            self.counters.gdTurn = state.turnNumber;
+            const target = getCardsInZone(state, getOpponent(playerId), 'MONSTER')
+              .filter((c) => c.faceUp)
+              .sort((a, b) => getEffectiveStats(state, b.instanceId).atk - getEffectiveStats(state, a.instanceId).atk)[0];
+            if (target) {
+              state.continuousModifiers.push({
+                id: nextId(state, 'guard_drop'),
+                targetInstanceId: target.instanceId,
+                atkDelta: -1000,
+                expiresAt: 'END_OF_TURN',
+              });
+              events.push({
+                type: 'LOG',
+                message: `🌀 ${getCardDefinition(guardianId).name} spušta ATK karte ${getCardDefinition(target.cardId).name} za -1000!`,
+              });
+            }
+          },
+        },
+      ],
+    });
+  }
+
+  // Hungry Burger (30243636): +500 LP & +400 ATK
+  registerCardScript(30243636, {
+    effects: [
+      {
+        id: 'hungry_burger_bite',
+        label: 'Gourmet Bite (+500 LP & +400 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.hbTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.hbTurn = state.turnNumber;
+          changeLP(state, playerId, 500, 'EFFECT', events);
+          state.continuousModifiers.push({
+            id: nextId(state, 'burger'),
+            targetInstanceId: sourceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({ type: 'LOG', message: '🍔 Hungry Burger daje +500 LP i +400 ATK!' });
+        },
+      },
+    ],
+  });
+
+  // Orgoth the Relentless (15744417): Roll 3 dice, gain total*100 ATK
+  registerCardScript(15744417, {
+    effects: [
+      {
+        id: 'orgoth_dice',
+        label: 'Dungeon Dice Roll (+300..+1800 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.ogTurn !== state.turnNumber);
+        },
+        resolve: ({ state, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.ogTurn = state.turnNumber;
+          const d1 = Math.floor(Math.random() * 6) + 1;
+          const d2 = Math.floor(Math.random() * 6) + 1;
+          const d3 = Math.floor(Math.random() * 6) + 1;
+          const boost = (d1 + d2 + d3) * 100;
+          state.continuousModifiers.push({
+            id: nextId(state, 'orgoth'),
+            targetInstanceId: sourceId,
+            atkDelta: boost,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({
+            type: 'LOG',
+            message: `🎲 Orgoth the Relentless baca kockice (${d1}+${d2}+${d3}) i dobija +${boost} ATK!`,
+          });
+        },
+      },
+    ],
+  });
+
+  // Pumpking the King of Ghosts (29155212): +400 ATK to all your Zombies
+  registerCardScript(29155212, {
+    effects: [
+      {
+        id: 'pumpking_aura',
+        label: 'Ghostly Aura (+400 ATK Zombijima)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.pkTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.pkTurn = state.turnNumber;
+          for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+            if (m.faceUp && getCardDefinition(m.cardId).race === 'Zombie') {
+              state.continuousModifiers.push({
+                id: nextId(state, 'pumpking'),
+                targetInstanceId: m.instanceId,
+                atkDelta: 400,
+                expiresAt: 'END_OF_TURN',
+              });
+            }
+          }
+          events.push({ type: 'LOG', message: '🎃 Pumpking pojačava sve tvoje Zombie karte za +400 ATK!' });
+        },
+      },
+    ],
+  });
+
+  // The Masked Beast (49064413): 500 shadow burn
+  registerCardScript(49064413, {
+    effects: [
+      {
+        id: 'masked_beast_curse',
+        label: 'Curse of the Mask (500 štete)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.mbTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.mbTurn = state.turnNumber;
+          changeLP(state, getOpponent(playerId), -500, 'EFFECT', events);
+          events.push({ type: 'LOG', message: '🎭 The Masked Beast oslobađa kletvu maske (500 štete)!' });
+        },
+      },
+    ],
+  });
+
+  // Fire Princess (64752646): +500 LP & 500 burn damage
+  registerCardScript(64752646, {
+    effects: [
+      {
+        id: 'fire_princess_burn',
+        label: 'Emerald Flame (+500 LP & 500 štete)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.fpTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.fpTurn = state.turnNumber;
+          changeLP(state, playerId, 500, 'EFFECT', events);
+          changeLP(state, getOpponent(playerId), -500, 'EFFECT', events);
+          events.push({ type: 'LOG', message: '🔥 Fire Princess leči +500 LP i prži protivnika za 500 štete!' });
+        },
+      },
+    ],
+  });
+
+  // Machine King (46700124): +300 ATK to all your Machines
+  registerCardScript(46700124, {
+    effects: [
+      {
+        id: 'machine_king_boost',
+        label: 'Mechanical Overclock (+300 ATK Mašinama)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.mkTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.mkTurn = state.turnNumber;
+          for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+            if (m.faceUp && getCardDefinition(m.cardId).race === 'Machine') {
+              state.continuousModifiers.push({
+                id: nextId(state, 'mach_k'),
+                targetInstanceId: m.instanceId,
+                atkDelta: 300,
+                expiresAt: 'END_OF_TURN',
+              });
+            }
+          }
+          events.push({ type: 'LOG', message: '🤖 Machine King pojačava sve tvoje Machine karte za +300 ATK!' });
+        },
+      },
+    ],
+  });
+
+  // Embodiment of Apophis (28649820): Trap Monster — summons a 1600/1800 Serpent Warrior!
+  registerCardScript(28649820, {
+    effects: [
+      {
+        id: 'apophis_summon',
+        label: 'Summon Apophis Trap Monster (1600 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 2,
+        canActivate: ({ state, playerId }) =>
+          getCardsInZone(state, playerId, 'MONSTER').length < state.format.monsterZoneCount,
+        resolve: ({ state, playerId, events }) => {
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          const instId = nextId(state, `${playerId}_apophis`);
+          state.cards[instId] = {
+            instanceId: instId,
+            cardId: 94119974, // 1600 ATK reptilian avatar
+            ownerId: playerId,
+            controllerId: playerId,
+            zone: 'MONSTER',
+            slotIndex: slot,
+            position: 'ATK',
+            faceUp: true,
+            turnPlaced: state.turnNumber,
+            turnSummoned: state.turnNumber,
+            hasAttacked: false,
+            hasChangedPosition: false,
+            attachedMaterialIds: [],
+            counters: {},
+          };
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: instId,
+            cardId: 94119974,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+          events.push({ type: 'LOG', message: '🐍 Embodiment of Apophis se pretvara u 1600 ATK čudovište na tabli!' });
+        },
+      },
+    ],
+  });
+
+  // Vampire Lord (2204038): Drain 500 LP & +300 ATK
+  registerCardScript(2204038, {
+    effects: [
+      {
+        id: 'vampire_drain',
+        label: 'Crimson Drain (500 štete & +300 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(self && self.zone === 'MONSTER' && self.faceUp && self.counters.vlTurn !== state.turnNumber);
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.vlTurn = state.turnNumber;
+          changeLP(state, getOpponent(playerId), -500, 'EFFECT', events);
+          state.continuousModifiers.push({
+            id: nextId(state, 'vamp'),
+            targetInstanceId: sourceId,
+            atkDelta: 300,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({ type: 'LOG', message: '🧛 Vampire Lord crpi 500 LP protivniku i dobija +300 ATK!' });
+        },
+      },
+    ],
+  });
+
+  // Pyramid Turtle (77044671): Summon Zombie reinforcement from Deck/Hand
+  registerCardScript(77044671, {
+    effects: [
+      {
+        id: 'pyramid_turtle_call',
+        label: 'Summon Zombie iz Špila/Ruke',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(
+            self &&
+              self.zone === 'MONSTER' &&
+              self.faceUp &&
+              self.counters.ptTurn !== state.turnNumber &&
+              getCardsInZone(state, playerId, 'MONSTER').length < state.format.monsterZoneCount,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.ptTurn = state.turnNumber;
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          const deck = state.deckOrder[playerId];
+          const foundIdx = deck.findIndex((cid) => {
+            const c = state.cards[cid];
+            if (!c) return false;
+            const d = getCardDefinition(c.cardId);
+            return d.cardType === 'MONSTER' && d.race === 'Zombie' && (d.def ?? 0) <= 2000;
+          });
+          if (foundIdx >= 0) {
+            const [instId] = deck.splice(foundIdx, 1);
+            const card = state.cards[instId];
+            card.zone = 'MONSTER';
+            card.slotIndex = slot;
+            card.position = 'ATK';
+            card.faceUp = true;
+            card.turnPlaced = state.turnNumber;
+            card.turnSummoned = state.turnNumber;
+            events.push({
+              type: 'MONSTER_SUMMONED',
+              playerId,
+              cardInstanceId: instId,
+              cardId: card.cardId,
+              summonType: 'SPECIAL',
+              position: 'ATK',
+            });
+            events.push({
+              type: 'LOG',
+              message: `🐢 Pyramid Turtle priziva ${getCardDefinition(card.cardId).name} pravo iz špila!`,
+            });
+          }
+        },
+      },
+    ],
+  });
 }

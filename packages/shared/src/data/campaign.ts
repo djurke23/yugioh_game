@@ -1,6 +1,99 @@
 import type { FormatId } from '../types/formats.js';
 import type { CharacterId, SkillId } from './characters.js';
 
+export type ArenaLocationId =
+  | 'SHIP_DECK'
+  | 'FOREST'
+  | 'OCEAN_CLIFF'
+  | 'LABYRINTH'
+  | 'CASTLE'
+  | 'CITY_STREET'
+  | 'KAIBA_BLIMP'
+  | 'ANCIENT_TOMB'
+  | 'ACADEMY_DOME'
+  | 'CYBER_HIGHWAY';
+
+export interface ArenaLocationMeta {
+  id: ArenaLocationId;
+  name: string;
+  emoji: string;
+  subtitle: string;
+  accentColor: string;
+}
+
+export const ARENA_LOCATIONS: Record<ArenaLocationId, ArenaLocationMeta> = {
+  SHIP_DECK: {
+    id: 'SHIP_DECK',
+    name: 'Paluba Broda (SS Duelist)',
+    emoji: '🚢',
+    subtitle: 'Otvoreno more na putu ka Duelist Kingdom ostrvu',
+    accentColor: '#38bdf8',
+  },
+  FOREST: {
+    id: 'FOREST',
+    name: 'Mračna Šuma Ostrva',
+    emoji: '🌲',
+    subtitle: 'Gusta šuma puna insekata i magle',
+    accentColor: '#22c55e',
+  },
+  OCEAN_CLIFF: {
+    id: 'OCEAN_CLIFF',
+    name: 'Okeanska Litica',
+    emoji: '🌊',
+    subtitle: 'Talasi i hridi gospodara okeana',
+    accentColor: '#06b6d4',
+  },
+  LABYRINTH: {
+    id: 'LABYRINTH',
+    name: 'Podzemni Lavirint',
+    emoji: '🧱',
+    subtitle: 'Kameni hodnici Paradox braće',
+    accentColor: '#818cf8',
+  },
+  CASTLE: {
+    id: 'CASTLE',
+    name: 'Pegasusov Dvorac Iluzija',
+    emoji: '🏰',
+    subtitle: 'Gotička dvorana na vrhu litice sa bakljama',
+    accentColor: '#f43f5e',
+  },
+  CITY_STREET: {
+    id: 'CITY_STREET',
+    name: 'Ulice Domino Sitija',
+    emoji: '🏙️',
+    subtitle: 'Noćne neonske ulice i trgovi Battle City-ja',
+    accentColor: '#0ea5e9',
+  },
+  KAIBA_BLIMP: {
+    id: 'KAIBA_BLIMP',
+    name: 'Battle City Cepelin',
+    emoji: '🛩️',
+    subtitle: 'Arena na palubi cepelina visoko iznad oblaka',
+    accentColor: '#f59e0b',
+  },
+  ANCIENT_TOMB: {
+    id: 'ANCIENT_TOMB',
+    name: 'Faraonova Grobnica',
+    emoji: '🏜️',
+    subtitle: 'Drevni egipatski obelisci i Millennium svetilište',
+    accentColor: '#eab308',
+  },
+  ACADEMY_DOME: {
+    id: 'ACADEMY_DOME',
+    name: 'Duel Academy Arena',
+    emoji: '🏛️',
+    subtitle: 'Glavna kupola akademije na vulkanskom ostrvu',
+    accentColor: '#ef4444',
+  },
+  CYBER_HIGHWAY: {
+    id: 'CYBER_HIGHWAY',
+    name: 'Neo Domino Turbo Autoput',
+    emoji: '⚡',
+    subtitle: 'Futuristička svetlosna staza kroz metropolu',
+    accentColor: '#10b981',
+  },
+};
+
 export interface DialogueLine {
   speakerId: CharacterId;
   text: string;
@@ -21,6 +114,7 @@ export interface CampaignStage {
   episodeLabel: string;
   title: string;
   subtitle: string;
+  locationId?: ArenaLocationId;
   formatId: FormatId;
   aiDifficulty: 'NORMAL' | 'PRO';
   canonPlayerCharacterId: CharacterId;
@@ -67,9 +161,10 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         id: 'dk_1_joey',
         chapterId: 'duelist_kingdom',
         order: 1,
-        episodeLabel: 'EP 01 · Domino & Brod',
+        episodeLabel: 'EP 01 · Paluba Broda',
         title: 'Zagrevanje prijatelja',
         subtitle: 'Yugi Muto vs Joey Wheeler',
+        locationId: 'SHIP_DECK',
         formatId: 'SPEED_DUEL',
         aiDifficulty: 'NORMAL',
         canonPlayerCharacterId: 'yugi',
@@ -104,12 +199,125 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         },
       },
       {
-        id: 'dk_2_mai',
+        id: 'dk_1b_weevil_forest',
         chapterId: 'duelist_kingdom',
         order: 2,
-        episodeLabel: 'EP 02 · Polufinale Ostrva',
+        episodeLabel: 'EP 02 · Mračna Šuma',
+        title: 'Zaseda u Šumi Insekata',
+        subtitle: 'Yugi Muto vs Weevil Underwood',
+        locationId: 'FOREST',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'NORMAL',
+        canonPlayerCharacterId: 'yugi',
+        canonPlayerSkillId: 'destiny_draw',
+        opponentCharacterId: 'weevil',
+        opponentSkillId: 'parasite_infestation',
+        preDuelDialogue: [
+          {
+            speakerId: 'weevil',
+            text: 'Hehehe! Bacio sam tvoju Exodiju u okean, Yugi — a sada će te moja šuma i Insect Queen dokrajčiti!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Nikada ti neću oprostiti za dedine karte, Weevil! Vreme je za duel usred šume!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'weevil',
+            text: 'Nemoguće! Kako si probio moj roj insekata?!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Pravi duelist veruje u ceo svoj špil, ne u prljave trikove!',
+          },
+        ],
+        rewards: {
+          gold: 400,
+          gems: 50,
+          xp: 140,
+        },
+      },
+      {
+        id: 'dk_1c_mako_cliff',
+        chapterId: 'duelist_kingdom',
+        order: 3,
+        episodeLabel: 'EP 03 · Okeanska Litica',
+        title: 'Plima Gospodara Okeana',
+        subtitle: 'Yugi Muto vs Mako Tsunami',
+        locationId: 'OCEAN_CLIFF',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'NORMAL',
+        canonPlayerCharacterId: 'yugi',
+        canonPlayerSkillId: 'power_of_dark',
+        opponentCharacterId: 'mako',
+        opponentSkillId: 'mythic_depths',
+        preDuelDialogue: [
+          {
+            speakerId: 'mako',
+            text: 'Okean je moj dom, Yugi! Na ovoj litici moj Umi i Legendary Fisherman su nepobedivi!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Poštujem tvoju čast, Mako — neka pobedi bolji duelist!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'mako',
+            text: 'Čast mi je bila boriti se protiv tebe, Yugi! Uzmi moje zvezdice!',
+          },
+        ],
+        rewards: {
+          gold: 420,
+          gems: 50,
+          xp: 150,
+        },
+      },
+      {
+        id: 'dk_1d_paradox_labyrinth',
+        chapterId: 'duelist_kingdom',
+        order: 4,
+        episodeLabel: 'EP 04 · Podzemni Lavirint',
+        title: 'Zagonetka Gate Guardiana',
+        subtitle: 'Yugi Muto vs Paradox Brothers',
+        locationId: 'LABYRINTH',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yugi',
+        canonPlayerSkillId: 'destiny_draw',
+        opponentCharacterId: 'paradox',
+        opponentSkillId: 'labyrinth_builder',
+        preDuelDialogue: [
+          {
+            speakerId: 'paradox',
+            text: 'Dva vrata stoje pred vama, ali samo jedna vode ka Pegasusovom dvorcu — pobedite Gate Guardiana!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Probićemo vaš kameni lavirint i stići do dvorca!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'paradox',
+            text: 'Neverovatno! Rešili ste zagonetku lavirinta — put ka dvorcu je slobodan!',
+          },
+        ],
+        rewards: {
+          gold: 500,
+          gems: 65,
+          xp: 180,
+        },
+      },
+      {
+        id: 'dk_2_mai',
+        chapterId: 'duelist_kingdom',
+        order: 5,
+        episodeLabel: 'EP 05 · Dvorac · Polufinale',
         title: 'Kraljica Harpie Lady',
         subtitle: 'Joey Wheeler vs Mai Valentine',
+        locationId: 'CASTLE',
         formatId: 'SPEED_DUEL',
         aiDifficulty: 'NORMAL',
         canonPlayerCharacterId: 'joey',
@@ -147,9 +355,10 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         id: 'dk_2b_kaiba_pegasus',
         chapterId: 'duelist_kingdom',
         order: 3,
-        episodeLabel: 'EP 03 · Dvorac Iluzija',
+        episodeLabel: 'EP 06 · Dvorac Iluzija',
         title: 'Bitka za Mokubu',
         subtitle: 'Seto Kaiba vs Maximillion Pegasus',
+        locationId: 'CASTLE',
         formatId: 'CLASSIC_DM',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'kaiba',
@@ -186,9 +395,10 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         id: 'dk_3_pegasus',
         chapterId: 'duelist_kingdom',
         order: 4,
-        episodeLabel: 'EP 04 · Finale Sezone 1',
+        episodeLabel: 'EP 07 · Finale Dvorca',
         title: 'Shadow Game: Kralj Igara',
         subtitle: 'Yugi Muto vs Maximillion Pegasus',
+        locationId: 'CASTLE',
         formatId: 'CLASSIC_DM',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'yugi',
@@ -234,12 +444,85 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
     accentColor: '#0ea5e9',
     stages: [
       {
+        id: 'bc_00_espa_street',
+        chapterId: 'battle_city',
+        order: 8,
+        episodeLabel: 'EP 08 · Ulice Domino Sitija',
+        title: 'Vidoviti Jinzo na Ulici',
+        subtitle: 'Joey Wheeler vs Espa Roba',
+        locationId: 'CITY_STREET',
+        formatId: 'SPEED_DUEL',
+        aiDifficulty: 'NORMAL',
+        canonPlayerCharacterId: 'joey',
+        canonPlayerSkillId: 'field_of_warriors',
+        opponentCharacterId: 'espa',
+        opponentSkillId: 'cyber_energy_shock',
+        preDuelDialogue: [
+          {
+            speakerId: 'espa',
+            text: 'Na ulicama Domino Sitija niko ne može da sakrije svoje karte od mojih psihičkih moći i Jinza!',
+          },
+          {
+            speakerId: 'joey',
+            text: 'Ne verujem u trikove! Pokazaću ti kako se bori pravi ulični duelist!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'joey',
+            text: 'Ha! Jinzo je moj! Idemo dalje kroz Battle City!',
+          },
+        ],
+        rewards: {
+          gold: 520,
+          gems: 65,
+          xp: 185,
+        },
+      },
+      {
+        id: 'bc_0a_arkana_street',
+        chapterId: 'battle_city',
+        order: 9,
+        episodeLabel: 'EP 09 · Arena Rare Huntera',
+        title: 'Crveni protiv Ljubičastog Maga',
+        subtitle: 'Yugi Muto vs Arkana',
+        locationId: 'CITY_STREET',
+        formatId: 'CLASSIC_DM',
+        aiDifficulty: 'PRO',
+        canonPlayerCharacterId: 'yugi',
+        canonPlayerSkillId: 'power_of_dark',
+        opponentCharacterId: 'arkana',
+        opponentSkillId: 'trick_up_the_sleeve',
+        preDuelDialogue: [
+          {
+            speakerId: 'arkana',
+            text: 'Samo jedan može nositi titulu Gospodara Magije! Moj Crveni Dark Magician će uništiti tvog!',
+          },
+          {
+            speakerId: 'yugi',
+            text: 'Dark Magician i Dark Magician Girl se bore kao tim — prihvati duel, Arkana!',
+          },
+        ],
+        postDuelDialogue: [
+          {
+            speakerId: 'yugi',
+            text: 'Poverenje u karte uvek pobeđuje okrutnost!',
+          },
+        ],
+        rewards: {
+          gold: 580,
+          gems: 70,
+          xp: 200,
+        },
+      },
+      {
         id: 'bc_0_mai_marik',
         chapterId: 'battle_city',
-        order: 5,
-        episodeLabel: 'EP 05 · Četvrtfinale Cepelina',
+        order: 10,
+        episodeLabel: 'EP 10 · Paluba Cepelina',
         title: 'Krila protiv Tame',
         subtitle: 'Mai Valentine vs Yami Marik',
+        locationId: 'KAIBA_BLIMP',
         formatId: 'SPEED_DUEL',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'mai',
@@ -276,9 +559,10 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         id: 'bc_1b_joey_marik',
         chapterId: 'battle_city',
         order: 6,
-        episodeLabel: 'EP 06 · Polufinale Tornja',
+        episodeLabel: 'EP 11 · Paluba Cepelina',
         title: 'Nesalomivi duh duelistu',
         subtitle: 'Joey Wheeler vs Yami Marik',
+        locationId: 'KAIBA_BLIMP',
         formatId: 'CLASSIC_DM',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'joey',
@@ -315,9 +599,10 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
         id: 'bc_1_kaiba',
         chapterId: 'battle_city',
         order: 7,
-        episodeLabel: 'EP 07 · Polufinale Bogova',
+        episodeLabel: 'EP 12 · Vrh KaibaCorp Kule',
         title: 'Sudar Titana: Yugi vs Kaiba',
         subtitle: 'Yugi Muto vs Seto Kaiba',
+        locationId: 'KAIBA_BLIMP',
         formatId: 'CLASSIC_DM',
         aiDifficulty: 'PRO',
         canonPlayerCharacterId: 'yugi',

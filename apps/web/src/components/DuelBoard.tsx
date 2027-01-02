@@ -18,12 +18,17 @@ import {
   type PlayerId,
 } from '@yugioh/engine';
 import {
+  ARENA_LOCATIONS,
   getCampaignStage,
   getCardDefinition,
   getCharacter,
   getDuelPuzzle,
   type CharacterId,
 } from '@yugioh/shared';
+import {
+  getLiveCoachAdvice,
+  markBeginnerLessonCompleted,
+} from '../data/beginnerLessons';
 import {
   ArrowRight,
   Bot,
@@ -126,6 +131,8 @@ export function DuelBoard() {
   const practiceMode = useDuelStore((s) => s.practiceMode);
   const towerMatch = useDuelStore((s) => s.towerMatch);
   const tagDuel = useDuelStore((s) => s.tagDuel);
+  const arenaLocation = useDuelStore((s) => s.arenaLocation);
+  const beginnerLessonId = useDuelStore((s) => s.beginnerLessonId);
   const resetPracticeHand = useDuelStore((s) => s.resetPracticeHand);
   const victoryRewards = useDuelStore((s) => s.victoryRewards);
   const matchStats = useDuelStore((s) => s.matchStats);
@@ -149,6 +156,27 @@ export function DuelBoard() {
   const [emoteMenuOpen, setEmoteMenuOpen] = useState(false);
   const [puzzleHintOpen, setPuzzleHintOpen] = useState(false);
   const [coachEnabled, setCoachEnabled] = useState(true);
+  const [beginnerGuideOpen, setBeginnerGuideOpen] = useState<boolean>(
+    () => Boolean(beginnerLessonId) || Boolean(activePuzzleId?.startsWith('beg_')),
+  );
+
+  // Sync Beginner Coach auto-open when starting a Beginner Lesson or Beginner Puzzle
+  useEffect(() => {
+    if (beginnerLessonId || activePuzzleId?.startsWith('beg_')) {
+      setBeginnerGuideOpen(true);
+    }
+  }, [beginnerLessonId, activePuzzleId]);
+
+  // Mark Beginner Lesson completed automatically upon Victory!
+  useEffect(() => {
+    if (!gameState?.winnerId || gameState.winnerId !== perspective) return;
+    const targetLesson =
+      beginnerLessonId ??
+      (activePuzzleId?.startsWith('beg_') ? activePuzzleId : null);
+    if (targetLesson) {
+      markBeginnerLessonCompleted(targetLesson);
+    }
+  }, [gameState?.winnerId, perspective, beginnerLessonId, activePuzzleId]);
   const [dragAttack, setDragAttack] = useState<{
     attackerId: string;
     startX: number;
@@ -1078,6 +1106,7 @@ export function DuelBoard() {
             climax={isClimax}
             cameraPulse={cameraPulseActive}
             activeFieldCardId={activeFieldCard?.cardId ?? null}
+            arenaLocation={arenaLocation}
             aceMonsters={activeBoardAces}
           />
         ) : (
@@ -1096,6 +1125,42 @@ export function DuelBoard() {
             }}
           />
         )}
+
+        {/* LIVE ZERO-TO-HERO BEGINNER COACH RIBBON (Floating above board when Vodič is ON) */}
+        {beginnerGuideOpen && (() => {
+          const advice = getLiveCoachAdvice(
+            gameState,
+            perspective,
+            beginnerLessonId ?? activePuzzleId,
+          );
+          return (
+            <div className="relative z-20 mx-2.5 mt-1.5 rounded-xl border border-emerald-400/60 bg-gradient-to-r from-emerald-950/92 via-slate-950/95 to-amber-950/90 px-3 py-1.5 flex items-center justify-between gap-2 shadow-[0_4px_20px_rgba(16,185,129,0.28)]">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src="/portraits/yugi.jpg"
+                  alt="Yugi Trener"
+                  className="w-7 h-7 rounded-full object-cover border border-amber-400 shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-black text-emerald-300 leading-tight truncate">
+                    {advice.emoji} {advice.title}
+                  </div>
+                  <div className="text-[10px] text-slate-200 leading-snug line-clamp-2">
+                    {advice.detail}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBeginnerGuideOpen(false)}
+                className="text-[10px] font-bold text-slate-400 hover:text-white px-1.5 py-0.5 shrink-0 cursor-pointer"
+                title="Sakrij vodič"
+              >
+                ✕
+              </button>
+            </div>
+          );
+        })()}
 
         {/* Top HUD Bar */}
         <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-amber-500/20 bg-slate-950/92 backdrop-blur-md">
@@ -1162,6 +1227,27 @@ export function DuelBoard() {
                 🌐 {getCardDefinition(activeFieldCard.cardId).name}
               </span>
             )}
+            {arenaLocation && (
+              <span className="hidden md:inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-slate-900/80 px-2 py-0.5 text-[9.5px] font-hud font-bold text-amber-200">
+                {ARENA_LOCATIONS[arenaLocation].emoji} {ARENA_LOCATIONS[arenaLocation].name}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setBeginnerGuideOpen((v) => !v);
+              }}
+              className={`rounded-lg border px-2 py-1 text-[10px] font-hud font-bold cursor-pointer flex items-center gap-1 transition ${
+                beginnerGuideOpen
+                  ? 'border-emerald-400 bg-emerald-500/25 text-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.35)]'
+                  : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+              }`}
+              title="Uključi/isključi Yugi Vodič za Početnike (korak-po-korak saveti)"
+            >
+              <span>🎓</span>
+              <span className="hidden sm:inline">VODIČ</span>
+            </button>
             {towerMatch && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/55 bg-amber-950/75 px-2 py-0.5 text-[9.5px] font-hud font-bold text-amber-200">
                 🗼 TOWER

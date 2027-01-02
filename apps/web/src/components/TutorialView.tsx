@@ -27,6 +27,12 @@ import {
   Trophy,
 } from 'lucide-react';
 import {
+  BEGINNER_LESSONS,
+  claimBeginnerGraduation,
+  loadBeginnerProgress,
+  type BeginnerLesson,
+} from '../data/beginnerLessons';
+import {
   ACADEMY_QUIZ_QUESTIONS,
   RETRO_META_DECKS,
 } from '../data/learnRetroData';
@@ -76,6 +82,7 @@ interface TutorialViewProps {
 }
 
 type AcademyTab =
+  | 'BEGINNER'
   | 'PUZZLES'
   | 'META_DECKS'
   | 'QUIZ'
@@ -168,7 +175,8 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
   const togglePoolCardInDeck = useSealedStore((s) => s.togglePoolCardInDeck);
   const abandonRun = useSealedStore((s) => s.abandonRun);
 
-  const [tab, setTab] = useState<AcademyTab>('PUZZLES');
+  const [tab, setTab] = useState<AcademyTab>('BEGINNER');
+  const [beginnerProgress, setBeginnerProgress] = useState(loadBeginnerProgress);
   const [openLessonId, setOpenLessonId] = useState<string>('phases');
   const [revealedHints, setRevealedHints] = useState<Record<string, boolean>>(
     {},
@@ -250,6 +258,32 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
     });
   };
 
+  const handleLaunchBeginnerLesson = (lesson: BeginnerLesson) => {
+    playSfx('ace_summon');
+    triggerHaptic('heavy');
+    if (lesson.kind === 'PUZZLE' && lesson.puzzle) {
+      useDuelStore.getState().startCustomPuzzle(lesson.puzzle);
+    } else {
+      startDuel({
+        formatId: 'SPEED_DUEL',
+        mode: 'VS_AI',
+        aiDifficulty: 'NORMAL',
+        p1CharacterId: 'yugi',
+        p2CharacterId: 'joey',
+        arenaLocation: 'SHIP_DECK',
+        beginnerLessonId: lesson.id,
+      });
+    }
+  };
+
+  const handleClaimGraduation = () => {
+    const next = claimBeginnerGraduation();
+    setBeginnerProgress(next);
+    addRewardCurrency(1000, 150, 50);
+    playSfx('victory');
+    triggerGameHaptic('victory_fanfare');
+  };
+
   return (
     <div className="space-y-4 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -265,6 +299,22 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
 
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex flex-wrap gap-1 md-panel p-1">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('click');
+                setBeginnerProgress(loadBeginnerProgress());
+                setTab('BEGINNER');
+              }}
+              className={`px-2.5 py-1.5 text-[11px] font-display font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer ${
+                tab === 'BEGINNER'
+                  ? 'ygo-btn-gold text-slate-950'
+                  : 'text-emerald-300 hover:text-white'
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              Početnici ({beginnerProgress.completedIds.length}/{BEGINNER_LESSONS.length})
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -371,6 +421,149 @@ export function TutorialView({ onReplayOnboarding }: TutorialViewProps) {
           </button>
         </div>
       </div>
+
+      {/* ========================================================
+          TAB 0: ZERO-TO-HERO BEGINNER COURSE (NIKAD NISAM IGRAO!)
+         ======================================================== */}
+      {tab === 'BEGINNER' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border-2 border-emerald-400/50 bg-gradient-to-br from-emerald-950/60 via-slate-950 to-amber-950/40 p-4 space-y-3 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-0.5 text-[10px] font-hud font-black uppercase text-emerald-300">
+                  🌱 NIKAD NISI IGRAO YU-GI-OH? KRENI OVDE!
+                </span>
+                <h3 className="text-lg font-black text-white mt-1">
+                  Od Nule do Dueliste za 3 Minuta
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  5 kratkih interaktivnih lekcija na pravoj tabli gde te <strong className="text-amber-300">Yugi Trener</strong> vodi korak po korak šta da dodirneš i zašto!
+                </p>
+              </div>
+              <div className="text-right">
+                <div className="text-xs font-mono font-black text-emerald-300">
+                  {beginnerProgress.completedIds.length} / {BEGINNER_LESSONS.length} ZAVRŠENO
+                </div>
+                <div className="w-36 h-2 rounded-full bg-slate-800 overflow-hidden mt-1">
+                  <div
+                    className="h-full bg-gradient-to-r from-emerald-400 to-amber-400 transition-all"
+                    style={{
+                      width: `${Math.round((beginnerProgress.completedIds.length / BEGINNER_LESSONS.length) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-slate-950/80 p-3">
+              <div className="text-[10px] font-hud font-bold uppercase tracking-wider text-amber-300 mb-2">
+                📖 Kako prepoznati svaku kartu za 30 sekundi (Boje &amp; Brojevi)
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+                <div className="rounded-lg border border-amber-400/35 bg-amber-500/10 p-2">
+                  <div className="font-black text-amber-300">🟨 Žuta / 🟧 Narandžasta</div>
+                  <div className="text-slate-300 text-[10px] mt-0.5">
+                    <strong>Čudovišta!</strong> Bore se sa <b>ATK</b> (napad) i <b>DEF</b> (odbrana). ★1–4 besplatno, ★5–6 = 1 žrtva, ★7+ = 2 žrtve.
+                  </div>
+                </div>
+                <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/10 p-2">
+                  <div className="font-black text-emerald-300">🟩 Zelena (Spell)</div>
+                  <div className="text-slate-300 text-[10px] mt-0.5">
+                    <strong>Magije!</strong> Igraš ih ODMAH u svom potezu (uništi neprijatelja, oživi kartu, pojačaj ATK).
+                  </div>
+                </div>
+                <div className="rounded-lg border border-pink-400/35 bg-pink-500/10 p-2 col-span-2 sm:col-span-1">
+                  <div className="font-black text-pink-300">🩷 Roze (Trap)</div>
+                  <div className="text-slate-300 text-[10px] mt-0.5">
+                    <strong>Zamke!</strong> Prvo ih postaviš licem nadole (Set), pa iznenadiš protivnika kad te napadne!
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {BEGINNER_LESSONS.map((lesson) => {
+              const done = beginnerProgress.completedIds.includes(lesson.id);
+              return (
+                <div
+                  key={lesson.id}
+                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
+                    done
+                      ? 'border-emerald-400/50 bg-emerald-950/20'
+                      : 'border-amber-400/35 bg-slate-900/90'
+                  }`}
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[9.5px] font-hud font-black text-amber-300">
+                        {lesson.badge} · KORAK {lesson.stepNumber}
+                      </span>
+                      {done ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Završeno
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-mono text-amber-300">
+                          +{lesson.rewardGold}G · +{lesson.rewardGems}💎
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="font-black text-sm text-white">
+                      {lesson.title}
+                    </h4>
+                    <p className="text-[11px] text-amber-200/90 font-semibold">
+                      {lesson.subtitle}
+                    </p>
+                    <p className="text-[11px] text-slate-300 leading-relaxed">
+                      {lesson.plainExplanation}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleLaunchBeginnerLesson(lesson)}
+                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                      done
+                        ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
+                        : 'ygo-btn-gold text-slate-950 shadow-lg'
+                    }`}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    {done ? 'IGRAJ LEKCIJU PONOVO' : `POKRENI LEKCIJU ${lesson.stepNumber}`}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/15 via-slate-900 to-emerald-500/15 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-black text-amber-300 flex items-center gap-1.5">
+                <Trophy className="w-4 h-4" /> Diploma Početnika (Bonus za svih 5 lekcija)
+              </div>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Završi svih 5 koraka i preuzmi veliki početnički paket: <strong className="text-amber-300">+1000 Gold</strong>, <strong className="text-sky-300">+150 Gems</strong> i <strong className="text-emerald-300">+50 CP</strong>!
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={
+                beginnerProgress.graduatedClaimed ||
+                beginnerProgress.completedIds.length < BEGINNER_LESSONS.length
+              }
+              onClick={handleClaimGraduation}
+              className="ygo-btn-gold px-4 py-2.5 text-xs font-black text-slate-950 disabled:opacity-40 cursor-pointer"
+            >
+              {beginnerProgress.graduatedClaimed
+                ? '✓ DIPLOMA PREUZETA'
+                : beginnerProgress.completedIds.length >= BEGINNER_LESSONS.length
+                  ? '🎁 PREUZMI +1000G / +150💎'
+                  : `JOŠ ${BEGINNER_LESSONS.length - beginnerProgress.completedIds.length} LEKCIJE`}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================
           TAB: LEARN RETRO+ HISTORIC META ARCHETYPES (1-TAP PLAY & COPY)

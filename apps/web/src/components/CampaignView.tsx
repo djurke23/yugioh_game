@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  ARENA_LOCATIONS,
   CAMPAIGN_CHAPTERS,
   CHARACTER_LIST,
   getCharacter,
   getDuelPuzzle,
   validateDeck,
+  type ArenaLocationId,
   type CampaignStage,
   type CharacterId,
   type SkillId,
@@ -13,7 +15,6 @@ import {
 import {
   BookOpen,
   CheckCircle2,
-  Crown,
   GraduationCap,
   Lock,
   MapPin,
@@ -31,6 +32,7 @@ import {
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
 import { DialogueModal } from './DialogueModal';
+import { ThreeStoryWorldMap, type StoryMapPin } from './ThreeStoryWorldMap';
 import { DuelGemIcon, DuelGoldIcon } from './YgoIcons';
 
 type CampaignMode = 'ANIME_STORY' | 'CONQUEST';
@@ -223,6 +225,7 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
         p1SkillId: stage.canonPlayerSkillId,
         p2CharacterId: opp.id,
         p2SkillId: stage.opponentSkillId,
+        arenaLocation: stage.locationId ?? defaultWorldLocation(activeChapter.id),
         campaignContext: {
           stageId: stage.id,
           mode: 'ANIME_STORY',
@@ -247,6 +250,7 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
         p2CharacterId: opp.id,
         p2SkillId: stage.opponentSkillId,
         customDeck: chosenDeck,
+        arenaLocation: stage.locationId ?? defaultWorldLocation(activeChapter.id),
         campaignContext: {
           stageId: stage.id,
           mode: 'CONQUEST',
@@ -266,6 +270,21 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
     }
   };
 
+  const defaultWorldLocation = (chapterId: string): ArenaLocationId => {
+    switch (chapterId) {
+      case 'duelist_kingdom':
+        return 'CASTLE';
+      case 'battle_city':
+        return 'CITY_STREET';
+      case 'gx_academy':
+        return 'ACADEMY_DOME';
+      case 'five_ds_neo_domino':
+        return 'CYBER_HIGHWAY';
+      default:
+        return 'CYBER_HIGHWAY';
+    }
+  };
+
   // Build ordered Map Nodes: [TUTORIAL (Nivo 0), ...chapter.stages (Nivo 1..N)]
   const mapNodes: {
     id: string;
@@ -273,6 +292,7 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
     label: string;
     isBoss: boolean;
     cleared: boolean;
+    locationId: ArenaLocationId;
     stage?: CampaignStage;
   }[] = [
     {
@@ -281,6 +301,9 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
       label: 'TUTORIJAL',
       isBoss: false,
       cleared: tutorialCleared,
+      locationId:
+        activeChapter.stages[0]?.locationId ??
+        defaultWorldLocation(activeChapter.id),
     },
     ...activeChapter.stages.map((st, idx) => ({
       id: st.id,
@@ -294,17 +317,20 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
         mode === 'ANIME_STORY'
           ? clearedStory.includes(st.id)
           : clearedConquest.includes(st.id),
+      locationId: st.locationId ?? defaultWorldLocation(activeChapter.id),
       stage: st,
     })),
   ];
 
-  // Compute clean winding S-curve node coordinates (percentage X, Y) for the visual map!
-  const nodeCoords = mapNodes.map((_, i) => {
-    const count = mapNodes.length;
-    const xPct = count === 1 ? 50 : 12 + (i / (count - 1)) * 76;
-    const yWave = i % 2 === 0 ? 64 : 34;
-    return { x: xPct, y: yWave };
-  });
+  const storyPins: StoryMapPin[] = mapNodes.map((n) => ({
+    id: n.id,
+    label: n.label,
+    avatarUrl: n.stage ? getCharacter(n.stage.opponentCharacterId).portraitUrl : undefined,
+    locationId: n.locationId,
+    isTutorial: n.kind === 'TUTORIAL',
+    isBoss: n.isBoss,
+    cleared: n.cleared,
+  }));
 
   const selectedStage =
     selectedNodeId !== 'TUTORIAL'
@@ -455,114 +481,30 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
           </div>
         </div>
 
-        {/* Visual Interactive Winding Level Trail (Compact Height) */}
-        <div className="relative z-10 h-32 sm:h-40 w-full select-none">
-          {/* Glowing SVG Connecting Path */}
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 w-full h-full pointer-events-none"
-          >
-            {nodeCoords.map((pt, i) => {
-              if (i === nodeCoords.length - 1) return null;
-              const next = nodeCoords[i + 1];
-              const lit = mapNodes[i].cleared;
-              const midX = (pt.x + next.x) / 2;
-              return (
-                <path
-                  key={i}
-                  d={`M ${pt.x} ${pt.y} C ${midX} ${pt.y}, ${midX} ${next.y}, ${next.x} ${next.y}`}
-                  fill="none"
-                  stroke={lit ? '#fbbf24' : 'rgba(148, 163, 184, 0.35)'}
-                  strokeWidth={lit ? '1.8' : '1.3'}
-                  strokeDasharray={lit ? undefined : '2.2 2'}
-                />
-              );
-            })}
-          </svg>
-
-          {/* Clickable Map Level Nodes */}
-          {mapNodes.map((node, i) => {
-            const pt = nodeCoords[i];
-            const isSelected = selectedNodeId === node.id;
-            const oppChar = node.stage
-              ? getCharacter(node.stage.opponentCharacterId)
-              : null;
-
-            return (
-              <motion.button
-                key={node.id}
-                type="button"
-                whileTap={{ scale: 0.9 }}
-                onClick={() => {
-                  if (isSelected) {
-                    if (node.kind === 'TUTORIAL' && tutorialPuzzle) {
-                      playSfx('ace_summon');
-                      triggerHaptic('heavy');
-                      startPuzzle(tutorialPuzzle.id);
-                    } else if (node.stage) {
-                      handleStageClick(node.stage);
-                    }
-                    return;
-                  }
-                  playSfx('click');
-                  triggerHaptic('light');
-                  setSelectedNodeId(node.id);
-                }}
-                style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 cursor-pointer group"
-              >
-                <div
-                  className={`relative rounded-full p-[2.5px] transition ${
-                    isSelected
-                      ? 'scale-115 bg-gradient-to-b from-amber-200 via-amber-400 to-orange-500 shadow-[0_0_24px_rgba(251,191,36,0.9)]'
-                      : node.cleared
-                        ? 'bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.5)]'
-                        : node.kind === 'TUTORIAL'
-                          ? 'bg-gradient-to-b from-sky-300 to-violet-500 shadow-[0_0_16px_rgba(139,92,246,0.6)]'
-                          : 'bg-white/25'
-                  }`}
-                >
-                  {node.kind === 'TUTORIAL' ? (
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-indigo-900 via-violet-950 to-slate-950 flex items-center justify-center">
-                      <GraduationCap className="w-5 h-5 text-sky-300" />
-                    </div>
-                  ) : (
-                    <img
-                      src={oppChar?.portraitUrl}
-                      alt={oppChar?.name}
-                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover object-top bg-slate-950"
-                    />
-                  )}
-
-                  {node.isBoss && (
-                    <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-amber-400 p-0.5 shadow-md">
-                      <Crown className="w-3.5 h-3.5 text-slate-950" />
-                    </span>
-                  )}
-
-                  {node.cleared && (
-                    <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-slate-950 p-0.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    </span>
-                  )}
-                </div>
-
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[9px] font-black tracking-wide shadow ${
-                    isSelected
-                      ? 'bg-amber-400 text-slate-950'
-                      : node.kind === 'TUTORIAL'
-                        ? 'bg-violet-950/90 border border-violet-400/50 text-violet-200'
-                        : 'bg-slate-950/90 border border-white/15 text-slate-200'
-                  }`}
-                >
-                  {node.label}
-                </span>
-              </motion.button>
-            );
-          })}
-        </div>
+        {/* LIVE 3D INTERACTIVE ANIME WORLD MAP (Forest, Castle, Streets, Blimp, Academy...) */}
+        <ThreeStoryWorldMap
+          chapterId={activeChapter.id}
+          accentColor={activeChapter.accentColor}
+          pins={storyPins}
+          selectedPinId={selectedNodeId}
+          onSelectPin={(pinId, isAlreadySelected) => {
+            const node = mapNodes.find((n) => n.id === pinId);
+            if (!node) return;
+            if (isAlreadySelected) {
+              if (node.kind === 'TUTORIAL' && tutorialPuzzle) {
+                playSfx('ace_summon');
+                triggerHaptic('heavy');
+                startPuzzle(tutorialPuzzle.id);
+              } else if (node.stage) {
+                handleStageClick(node.stage);
+              }
+              return;
+            }
+            playSfx('click');
+            triggerHaptic('light');
+            setSelectedNodeId(pinId);
+          }}
+        />
       </div>
 
       {/* Conquest Loadout Selector (when Conquest mode active) */}
@@ -732,6 +674,12 @@ export function CampaignView({ initialMode = 'ANIME_STORY' }: CampaignViewProps)
                   <span className="rounded-md bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.5 text-[9.5px] font-black text-amber-300 shrink-0">
                     {selectedStage.episodeLabel}
                   </span>
+                  {selectedStage.locationId && (
+                    <span className="hidden sm:inline-flex items-center gap-0.5 rounded-md bg-sky-500/15 border border-sky-400/35 px-1.5 py-0.5 text-[9px] font-bold text-sky-200 shrink-0">
+                      {ARENA_LOCATIONS[selectedStage.locationId].emoji}{' '}
+                      {ARENA_LOCATIONS[selectedStage.locationId].name}
+                    </span>
+                  )}
                   <h3 className="font-black text-xs sm:text-sm text-white truncate">
                     {selectedStage.title}
                   </h3>

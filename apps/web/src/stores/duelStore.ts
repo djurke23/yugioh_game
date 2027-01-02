@@ -18,6 +18,7 @@ import {
   getCharacter,
   getCharacterDeckForFormat,
   getDuelPuzzle,
+  type ArenaLocationId,
   type CharacterId,
   type CustomDeck,
   type DuelPuzzleDefinition,
@@ -114,6 +115,8 @@ export interface StartDuelOptions {
   ruleTwist?: RuleTwistId;
   tagDuel?: { p1PartnerId: CharacterId; p2PartnerId: CharacterId } | null;
   practiceMode?: boolean;
+  arenaLocation?: ArenaLocationId | null;
+  beginnerLessonId?: string | null;
   p1StartingLP?: number;
   p2StartingLP?: number;
   p1Relics?: string[];
@@ -144,6 +147,8 @@ interface DuelStore {
   dailyChallengeMatch: boolean;
   tagDuel: { p1PartnerId: CharacterId; p2PartnerId: CharacterId } | null;
   practiceMode: boolean;
+  arenaLocation: ArenaLocationId | null;
+  beginnerLessonId: string | null;
   replayInitOptions: CreateGameOptions | null;
   replayActions: GameAction[];
   lungingCardId: string | null;
@@ -879,6 +884,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     dailyChallengeMatch: false,
     tagDuel: null,
     practiceMode: false,
+    arenaLocation: null,
+    beginnerLessonId: null,
     replayInitOptions: null,
     replayActions: [],
     lungingCardId: null,
@@ -918,6 +925,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         ruleTwist,
         tagDuel = null,
         practiceMode = false,
+        arenaLocation = null,
+        beginnerLessonId = null,
         p1StartingLP,
         p2StartingLP,
         p1Relics,
@@ -1010,6 +1019,12 @@ export const useDuelStore = create<DuelStore>((set, get) => {
 
       const { state, events } = createGame(createOpts);
 
+      const resolvedLocation: ArenaLocationId | null =
+        arenaLocation ??
+        (campaignContext
+          ? getCampaignStage(campaignContext.stageId)?.locationId ?? null
+          : null);
+
       set({
         gameState: state,
         lastLaunchOpts: opts,
@@ -1027,6 +1042,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         dailyChallengeMatch,
         tagDuel,
         practiceMode,
+        arenaLocation: resolvedLocation,
+        beginnerLessonId,
         replayInitOptions: practiceMode ? null : createOpts,
         replayActions: [],
         lungingCardId: null,

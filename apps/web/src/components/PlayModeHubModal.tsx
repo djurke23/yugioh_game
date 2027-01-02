@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ARENA_LOCATIONS,
   CHARACTER_LIST,
   FORMAT_CONFIGS,
   getCardDefinition,
   getCharacter,
   validateDeck,
+  type ArenaLocationId,
   type CharacterId,
   type FormatId,
   type SkillId,
@@ -130,6 +132,7 @@ export function PlayModeHubModal({
     getCharacter(initialCharId === 'kaiba' ? 'yugi' : 'kaiba').skills[0].id,
   );
   const [p2DeckId, setP2DeckId] = useState<string>('');
+  const [arenaLoc, setArenaLoc] = useState<ArenaLocationId>('CITY_STREET');
 
   const p1Char = getCharacter(p1CharId);
   const p2Char = getCharacter(p2CharId);
@@ -177,6 +180,7 @@ export function PlayModeHubModal({
       p2SkillId,
       customDeck: p1Custom,
       p2CustomDeck: p2Custom,
+      arenaLocation: arenaLoc,
     });
     handleClose();
   };
@@ -1019,6 +1023,36 @@ export function PlayModeHubModal({
                       </select>
                     </div>
                   )}
+                </div>
+
+                {/* 3D ANIME ARENA LOCATION PICKER */}
+                <div className="rounded-2xl border border-amber-400/25 bg-slate-950/75 p-3 space-y-2">
+                  <div className="text-[10.5px] font-hud font-bold uppercase tracking-wider text-amber-300">
+                    🗺️ 3D Lokacija Duela (Grad, Dvorac, Šuma, Cepelin...)
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    {Object.values(ARENA_LOCATIONS).map((loc) => {
+                      const active = arenaLoc === loc.id;
+                      return (
+                        <button
+                          key={loc.id}
+                          type="button"
+                          onClick={() => {
+                            playSfx('click');
+                            setArenaLoc(loc.id);
+                          }}
+                          className={`shrink-0 rounded-xl border px-2.5 py-1.5 text-[10px] font-bold flex items-center gap-1 transition cursor-pointer ${
+                            active
+                              ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                              : 'border-white/10 bg-slate-900/80 text-slate-300 hover:border-white/25'
+                          }`}
+                        >
+                          <span>{loc.emoji}</span>
+                          <span>{loc.name.split(' (')[0]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Launch Match CTA (Sticky Bottom — Zero Scroll!) */}
