@@ -59,6 +59,7 @@ import {
 } from '../utils/bgmEngine';
 import { triggerGameHaptic, triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { speakVoiceCallout } from '../utils/voiceCallouts';
 import { CardInspector } from './CardInspector';
 import { DialogueModal } from './DialogueModal';
 import { DuelFxOverlay } from './DuelFxOverlay';
@@ -124,6 +125,7 @@ export function DuelBoard() {
   const activePuzzle = activePuzzleId ? getDuelPuzzle(activePuzzleId) : null;
   const practiceMode = useDuelStore((s) => s.practiceMode);
   const towerMatch = useDuelStore((s) => s.towerMatch);
+  const tagDuel = useDuelStore((s) => s.tagDuel);
   const resetPracticeHand = useDuelStore((s) => s.resetPracticeHand);
   const victoryRewards = useDuelStore((s) => s.victoryRewards);
   const matchStats = useDuelStore((s) => s.matchStats);
@@ -193,6 +195,10 @@ export function DuelBoard() {
   const [mobileLogOpen, setMobileLogOpen] = useState(false);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
   const [mateQuote, setMateQuote] = useState<string | null>(null);
+  const [gyPeekOpen, setGyPeekOpen] = useState(false);
+  const [climaxDrawPrompt, setClimaxDrawPrompt] = useState<number | null>(null);
+  const lastClimaxTurnRef = useRef<number>(0);
+  const phaseSwipeStartX = useRef<number | null>(null);
   const viewerBoardRef = useRef<HTMLDivElement | null>(null);
   const activeFx = useDuelStore((s) => s.activeFx);
 
@@ -218,6 +224,23 @@ export function DuelBoard() {
 
   useEffect(() => {
     setEndTurnArmed(false);
+    // Heart of the Cards Climax Draw prompt when viewer LP <= 1500 at start of their Main Phase 1!
+    if (
+      gameState &&
+      !gameState.winnerId &&
+      gameState.activePlayerId === perspective &&
+      gameState.phase === 'MAIN1' &&
+      gameState.turnNumber >= 3 &&
+      gameState.players[perspective].lp <= 1500 &&
+      lastClimaxTurnRef.current !== gameState.turnNumber
+    ) {
+      lastClimaxTurnRef.current = gameState.turnNumber;
+      const topHand = getCardsInZone(gameState, perspective, 'HAND');
+      const newest = topHand[topHand.length - 1];
+      if (newest) {
+        setClimaxDrawPrompt(newest.cardId);
+      }
+    }
   }, [gameState?.turnNumber, gameState?.phase]);
 
   // Dynamic Duel Arena BGM + Climax Music (<= 25% LP triggers Climax tempo!)
@@ -365,6 +388,14 @@ export function DuelBoard() {
     (c) => !c.faceUp,
   ).length;
   const isCriticalLp = !gameState.winnerId && viewer.lp > 0 && viewer.lp <= 1000;
+  const viewerGyCards = getCardsInZone(gameState, viewerId, 'GY');
+  const isTagPartnerTurn =
+    Boolean(tagDuel) &&
+    gameState.activePlayerId === 'P1' &&
+    Math.floor((gameState.turnNumber - 1) / 2) % 2 === 1;
+  const tagPartnerName = tagDuel
+    ? getCharacter(tagDuel.p1PartnerId).name
+    : null;
   const activeRelicDefs = (viewer.relics ?? [])
     .map((id) => TOWER_RELICS.find((r) => r.id === id))
     .filter((r): r is NonNullable<typeof r> => Boolean(r));
@@ -1136,6 +1167,16 @@ export function DuelBoard() {
                 🗼 TOWER
               </span>
             )}
+            {tagDuel && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/60 bg-cyan-950/75 px-2 py-0.5 text-[9.5px] font-hud font-black text-cyan-200">
+                🤝 {isTagPartnerTurn ? `PARTNER: ${tagPartnerName}` : '2v2 TAG'}
+              </span>
+            )}
+            {gameState.ruleTwist && (
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-950/75 px-2 py-0.5 text-[9.5px] font-hud font-black text-emerald-200">
+                ⚡ {gameState.ruleTwist.replace('_', ' ')}
+              </span>
+            )}
             {mode === 'ONLINE_PVP' && isOnlineSpectator && (
               <span className="inline-flex items-center gap-1 rounded-full border border-fuchsia-400/65 bg-fuchsia-950/75 px-2 py-0.5 text-[9.5px] font-hud font-black text-fuchsia-200">
                 👁️ SPECTATOR LIVE
@@ -1729,8 +1770,35 @@ export function DuelBoard() {
             </div>
           </div>
 
-          {/* CENTER PHASE & BATTLE ACTION STRIP (Master Duel Beveled Center Bar) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-amber-400/40 bg-slate-950/82 backdrop-blur-md shadow-[0_0_24px_rgba(0,0,0,0.65)]">
+          {/* CENTER PHASE & BATTLE ACTION STRIP (Swipe Left on iPhone for Instant Phase Advance!) */}
+          <div
+            onPointerDown={(e) => {
+              phaseSwipeStartX.current = e.clientX;
+            }}
+            onPointerUp={(e) => {
+              if (phaseSwipeStartX.current === null || !isViewerTurn) return;
+              const dx = e.clientX - phaseSwipeStartX.current;
+              phaseSwipeStartX.current = null;
+              if (dx <= -72) {
+                playSfx('phase_change');
+                triggerHaptic('medium');
+                if (canEnterBattle) {
+                  performAction({
+                    type: 'CHANGE_PHASE',
+                    playerId: viewerId,
+                    nextPhase: 'BATTLE',
+                  });
+                } else if (canEndTurn) {
+                  performAction({
+                    type: 'CHANGE_PHASE',
+                    playerId: viewerId,
+                    nextPhase: 'END',
+                  });
+                }
+              }
+            }}
+            className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-amber-400/40 bg-slate-950/82 backdrop-blur-md shadow-[0_0_24px_rgba(0,0,0,0.65)]"
+          >
             <div className="flex items-center gap-2 text-xs">
               {attackingCardId ? (
                 <div className="flex items-center gap-2 flex-wrap">
@@ -2651,6 +2719,36 @@ export function DuelBoard() {
               </div>
             )}
 
+            {/* 1-Tap iPhone Graveyard Quick-Peek Drawer (without leaving board!) */}
+            {viewerGyCards.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('click');
+                    setGyPeekOpen((v) => !v);
+                  }}
+                  className="rounded-lg border border-purple-400/45 bg-purple-950/50 px-2 py-0.5 text-[9.5px] font-hud font-bold text-purple-200 cursor-pointer shrink-0"
+                >
+                  🪦 GY ({viewerGyCards.length}) {gyPeekOpen ? '▾' : '▸'}
+                </button>
+                {gyPeekOpen && (
+                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                    {[...viewerGyCards].reverse().slice(0, 6).map((c) => (
+                      <button
+                        key={c.instanceId}
+                        type="button"
+                        onClick={() => inspectCard(c.cardId)}
+                        className="rounded bg-slate-900 border border-white/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-200 truncate max-w-[110px] shrink-0 cursor-pointer"
+                      >
+                        {getCardDefinition(c.cardId).name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-2">
               <PlayerLpBar
                 name={viewer.name}
@@ -2787,6 +2885,54 @@ export function DuelBoard() {
             </div>
           </div>
         </footer>
+
+        {/* Heart of the Cards Climax Swipe-to-Draw Overlay (LP <= 1500!) */}
+        <AnimatePresence>
+          {climaxDrawPrompt !== null && !gameState.winnerId && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[82] flex flex-col items-center justify-center bg-slate-950/82 backdrop-blur-sm p-6 text-center"
+            >
+              <motion.div
+                drag="y"
+                dragConstraints={{ top: -160, bottom: 0 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y < -45) {
+                    playSfx('ace_summon');
+                    triggerGameHaptic('summon_slam');
+                    speakVoiceCallout(
+                      'Heart of the cards, guide me!',
+                      viewer.characterId,
+                    );
+                    setClimaxDrawPrompt(null);
+                  }
+                }}
+                onClick={() => {
+                  playSfx('ace_summon');
+                  triggerGameHaptic('summon_slam');
+                  speakVoiceCallout(
+                    'Heart of the cards, guide me!',
+                    viewer.characterId,
+                  );
+                  setClimaxDrawPrompt(null);
+                }}
+                className="flex flex-col items-center gap-4 cursor-pointer select-none touch-none"
+              >
+                <div className="text-xs font-hud font-black uppercase tracking-[0.25em] text-amber-300 animate-pulse">
+                  ✨ SRCE KARATA · CLIMAX DRAW ✨
+                </div>
+                <div className="p-2 rounded-2xl border-2 border-amber-300 shadow-[0_0_55px_rgba(251,191,36,0.9)] bg-amber-500/20">
+                  <YugiohCard cardId={climaxDrawPrompt} faceDown size="lg" enableHoldZoom={false} />
+                </div>
+                <div className="rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-400 px-5 py-2 text-xs font-hud font-black text-slate-950 shadow-xl">
+                  ↑ POVUCI NAVIŠE ILI DODIRNI ZA IZVLAKU!
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Rich Visual FX Overlay */}
         <DuelFxOverlay />

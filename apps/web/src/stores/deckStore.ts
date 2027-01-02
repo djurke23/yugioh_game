@@ -21,6 +21,7 @@ export function exportDeckCode(deck: CustomDeck): string {
     cv: deck.coverCardId,
     m: deck.mainDeck,
     e: deck.extraDeck,
+    s: deck.sideDeck ?? [],
   };
   return `YGO1:${btoa(unescape(encodeURIComponent(JSON.stringify(payload))))}`;
 }
@@ -34,6 +35,7 @@ export function parseDeckCode(
   coverCardId?: number;
   mainDeck: number[];
   extraDeck: number[];
+  sideDeck: number[];
 } | null {
   const text = raw.trim();
   if (!text) return null;
@@ -49,9 +51,11 @@ export function parseDeckCode(
         cv?: number;
         m?: number[];
         e?: number[];
+        s?: number[];
       };
       const mainDeck = (parsed.m ?? []).filter((id) => Boolean(DM_CARDS[id]) && !isExtraDeckCard(id));
       const extraDeck = (parsed.e ?? []).filter((id) => Boolean(DM_CARDS[id]) && isExtraDeckCard(id));
+      const sideDeck = (parsed.s ?? []).filter((id) => Boolean(DM_CARDS[id])).slice(0, 15);
       if (mainDeck.length === 0 && extraDeck.length === 0) return null;
       const validChars: CharacterId[] = [
         'yugi',
@@ -72,6 +76,10 @@ export function parseDeckCode(
         'kite',
         'revolver',
         'bakura',
+        'dartz',
+        'ishizu',
+        'jesse',
+        'akiza',
       ];
       const charId = validChars.includes(parsed.c as CharacterId)
         ? (parsed.c as CharacterId)
@@ -83,6 +91,7 @@ export function parseDeckCode(
         coverCardId: parsed.cv && DM_CARDS[parsed.cv] ? parsed.cv : mainDeck[0],
         mainDeck,
         extraDeck,
+        sideDeck,
       };
     } catch {
       return null;
@@ -93,6 +102,7 @@ export function parseDeckCode(
   const lines = text.split(/\r?\n/).map((l) => l.trim());
   const mainDeck: number[] = [];
   const extraDeck: number[] = [];
+  const sideDeck: number[] = [];
   let section: 'MAIN' | 'EXTRA' | 'SIDE' = 'MAIN';
   for (const line of lines) {
     if (!line) continue;
@@ -108,10 +118,11 @@ export function parseDeckCode(
       section = 'SIDE';
       continue;
     }
-    if (section === 'SIDE') continue;
     const id = Number(line);
     if (!Number.isInteger(id) || !DM_CARDS[id]) continue;
-    if (isExtraDeckCard(id) || section === 'EXTRA') {
+    if (section === 'SIDE') {
+      if (sideDeck.length < 15) sideDeck.push(id);
+    } else if (isExtraDeckCard(id) || section === 'EXTRA') {
       if (isExtraDeckCard(id)) extraDeck.push(id);
     } else {
       mainDeck.push(id);
@@ -126,6 +137,7 @@ export function parseDeckCode(
     coverCardId: mainDeck[0],
     mainDeck: mainDeck.slice(0, DECK_LIMITS[formatId].maxMain),
     extraDeck: extraDeck.slice(0, DECK_LIMITS[formatId].maxExtra),
+    sideDeck,
   };
 }
 

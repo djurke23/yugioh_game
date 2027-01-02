@@ -10,6 +10,7 @@ import {
   type GameEvent,
   type GameState,
   type PlayerId,
+  type RuleTwistId,
 } from '@yugioh/engine';
 import {
   getCampaignStage,
@@ -25,7 +26,9 @@ import {
 } from '@yugioh/shared';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { speakVoiceCallout } from '../utils/voiceCallouts';
 import { useCupStore } from './cupStore';
+import { useDailyChallengeStore } from './dailyChallengeStore';
 import { useDuelPassStore } from './duelPassStore';
 import { useDuelTowerStore } from './duelTowerStore';
 import { useMissionsStore } from './missionsStore';
@@ -107,6 +110,9 @@ export interface StartDuelOptions {
   cupMatch?: boolean;
   towerMatch?: boolean;
   raidMatch?: boolean;
+  dailyChallengeMatch?: boolean;
+  ruleTwist?: RuleTwistId;
+  tagDuel?: { p1PartnerId: CharacterId; p2PartnerId: CharacterId } | null;
   practiceMode?: boolean;
   p1StartingLP?: number;
   p2StartingLP?: number;
@@ -135,6 +141,8 @@ interface DuelStore {
   cupMatch: boolean;
   towerMatch: boolean;
   raidMatch: boolean;
+  dailyChallengeMatch: boolean;
+  tagDuel: { p1PartnerId: CharacterId; p2PartnerId: CharacterId } | null;
   practiceMode: boolean;
   replayInitOptions: CreateGameOptions | null;
   replayActions: GameAction[];
@@ -216,6 +224,10 @@ function mapEventToFxAndLog(
       playSfx('draw');
       return {};
     case 'SKILL_ACTIVATED':
+      speakVoiceCallout(
+        ev.dialogue || ev.skillName,
+        state.players[ev.playerId].characterId,
+      );
       return {
         fx: {
           id: fxSeq++,
@@ -258,6 +270,14 @@ function mapEventToFxAndLog(
         ev.summonType === 'SYNCHRO' ||
         ev.summonType === 'XYZ' ||
         ev.summonType === 'RITUAL';
+      if (isAce) {
+        speakVoiceCallout(
+          isPlayerAce && charProfile?.aceDialogue
+            ? charProfile.aceDialogue
+            : `${def.name}!`,
+          summoner.characterId,
+        );
+      }
       const summonMethod: DuelFxItem['summonMethod'] =
         ev.summonType === 'XYZ' || def.frameType === 'xyz'
           ? 'XYZ'
@@ -764,6 +784,18 @@ export const useDuelStore = create<DuelStore>((set, get) => {
             xp: 55 + res.floorCleared * 15,
           };
         }
+      } else if (get().dailyChallengeMatch) {
+        const res = useDailyChallengeStore.getState().completeToday();
+        if (res) {
+          useProgressionStore
+            .getState()
+            .addRewardCurrency(res.gold, res.gems, res.cp);
+          claimedRewards = {
+            gold: res.gold,
+            gems: res.gems,
+            xp: 110,
+          };
+        }
       }
     } else if (
       nextState.winnerId &&
@@ -844,6 +876,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     cupMatch: false,
     towerMatch: false,
     raidMatch: false,
+    dailyChallengeMatch: false,
+    tagDuel: null,
     practiceMode: false,
     replayInitOptions: null,
     replayActions: [],
@@ -880,6 +914,9 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         cupMatch = false,
         towerMatch = false,
         raidMatch = false,
+        dailyChallengeMatch = false,
+        ruleTwist,
+        tagDuel = null,
         practiceMode = false,
         p1StartingLP,
         p2StartingLP,
@@ -908,28 +945,43 @@ export const useDuelStore = create<DuelStore>((set, get) => {
       const p1Preset = getCharacterDeckForFormat(p1Char, formatId);
       const p2Preset = getCharacterDeckForFormat(p2Char, formatId);
 
-      const p1Main = customDeck ? customDeck.mainDeck : p1Preset.mainDeck;
-      const p1Extra = customDeck ? customDeck.extraDeck : p1Preset.extraDeck;
+      let p1Main = customDeck ? customDeck.mainDeck : p1Preset.mainDeck;
+      let p1Extra = customDeck ? customDeck.extraDeck : p1Preset.extraDeck;
 
-      const p2Main = p2CustomDeck ? p2CustomDeck.mainDeck : p2Preset.mainDeck;
-      const p2Extra = p2CustomDeck ? p2CustomDeck.extraDeck : p2Preset.extraDeck;
+      let p2Main = p2CustomDeck ? p2CustomDeck.mainDeck : p2Preset.mainDeck;
+      let p2Extra = p2CustomDeck ? p2CustomDeck.extraDeck : p2Preset.extraDeck;
 
-      const p1Name = customDeck
+      let p1Name = customDeck
         ? `${p1Char.name} (${customDeck.name})`
         : p1Char.name;
 
-      const p2Name = p2CustomDeck
+      let p2Name = p2CustomDeck
         ? `${p2Char.name} (${p2CustomDeck.name})`
         : p2Char.name +
           (mode === 'VS_AI'
-            ? aiDifficulty === 'PRO'
-              ? ' (Pro AI)'
+            ? aiDifficulty === 'PRO' || aiDifficulty === 'LEGEND'
+              ? ` (${aiDifficulty} AI)`
               : ' (AI)'
             : '');
+
+      // 2v2 TAG DUEL: blend partner's Speed Deck (20 cards) with your Speed Deck (20 cards) -> 40-card Tag Team Deck!
+      if (tagDuel) {
+        const p1Partner = getCharacter(tagDuel.p1PartnerId);
+        const p2Partner = getCharacter(tagDuel.p2PartnerId);
+        const p1pDeck = getCharacterDeckForFormat(p1Partner, 'SPEED_DUEL');
+        const p2pDeck = getCharacterDeckForFormat(p2Partner, 'SPEED_DUEL');
+        p1Main = [...p1Main.slice(0, 20), ...p1pDeck.mainDeck.slice(0, 20)];
+        p1Extra = [...p1Extra, ...p1pDeck.extraDeck].slice(0, 15);
+        p2Main = [...p2Main.slice(0, 20), ...p2pDeck.mainDeck.slice(0, 20)];
+        p2Extra = [...p2Extra, ...p2pDeck.extraDeck].slice(0, 15);
+        p1Name = `${p1Char.name.split(' ')[0]} & ${p1Partner.name.split(' ')[0]}`;
+        p2Name = `${p2Char.name.split(' ')[0]} & ${p2Partner.name.split(' ')[0]}`;
+      }
 
       const seed = Math.floor(Math.random() * 2_000_000_000) + 1;
       const createOpts: CreateGameOptions = {
         formatId,
+        ruleTwist,
         seed,
         p1: {
           name: p1Name,
@@ -972,6 +1024,8 @@ export const useDuelStore = create<DuelStore>((set, get) => {
         cupMatch,
         towerMatch,
         raidMatch,
+        dailyChallengeMatch,
+        tagDuel,
         practiceMode,
         replayInitOptions: practiceMode ? null : createOpts,
         replayActions: [],
@@ -1181,17 +1235,29 @@ export const useDuelStore = create<DuelStore>((set, get) => {
     },
 
     triggerAiStepIfNeeded: () => {
-      const { gameState, mode } = get();
+      const { gameState, mode, tagDuel } = get();
       if (!gameState || mode !== 'VS_AI' || gameState.winnerId) {
         set({ aiThinking: false });
         return;
       }
 
-      const aiNeedsToAct =
-        (gameState.pendingPrompt && gameState.pendingPrompt.playerId === 'P2') ||
-        (!gameState.pendingPrompt && gameState.activePlayerId === 'P2');
+      // In 2v2 TAG DUEL, AI Partner takes control of P1 on Team 1's alternating turns (Turns 3, 7, 11...)!
+      const isPartnerTurnForP1 =
+        Boolean(tagDuel) &&
+        gameState.activePlayerId === 'P1' &&
+        Math.floor((gameState.turnNumber - 1) / 2) % 2 === 1;
 
-      if (!aiNeedsToAct) {
+      const actingAiPlayer: PlayerId | null =
+        (gameState.pendingPrompt && gameState.pendingPrompt.playerId === 'P2') ||
+        (!gameState.pendingPrompt && gameState.activePlayerId === 'P2')
+          ? 'P2'
+          : isPartnerTurnForP1 &&
+              ((gameState.pendingPrompt && gameState.pendingPrompt.playerId === 'P1') ||
+                !gameState.pendingPrompt)
+            ? 'P1'
+            : null;
+
+      if (!actingAiPlayer) {
         set({ aiThinking: false });
         return;
       }
@@ -1207,7 +1273,7 @@ export const useDuelStore = create<DuelStore>((set, get) => {
           return;
         }
         // Solo Combo Practice Dummy: immediately passes prompts and ends its turn!
-        if (get().practiceMode) {
+        if (get().practiceMode && actingAiPlayer === 'P2') {
           if (current.pendingPrompt && current.pendingPrompt.playerId === 'P2') {
             get().performAction({
               type: 'SUBMIT_CHOICE',
@@ -1227,7 +1293,11 @@ export const useDuelStore = create<DuelStore>((set, get) => {
             return;
           }
         }
-        const aiAction = chooseAiAction(current, 'P2', get().aiDifficulty);
+        const aiAction = chooseAiAction(
+          current,
+          actingAiPlayer,
+          actingAiPlayer === 'P1' ? 'PRO' : get().aiDifficulty,
+        );
         if (aiAction) {
           get().performAction(aiAction);
         } else {

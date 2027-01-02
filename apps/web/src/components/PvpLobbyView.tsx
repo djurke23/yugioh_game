@@ -134,7 +134,10 @@ export function PvpLobbyView() {
       deckName: custom ? custom.name : `${ch.name} Starter`,
       mainDeck: custom ? custom.mainDeck : preset.mainDeck,
       extraDeck: custom ? custom.extraDeck : preset.extraDeck,
-      sideDeck: [12580477, 5318639, 44095762, 14558127, 97268402, 10045474],
+      sideDeck:
+        custom && (custom.sideDeck?.length ?? 0) > 0
+          ? custom.sideDeck
+          : [12580477, 5318639, 44095762, 14558127, 97268402, 10045474],
     };
   };
 

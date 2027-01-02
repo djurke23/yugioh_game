@@ -200,9 +200,16 @@ export interface PendingTrigger {
   triggerEvent: GameEvent;
 }
 
+export type RuleTwistId =
+  | 'DOUBLE_DRAW'
+  | 'NO_TRAPS'
+  | 'TITAN_ARENA'
+  | 'LOW_STAR_CLASH';
+
 export interface GameState {
   matchId: string;
   format: FormatConfig;
+  ruleTwist?: RuleTwistId;
   rngState: number;
   turnNumber: number;
   activePlayerId: PlayerId;
@@ -357,6 +364,7 @@ export interface DispatchResult {
 
 export interface CreateGameOptions {
   formatId?: FormatId;
+  ruleTwist?: RuleTwistId;
   seed?: number;
   p1: {
     name: string;

@@ -22,6 +22,10 @@ import {
   X,
 } from 'lucide-react';
 import { useCupStore } from '../stores/cupStore';
+import {
+  getTodayChallenge,
+  useDailyChallengeStore,
+} from '../stores/dailyChallengeStore';
 import { useDeckStore } from '../stores/deckStore';
 import { useDuelStore } from '../stores/duelStore';
 import {
@@ -52,7 +56,7 @@ import {
 } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
-type HubScreen = 'GATE' | 'CASUAL' | 'LOCAL_1V1' | 'CUP' | 'TOWER' | 'RAID';
+type HubScreen = 'GATE' | 'CASUAL' | 'LOCAL_1V1' | 'CUP' | 'TOWER' | 'RAID' | 'TAG' | 'DAILY';
 
 interface PlayModeHubModalProps {
   open: boolean;
@@ -95,6 +99,11 @@ export function PlayModeHubModal({
   const advanceToNextBoss = useRaidBossStore((s) => s.advanceToNextBoss);
   const addRewardCurrency = useProgressionStore((s) => s.addRewardCurrency);
   const addRoyalTickets = useProgressionStore((s) => s.addRoyalTickets);
+  const todayChallenge = getTodayChallenge();
+  const dailyDone = useDailyChallengeStore((s) => s.isTodayCompleted());
+  const dailyStreak = useDailyChallengeStore((s) => s.streak);
+  const [tagPartnerId, setTagPartnerId] = useState<CharacterId>('joey');
+  const [tagOpp2Id, setTagOpp2Id] = useState<CharacterId>('bakura');
 
   const [screen, setScreen] = useState<HubScreen>('GATE');
   const [formatId, setFormatId] = useState<FormatId>(defaultFormat);
@@ -219,7 +228,11 @@ export function PlayModeHubModal({
                             ? 'ROGUELIKE DUEL TOWER'
                             : screen === 'RAID'
                               ? 'SHADOW RAID BOSS (25.000 LP)'
-                              : 'LOCAL 1v1 (CO-OP / HOTSEAT)'}
+                              : screen === 'TAG'
+                                ? '2v2 TAG DUEL (TAG FORCE)'
+                                : screen === 'DAILY'
+                                  ? 'DNEVNI RULE TWIST IZAZOV'
+                                  : 'LOCAL 1v1 (CO-OP / HOTSEAT)'}
                   </h3>
                   <p className="text-[10px] text-amber-300/85 mt-0.5">
                     {screen === 'GATE'
@@ -232,7 +245,11 @@ export function PlayModeHubModal({
                             ? 'Beskonačna kula · LP se prenosi + biraj Relikvije!'
                             : screen === 'RAID'
                               ? 'Multi-Phase World Boss · Kumulativna šteta i Royal Ticketi!'
-                              : 'Dva igrača na istom telefonu — izaberite oba špila'}
+                              : screen === 'TAG'
+                                ? 'TI + AI Partner vs 2 Rivala · Deljenih 8000 LP & Tag Špil!'
+                                : screen === 'DAILY'
+                                  ? 'Svaki dan novo specijalno pravilo arene + 65 Gems!'
+                                  : 'Dva igrača na istom telefonu — izaberite oba špila'}
                   </p>
                 </div>
               </div>
@@ -426,6 +443,60 @@ export function PlayModeHubModal({
                   </div>
                   <ChevronRight className="relative z-10 w-5 h-5 text-violet-300 shrink-0 group-hover:translate-x-0.5 transition" />
                 </button>
+
+                {/* 5e. 2v2 TAG DUEL + DAILY CHALLENGE ROW */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      triggerHaptic('medium');
+                      setScreen('TAG');
+                    }}
+                    className="ygo-mode-plaque-3d overflow-hidden text-left border border-cyan-400/70 bg-gradient-to-r from-cyan-700/35 via-slate-900 to-slate-950 p-3 flex items-center justify-between gap-2.5 cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-11 h-11 ygo-3d-medal bg-gradient-to-br from-cyan-300 via-sky-600 to-indigo-950 flex items-center justify-center shrink-0 text-xl">
+                        🤝
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-display font-bold uppercase text-xs sm:text-sm text-white leading-tight">
+                          2v2 TAG DUEL
+                        </div>
+                        <p className="text-[10px] text-slate-300 leading-snug mt-0.5">
+                          Ti + AI Partner protiv 2 rivala!
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-cyan-300 shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('click');
+                      triggerHaptic('medium');
+                      setScreen('DAILY');
+                    }}
+                    className="ygo-mode-plaque-3d overflow-hidden text-left border border-emerald-400/70 bg-gradient-to-r from-emerald-700/35 via-slate-900 to-slate-950 p-3 flex items-center justify-between gap-2.5 cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-11 h-11 ygo-3d-medal bg-gradient-to-br from-emerald-300 via-teal-600 to-slate-950 flex items-center justify-center shrink-0 text-xl">
+                        ⚡
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-display font-bold uppercase text-xs sm:text-sm text-white leading-tight flex items-center gap-1">
+                          <span>DAILY TWIST</span>
+                          {dailyDone && <span className="text-emerald-300 text-[9px]">✓</span>}
+                        </div>
+                        <p className="text-[10px] text-emerald-200/90 leading-snug mt-0.5 truncate">
+                          {todayChallenge.title}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-emerald-300 shrink-0" />
+                  </button>
+                </div>
 
                 {/* 5d. SHADOW RAID BOSS EVENT (25,000 LP!) */}
                 <button
@@ -1357,6 +1428,155 @@ export function PlayModeHubModal({
                       NAPADNI BOSS-A ({raidCurrentLp.toLocaleString()} LP · 👑 LEGEND)
                     </button>
                   )}
+                </div>
+              </div>
+            )}
+
+            {/* ========================================
+                SCREEN: 2v2 TAG DUEL (TAG FORCE!)
+               ======================================== */}
+            {screen === 'TAG' && (
+              <div className="p-4 space-y-3.5">
+                <div className="rounded-2xl border border-cyan-400/45 bg-cyan-950/25 p-3.5 space-y-1">
+                  <div className="text-xs font-hud font-black text-cyan-300 uppercase">
+                    🤝 2v2 TAG FORCE PRAVILA
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-snug">
+                    Ti i tvoj AI Partner delite <strong>8000 LP</strong> i tablu! Na tvom potezu igraš TI, a na sledećem potezu tvog tima uskače <strong>AI Partner</strong> i nastavlja vaš kombo!
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="rounded-xl border border-emerald-400/35 bg-slate-900/80 p-3 space-y-1.5">
+                    <div className="text-[10px] font-hud font-bold text-emerald-300 uppercase">
+                      TVOJ PARTNER (TIM 1)
+                    </div>
+                    <select
+                      value={tagPartnerId}
+                      onChange={(e) => setTagPartnerId(e.target.value as CharacterId)}
+                      className="w-full rounded-lg border border-white/15 bg-slate-950 px-2.5 py-2 text-xs font-bold text-white"
+                    >
+                      {CHARACTER_LIST.filter((c) => c.id !== p1CharId).map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.era})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rounded-xl border border-rose-400/35 bg-slate-900/80 p-3 space-y-1.5">
+                    <div className="text-[10px] font-hud font-bold text-rose-300 uppercase">
+                      RIVALSKI TIM (TIM 2)
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <select
+                        value={p2CharId}
+                        onChange={(e) => setP2CharId(e.target.value as CharacterId)}
+                        className="rounded-lg border border-white/15 bg-slate-950 px-2 py-2 text-[11px] font-bold text-white"
+                      >
+                        {CHARACTER_LIST.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name.split(' ')[0]}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={tagOpp2Id}
+                        onChange={(e) => setTagOpp2Id(e.target.value as CharacterId)}
+                        className="rounded-lg border border-white/15 bg-slate-950 px-2 py-2 text-[11px] font-bold text-white"
+                      >
+                        {CHARACTER_LIST.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name.split(' ')[0]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-cyan-400/35">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('ace_summon');
+                      triggerHaptic('heavy');
+                      startDuel({
+                        formatId: 'CLASSIC_DM',
+                        mode: 'VS_AI',
+                        aiDifficulty: 'PRO',
+                        p1CharacterId: p1CharId,
+                        p1SkillId,
+                        p2CharacterId: p2CharId,
+                        tagDuel: {
+                          p1PartnerId: tagPartnerId,
+                          p2PartnerId: tagOpp2Id,
+                        },
+                      });
+                      handleClose();
+                    }}
+                    className="w-full ygo-btn-cyan py-3.5 text-sm font-hud font-black text-slate-950 flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 fill-slate-950" />
+                    POKRENI 2v2 TAG DUEL!
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ========================================
+                SCREEN: DAILY RULE TWIST CHALLENGE
+               ======================================== */}
+            {screen === 'DAILY' && (
+              <div className="p-4 space-y-4">
+                <div className="rounded-2xl border border-emerald-400/55 bg-gradient-to-br from-emerald-950/55 via-slate-900 to-slate-950 p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-hud font-black uppercase text-emerald-300">
+                      ⚡ DANAŠNJI IZAZOV · {todayChallenge.dateKey}
+                    </span>
+                    <span className="rounded-full bg-amber-400/20 border border-amber-300/50 px-2 py-0.5 text-[10px] font-hud font-bold text-amber-200">
+                      🔥 SERIJA: {dailyStreak}
+                    </span>
+                  </div>
+                  <h4 className="font-display font-black text-lg text-white">
+                    {todayChallenge.title}
+                  </h4>
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    {todayChallenge.subtitle}
+                  </p>
+                  <div className="text-xs font-hud font-bold text-amber-300 pt-1">
+                    NAGRADA: +{todayChallenge.rewardGold}G · +{todayChallenge.rewardGems}💎 · +{todayChallenge.rewardCp} CP
+                    {dailyDone ? ' (✓ OSVOJENO DANAS)' : ''}
+                  </div>
+                </div>
+
+                <div className="sticky bottom-0 z-20 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-t border-emerald-400/35">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx('ace_summon');
+                      triggerHaptic('heavy');
+                      const custom = validDecksForFormat.find(
+                        (d) => d.id === p1DeckId,
+                      );
+                      startDuel({
+                        formatId: 'CLASSIC_DM',
+                        mode: 'VS_AI',
+                        aiDifficulty: 'PRO',
+                        p1CharacterId: p1CharId,
+                        p1SkillId,
+                        p2CharacterId: todayChallenge.opponentId,
+                        customDeck: custom ?? null,
+                        ruleTwist: todayChallenge.twist,
+                        dailyChallengeMatch: true,
+                      });
+                      handleClose();
+                    }}
+                    className="w-full ygo-btn-gold py-3.5 text-sm font-hud font-black text-slate-950 flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 fill-slate-950" />
+                    POKRENI DNEVNI IZAZOV!
+                  </button>
                 </div>
               </div>
             )}

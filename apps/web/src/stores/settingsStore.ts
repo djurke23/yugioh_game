@@ -73,6 +73,10 @@ function normalizeCharacter(val: unknown): CharacterId {
     'kite',
     'revolver',
     'bakura',
+    'dartz',
+    'ishizu',
+    'jesse',
+    'akiza',
   ];
   return (valid.includes(lower as CharacterId) ? lower : 'yugi') as CharacterId;
 }
@@ -84,6 +88,7 @@ interface SettingsState {
   sfxVolume: number;
   bgmEnabled: boolean;
   bgmVolume: number;
+  voiceCalloutsEnabled: boolean;
   hapticsEnabled: boolean;
   animationSpeed: AnimationSpeed;
   defaultFormat: FormatId;
@@ -107,6 +112,7 @@ interface SettingsState {
   setSfxVolume: (volume: number) => void;
   setBgmEnabled: (enabled: boolean) => void;
   setBgmVolume: (volume: number) => void;
+  setVoiceCalloutsEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setAnimationSpeed: (speed: AnimationSpeed) => void;
   setDefaultFormat: (format: FormatId) => void;
@@ -134,6 +140,7 @@ type PersistedFields = Pick<
   | 'sfxVolume'
   | 'bgmEnabled'
   | 'bgmVolume'
+  | 'voiceCalloutsEnabled'
   | 'hapticsEnabled'
   | 'animationSpeed'
   | 'defaultFormat'
@@ -158,6 +165,7 @@ const DEFAULTS: PersistedFields = {
   sfxVolume: 0.75,
   bgmEnabled: true,
   bgmVolume: 0.35,
+  voiceCalloutsEnabled: true,
   hapticsEnabled: true,
   animationSpeed: 'normal',
   defaultFormat: 'CLASSIC_DM',
@@ -208,6 +216,7 @@ function persistFrom(s: SettingsState): void {
     sfxVolume: s.sfxVolume,
     bgmEnabled: s.bgmEnabled,
     bgmVolume: s.bgmVolume,
+    voiceCalloutsEnabled: s.voiceCalloutsEnabled,
     hapticsEnabled: s.hapticsEnabled,
     animationSpeed: s.animationSpeed,
     defaultFormat: s.defaultFormat,
@@ -260,6 +269,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setBgmVolume: (bgmVolume) => {
     set({ bgmVolume: Math.max(0, Math.min(1, bgmVolume)) });
+    persistFrom(get());
+  },
+  setVoiceCalloutsEnabled: (voiceCalloutsEnabled) => {
+    set({ voiceCalloutsEnabled });
     persistFrom(get());
   },
   setHapticsEnabled: (hapticsEnabled) => {

@@ -121,6 +121,7 @@ export function DeckBuilderView() {
   const [sortBy, setSortBy] = useState<SortMode>('ATK');
   const [onlyScripted, setOnlyScripted] = useState(false);
   const [onlyOwned, setOnlyOwned] = useState(false);
+  const [addTarget, setAddTarget] = useState<'MAIN' | 'SIDE'>('MAIN');
   const [retroCheck, setRetroCheck] = useState<'NONE' | RetroFormatId>('NONE');
 
   const [showTemplates, setShowTemplates] = useState(false);
@@ -168,7 +169,11 @@ export function DeckBuilderView() {
   const copyMap = useMemo(() => {
     const map = new Map<number, number>();
     if (!activeDeck) return map;
-    for (const id of [...activeDeck.mainDeck, ...activeDeck.extraDeck]) {
+    for (const id of [
+      ...activeDeck.mainDeck,
+      ...activeDeck.extraDeck,
+      ...(activeDeck.sideDeck ?? []),
+    ]) {
       map.set(id, (map.get(id) ?? 0) + 1);
     }
     return map;
@@ -195,6 +200,18 @@ export function DeckBuilderView() {
     if (!activeDeck) return [];
     const counts = new Map<number, number>();
     for (const id of activeDeck.extraDeck) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([id, count]) => ({
+      def: getCardDefinition(id),
+      count,
+    }));
+  }, [activeDeck]);
+
+  const groupedSide = useMemo(() => {
+    if (!activeDeck) return [];
+    const counts = new Map<number, number>();
+    for (const id of activeDeck.sideDeck ?? []) {
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }
     return Array.from(counts.entries()).map(([id, count]) => ({
@@ -344,6 +361,17 @@ export function DeckBuilderView() {
     const currentCopies = copyMap.get(cardId) ?? 0;
     if (currentCopies >= limits.maxCopies) return;
 
+    if (addTarget === 'SIDE') {
+      const side = activeDeck.sideDeck ?? [];
+      if (side.length >= 15) return;
+      playSfx('draw');
+      updateDeck({
+        ...activeDeck,
+        sideDeck: [...side, cardId],
+      });
+      return;
+    }
+
     const isExtra = isExtraDeckCard(cardId);
     if (isExtra) {
       if (activeDeck.extraDeck.length >= limits.maxExtra) return;
@@ -363,10 +391,17 @@ export function DeckBuilderView() {
     }
   };
 
-  const removeCardFromDeck = (cardId: number, section: 'MAIN' | 'EXTRA') => {
+  const removeCardFromDeck = (cardId: number, section: 'MAIN' | 'EXTRA' | 'SIDE') => {
     if (!activeDeck) return;
     playSfx('click');
-    if (section === 'EXTRA') {
+    if (section === 'SIDE') {
+      const side = activeDeck.sideDeck ?? [];
+      const idx = side.indexOf(cardId);
+      if (idx === -1) return;
+      const next = [...side];
+      next.splice(idx, 1);
+      updateDeck({ ...activeDeck, sideDeck: next });
+    } else if (section === 'EXTRA') {
       const idx = activeDeck.extraDeck.indexOf(cardId);
       if (idx === -1) return;
       const next = [...activeDeck.extraDeck];
@@ -447,6 +482,7 @@ export function DeckBuilderView() {
           '#extra',
           ...activeDeck.extraDeck,
           '!side',
+          ...(activeDeck.sideDeck ?? []),
         ].join('\n')
       : exportDeckCode(activeDeck);
     try {
@@ -1149,7 +1185,60 @@ export function DeckBuilderView() {
                 ))}
                 {groupedExtra.length === 0 && (
                   <span className="text-[11px] text-slate-500 p-2">
-                    Dodaj Fusion čudovišta (Flame Wingman, Blue-Eyes Ultimate, Dark Paladin...)
+                    Dodaj Fusion / Synchro / Xyz / Link čudovišta...
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Side Deck (0–15 cards for Online Best-of-3 Tournament Swaps!) */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="text-[11px] uppercase tracking-widest text-sky-300 font-bold">
+                  Side Deck ({(activeDeck.sideDeck ?? []).length}/15 · BO3)
+                </div>
+                <div className="inline-flex rounded-lg bg-slate-950 border border-white/10 p-0.5 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setAddTarget('MAIN')}
+                    className={`px-2 py-0.5 rounded cursor-pointer ${
+                      addTarget === 'MAIN'
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'text-slate-400'
+                    }`}
+                  >
+                    + Main/Extra
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAddTarget('SIDE')}
+                    className={`px-2 py-0.5 rounded cursor-pointer ${
+                      addTarget === 'SIDE'
+                        ? 'bg-sky-400 text-slate-950'
+                        : 'text-slate-400'
+                    }`}
+                  >
+                    + Side
+                  </button>
+                </div>
+              </div>
+              <div
+                className={`flex flex-wrap gap-1.5 p-1.5 rounded-xl bg-slate-950/70 border min-h-[3.75rem] ${
+                  addTarget === 'SIDE' ? 'border-sky-400/60' : 'border-white/5'
+                }`}
+              >
+                {groupedSide.map(({ def, count }) => (
+                  <YugiohCard
+                    key={def.id}
+                    cardId={def.id}
+                    size="xs"
+                    badge={`×${count}`}
+                    onClick={() => removeCardFromDeck(def.id, 'SIDE')}
+                  />
+                ))}
+                {groupedSide.length === 0 && (
+                  <span className="text-[11px] text-slate-500 p-1.5">
+                    Prebaci na &quot;+ Side&quot; i dodaj do 15 karata (Hand Trapove, MST, zamke) za BO3 zamenu!
                   </span>
                 )}
               </div>

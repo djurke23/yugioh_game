@@ -24,7 +24,11 @@ export type CharacterId =
   | 'jack'
   | 'kite'
   | 'revolver'
-  | 'bakura';
+  | 'bakura'
+  | 'dartz'
+  | 'ishizu'
+  | 'jesse'
+  | 'akiza';
 
 export type SkillId =
   | 'destiny_draw'
@@ -62,7 +66,15 @@ export type SkillId =
   | 'rokket_launch'
   | 'borrel_overclock'
   | 'destiny_board_curse'
-  | 'dark_sanctuary_boost';
+  | 'dark_sanctuary_boost'
+  | 'seal_of_orichalcos_skill'
+  | 'orichalcos_wrath'
+  | 'necrovalley_tomb'
+  | 'millennium_foresight'
+  | 'crystal_transcendence'
+  | 'rainbow_overdrive'
+  | 'black_rose_garden'
+  | 'thorn_bloom_synchro';
 
 export interface CharacterSkillMeta {
   id: SkillId;
@@ -1308,6 +1320,257 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
           44095762, 56120475, 56120475, 97077563, 62279055,
         ],
         extraDeck: [],
+      },
+    },
+  },
+  dartz: {
+    id: 'dartz',
+    name: 'Dartz',
+    title: 'Kralj Atlantide · Orichalcos',
+    era: 'DM',
+    portraitUrl: '/portraits/marik.jpg',
+    accentColor: '#10b981',
+    aceCardId: 7634581,
+    aceDialogue: 'THE SEAL OF ORICHALCOS! Uzdiži se, Orichalcos Shunoros!',
+    skillDialogue: 'Neka Pečat Orichalcosa obavije ovu arenu!',
+    victoryDialogue: 'Tvoja duša sada pripada velikom Levijatanu.',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Otključan u DM svetu (Atlantida)',
+    skills: [
+      {
+        id: 'seal_of_orichalcos_skill',
+        name: 'The Seal of Orichalcos',
+        description: 'Započinje duel sa aktivnim "The Seal of Orichalcos" (+500 ATK svim tvojim čudovištima)!',
+        kind: 'PASSIVE_START_OF_DUEL',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'orichalcos_wrath',
+        name: 'Orichalcos Wrath',
+        description: 'Nanosi 500 štete protivniku i pojačava tvoje najjače čudovište za +500 ATK!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 2,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          7634581, 7634581,
+          97017120, 97017120, 97017120,
+          14898066, 14898066, 14898066,
+          97590747, 97590747,
+          48179391, 48179391,
+          75380687, 75380687,
+          55144522, 12580477, 83764718, 44095762, 56120475, 5318639,
+        ],
+        extraDeck: [],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          7634581, 7634581, 7634581,
+          97017120, 97017120, 97017120,
+          14898066, 14898066, 14898066,
+          97590747, 97590747, 97590747,
+          5053103, 5053103, 5053103,
+          26202165, 26202165, 70781052, 70781052,
+          48179391, 48179391, 48179391,
+          75380687, 75380687, 75380687,
+          55144522, 79571449, 12580477, 83764718, 4031928,
+          5318639, 5318639, 40619825, 70046172, 70046172,
+          44095762, 56120475, 56120475, 62279055, 97077563,
+        ],
+        extraDeck: [],
+      },
+    },
+  },
+  ishizu: {
+    id: 'ishizu',
+    name: 'Ishizu Ishtar',
+    title: 'Čuvar Grobnice · Necrovalley',
+    era: 'DM',
+    portraitUrl: '/portraits/mai.jpg',
+    accentColor: '#a855f7',
+    aceCardId: 3825890,
+    aceDialogue: 'Milenijumska Ogrlica pokazuje tvoj poraz — Gravekeeper\'s Visionary!',
+    skillDialogue: 'Drevna dolina kraljeva se budi — NECROVALLEY!',
+    victoryDialogue: 'Sudbina je zapisana pre tri hiljade godina.',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Otključana u DM svetu (Battle City)',
+    skills: [
+      {
+        id: 'necrovalley_tomb',
+        name: 'Tomb of Necrovalley',
+        description: 'Započinje duel sa aktivnim "Necrovalley" (+500 ATK/DEF svim Gravekeeper čudovištima)!',
+        kind: 'PASSIVE_START_OF_DUEL',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'millennium_foresight',
+        name: 'Millennium Foresight',
+        description: 'Vučeš 1 kartu i vraćaš 600 LP snagom Milenijumske Ogrlice!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 2,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          3825890, 3825890,
+          17393207, 17393207, 17393207,
+          24317029, 24317029, 24317029,
+          50930991, 50930991,
+          47355498, 47355498,
+          30450531, 30450531,
+          55144522, 12580477, 83764718, 44095762, 5318639, 14087893,
+        ],
+        extraDeck: [],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          3825890, 3825890, 3825890,
+          17393207, 17393207, 17393207,
+          24317029, 24317029, 24317029,
+          50930991, 50930991, 50930991,
+          15025844, 15025844, 31560081, 31560081,
+          26202165, 26202165, 78010363, 78010363,
+          47355498, 47355498, 47355498,
+          30450531, 30450531, 30450531,
+          55144522, 79571449, 12580477, 83764718,
+          5318639, 5318639, 14087893, 14087893,
+          44095762, 56120475, 56120475, 62279055, 4206964, 97077563,
+        ],
+        extraDeck: [],
+      },
+    },
+  },
+  jesse: {
+    id: 'jesse',
+    name: 'Jesse Andersen',
+    title: 'Kristalne Zveri · Rainbow Dragon',
+    era: 'GX',
+    portraitUrl: '/portraits/jaden.jpg',
+    accentColor: '#ec4899',
+    aceCardId: 79856792,
+    aceDialogue: 'Sedam kristala sija kao jedan — RAINBOW DRAGON (4000 ATK)!',
+    skillDialogue: 'Hajde drugari, pokažimo im kristalnu snagu!',
+    victoryDialogue: 'Moje Kristalne Zveri su prava porodica!',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: 'Otključan u GX Duel Academy svetu',
+    skills: [
+      {
+        id: 'crystal_transcendence',
+        name: 'Crystal Transcendence',
+        description: 'Dodaje "Crystal Beacon" u ruku i pojačava tvoje Kristalne Zveri (+300 ATK)!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'rainbow_overdrive',
+        name: 'Rainbow Overdrive',
+        description: 'Dodaje legendarnog "Rainbow Dragon" (4000 ATK) direktno u tvoju ruku!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 2,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          79856792, 79856792,
+          7093411, 7093411, 7093411,
+          32710364, 32710364, 32710364,
+          14898066, 14898066,
+          10202894, 10202894, 10202894,
+          55144522, 12580477, 83764718, 44095762, 56120475, 5318639, 70046172,
+        ],
+        extraDeck: [],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          79856792, 79856792, 79856792,
+          7093411, 7093411, 7093411,
+          32710364, 32710364, 32710364,
+          14898066, 14898066, 14898066,
+          91152256, 91152256, 91152256,
+          26202165, 26202165, 5053103, 5053103, 5053103,
+          10202894, 10202894, 10202894,
+          87430998, 87430998,
+          55144522, 79571449, 12580477, 83764718, 4031928,
+          5318639, 5318639, 70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 62279055, 97077563,
+        ],
+        extraDeck: [],
+      },
+    },
+  },
+  akiza: {
+    id: 'akiza',
+    name: 'Akiza Izinski',
+    title: 'Crna Ruža · Plant Synchro',
+    era: '5DS',
+    portraitUrl: '/portraits/yusei.jpg',
+    accentColor: '#f43f5e',
+    aceCardId: 73580471,
+    aceDialogue: 'Hladni plamen obavija svet — SYNCHRO SUMMON! BLACK ROSE DRAGON!',
+    skillDialogue: 'Neka trnje Crne Ruže procveta na ovoj tabli!',
+    victoryDialogue: 'Snaga Crne Ruže je nezaustavljiva.',
+    unlockedByDefault: true,
+    unlockCostGold: 0,
+    unlockHint: "Otključana u 5D's Neo Domino svetu",
+    skills: [
+      {
+        id: 'black_rose_garden',
+        name: 'Black Rose Garden',
+        description: 'Dodaje "Spore" (★1 Plant Tuner) direktno u ruku za munjeviti Synchro Summon!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 1,
+        unlockLevel: 1,
+      },
+      {
+        id: 'thorn_bloom_synchro',
+        name: 'Thorn Bloom',
+        description: 'Sva tvoja Plant & Dragon čudovišta dobijaju +500 ATK do kraja poteza!',
+        kind: 'ACTIVATED_MAIN_PHASE',
+        maxUsesPerDuel: 2,
+        unlockLevel: 2,
+      },
+    ],
+    decks: {
+      SPEED_DUEL: {
+        mainDeck: [
+          52645235, 52645235,
+          53257892, 53257892,
+          48686504, 48686504, 48686504,
+          691925, 691925, 691925,
+          63977008, 63977008,
+          14898066, 14898066,
+          87430998, 55144522, 12580477, 83764718, 44095762, 5318639,
+        ],
+        extraDeck: [73580471, 73580471, 44508094, 7391448],
+      },
+      CLASSIC_DM: {
+        mainDeck: [
+          52645235, 52645235, 52645235,
+          53257892, 53257892, 53257892,
+          48686504, 48686504, 48686504,
+          691925, 691925, 691925,
+          63977008, 63977008, 63977008,
+          14898066, 14898066, 14898066,
+          26202165, 26202165,
+          87430998, 87430998, 27551, 27551,
+          55144522, 79571449, 12580477, 83764718, 4031928,
+          5318639, 5318639, 14087893, 70046172, 70046172, 40619825,
+          44095762, 56120475, 56120475, 62279055, 97077563,
+        ],
+        extraDeck: [73580471, 73580471, 44508094, 7391448, 82044279],
       },
     },
   },

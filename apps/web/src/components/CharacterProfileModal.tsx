@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -5,11 +6,18 @@ import {
   getCharacter,
   type CharacterId,
 } from '@yugioh/shared';
-import { Check, Lock, MessageSquareQuote, Sparkles, Trophy, X } from 'lucide-react';
+import { Check, Copy, Lock, MessageSquareQuote, Sparkles, Trophy, X } from 'lucide-react';
+import { useCupStore } from '../stores/cupStore';
+import { useDuelTowerStore } from '../stores/duelTowerStore';
 import {
   getCharacterLevel,
+  getRankInfo,
   useProgressionStore,
 } from '../stores/progressionStore';
+import { useRaidBossStore } from '../stores/raidBossStore';
+import { useReplayStore } from '../stores/replayStore';
+import { useSettingsStore } from '../stores/settingsStore';
+import { playSfx } from '../utils/soundFx';
 import { MillenniumEyeIcon } from './YgoIcons';
 import { YugiohCard } from './YugiohCard';
 
@@ -34,6 +42,21 @@ export function CharacterProfileModal({
 }: CharacterProfileModalProps) {
   const unlockedCharacters = useProgressionStore((s) => s.unlockedCharacters);
   const characterXp = useProgressionStore((s) => s.characterXp);
+  const wins = useProgressionStore((s) => s.wins);
+  const losses = useProgressionStore((s) => s.losses);
+  const cardFinishes = useProgressionStore((s) => s.cardFinishes);
+  const duelistName = useSettingsStore((s) => s.duelistName);
+  const towerBest = useDuelTowerStore((s) => s.bestFloor);
+  const raidKills = useRaidBossStore((s) => s.bossesDefeated);
+  const cupChamps = useCupStore((s) => s.championships);
+  const replays = useReplayStore((s) => s.replays);
+  const [copiedProfile, setCopiedProfile] = useState(false);
+
+  const totalMatches = wins + losses;
+  const winRate = totalMatches > 0 ? Math.round((wins / totalMatches) * 100) : 0;
+  const royalCount = Object.values(cardFinishes).filter((f) => f === 'ROYAL').length;
+  const maxHitRecord = replays.reduce((m, r) => Math.max(m, r.maxHit), 0);
+  const rankInfo = getRankInfo(wins);
 
   const char = characterId ? getCharacter(characterId) : null;
   const unlocked = characterId ? unlockedCharacters.includes(characterId) : false;
@@ -131,6 +154,55 @@ export function CharacterProfileModal({
             </div>
 
             <div className="p-4 sm:p-5 space-y-4">
+              {/* Duelist Profile 2.0 Showcase Card (Career Badges & Share!) */}
+              <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-br from-slate-950 via-indigo-950/45 to-slate-950 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[10px] font-hud font-black uppercase tracking-wider text-amber-300">
+                    🏆 DUELIST SHOWCASE · {duelistName} ({rankInfo.label})
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const summary = `🎴 Yu-Gi-Oh! Duel Arena · ${duelistName} (${rankInfo.label}) | ${wins}W-${losses}L (${winRate}%) | 🗼 Tower F${towerBest} | 👁️ Raid ${raidKills} | 🏆 Kup ${cupChamps} | 🌈 Royal ${royalCount}`;
+                      void navigator.clipboard?.writeText(summary);
+                      playSfx('click');
+                      setCopiedProfile(true);
+                      setTimeout(() => setCopiedProfile(false), 1800);
+                    }}
+                    className="rounded-lg border border-sky-400/45 bg-sky-500/15 px-2 py-0.5 text-[9.5px] font-hud font-bold text-sky-200 flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedProfile ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    {copiedProfile ? 'KOPIRANO' : 'PODELI'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center font-hud text-[9.5px]">
+                  <div className="rounded-lg bg-slate-900/90 border border-white/10 p-1.5">
+                    <div className="text-slate-400">WIN %</div>
+                    <div className="text-emerald-300 font-black">{winRate}%</div>
+                  </div>
+                  <div className="rounded-lg bg-slate-900/90 border border-white/10 p-1.5">
+                    <div className="text-slate-400">MAX HIT</div>
+                    <div className="text-amber-300 font-black">{maxHitRecord}</div>
+                  </div>
+                  <div className="rounded-lg bg-slate-900/90 border border-white/10 p-1.5">
+                    <div className="text-slate-400">TOWER</div>
+                    <div className="text-orange-300 font-black">F{towerBest}</div>
+                  </div>
+                  <div className="rounded-lg bg-slate-900/90 border border-white/10 p-1.5">
+                    <div className="text-slate-400">RAID</div>
+                    <div className="text-fuchsia-300 font-black">{raidKills}</div>
+                  </div>
+                  <div className="rounded-lg bg-slate-900/90 border border-white/10 p-1.5">
+                    <div className="text-slate-400">KUP</div>
+                    <div className="text-rose-300 font-black">{cupChamps}</div>
+                  </div>
+                  <div className="rounded-lg bg-slate-900/90 border border-white/10 p-1.5">
+                    <div className="text-slate-400">ROYAL</div>
+                    <div className="text-cyan-300 font-black">{royalCount}</div>
+                  </div>
+                </div>
+              </div>
+
               {/* Ace Card & Quote */}
               <div className="rounded-2xl border border-white/10 bg-slate-950/70 p-3.5 flex items-center gap-3.5">
                 <YugiohCard cardId={char.aceCardId} size="sm" />

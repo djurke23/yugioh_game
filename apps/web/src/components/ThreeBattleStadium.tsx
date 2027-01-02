@@ -39,6 +39,8 @@ const FIELD_SPELL_STADIUM: Record<
   86318356: { accent: 0x84cc16, spark: 0xd9f99d, ringSpeed: 0.42, name: 'SOGEN' },
   63035430: { accent: 0xef4444, spark: 0xfca5a5, ringSpeed: 0.8, name: 'SKYSCRAPER' },
   61583217: { accent: 0x38bdf8, spark: 0x7dd3fc, ringSpeed: 0.95, name: 'CYNET UNIVERSE' },
+  48179391: { accent: 0x10b981, spark: 0x34d399, ringSpeed: 1.25, name: 'THE SEAL OF ORICHALCOS' },
+  47355498: { accent: 0xa855f7, spark: 0xe9d5ff, ringSpeed: 0.65, name: 'NECROVALLEY' },
 };
 
 /**

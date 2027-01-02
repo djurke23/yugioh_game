@@ -181,4 +181,38 @@ describe('Packages A + B + C Upgrades: Pendulum Scales, Era Cards, Relics & Secr
     expect(actionTypes).toContain('PENDULUM_SUMMON');
     expect(getCardsInZone(cur, 'P1', 'MONSTER').length).toBeGreaterThanOrEqual(2);
   });
+
+  it('activates The Seal of Orichalcos (+500 ATK) and enforces Daily Rule Twists (TITAN_ARENA + DOUBLE_DRAW)', () => {
+    const { state } = createGame({
+      formatId: 'CLASSIC_DM',
+      ruleTwist: 'TITAN_ARENA',
+      skipShuffle: true,
+      p1: {
+        name: 'Dartz',
+        characterId: 'dartz',
+        skillId: 'seal_of_orichalcos_skill',
+        mainDeck: [97017120, 97017120, 97017120, 97017120, 97017120, 97017120],
+        extraDeck: [],
+      },
+      p2: {
+        name: 'Yugi',
+        mainDeck: [91152256, 91152256, 91152256, 91152256, 91152256, 91152256],
+        extraDeck: [],
+      },
+    });
+
+    // Passive skill spawned The Seal of Orichalcos in P1 Field Zone
+    expect(getCardsInZone(state, 'P1', 'FIELD')[0]?.cardId).toBe(48179391);
+    const rex = getCardsInZone(state, 'P1', 'HAND')[0];
+    const res = dispatchAction(state, {
+      type: 'NORMAL_SUMMON',
+      playerId: 'P1',
+      cardInstanceId: rex.instanceId,
+      position: 'ATK',
+      faceUp: true,
+    });
+    expect(res.error).toBeUndefined();
+    // Giant Rex (2000) + Seal of Orichalcos (+500) + TITAN_ARENA (+1000) = 3500 ATK!
+    expect(getEffectiveStats(res.state, rex.instanceId).atk).toBe(3500);
+  });
 });

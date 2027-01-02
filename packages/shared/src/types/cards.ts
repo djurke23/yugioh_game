@@ -93,5 +93,6 @@ export interface CustomDeck {
   deckBoxColor?: string;
   mainDeck: number[];
   extraDeck: number[];
+  sideDeck?: number[];
   updatedAt: number;
 }

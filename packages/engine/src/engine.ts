@@ -69,6 +69,7 @@ export function createGame(options: CreateGameOptions): {
   const state: GameState = {
     matchId: `match_${options.seed ?? Date.now()}`,
     format,
+    ruleTwist: options.ruleTwist,
     rngState: options.seed ?? Math.floor(Math.random() * 1_000_000) + 1,
     turnNumber: 1,
     activePlayerId: 'P1',
@@ -1263,7 +1264,9 @@ function handleActivateCard(
         card.cardId === 97268402 ||
         card.cardId === 23434538 ||
         card.cardId === 59438930 ||
-        card.cardId === 38517737);
+        card.cardId === 38517737 ||
+        card.cardId === 17393207 ||
+        card.cardId === 79856792);
     if ((!isFieldIgnition && !isHandSS) || effect.kind !== 'ACTIVATION') {
       return 'Ova karta se ne aktivira ručno na ovaj način.';
     }
@@ -1478,7 +1481,9 @@ function startNextTurn(state: GameState, events: GameEvent[]): void {
   events.push({ type: 'PHASE_CHANGED', phase: 'DRAW', playerId: nextPlayer });
   const drawCount = state.format.rushDrawToFive
     ? Math.max(1, 5 - getCardsInZone(state, nextPlayer, 'HAND').length)
-    : 1;
+    : state.ruleTwist === 'DOUBLE_DRAW'
+      ? 2
+      : 1;
   drawCards(state, nextPlayer, drawCount, events);
   if (state.format.rushDrawToFive && drawCount > 1) {
     events.push({
@@ -2563,7 +2568,9 @@ export function getCardActions(
           card.cardId === 97268402 ||
           card.cardId === 23434538 ||
           card.cardId === 59438930 ||
-          card.cardId === 38517737) &&
+          card.cardId === 38517737 ||
+          card.cardId === 17393207 ||
+          card.cardId === 79856792) &&
         !!handAct &&
         handAct.canActivate({ state, playerId, sourceId: card.instanceId });
       const canSetPendulumScale =

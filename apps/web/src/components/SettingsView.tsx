@@ -42,8 +42,10 @@ import {
   type ChainPromptMode,
   type GraphicsQuality,
 } from '../stores/settingsStore';
+import { cacheAllCatalogCards } from '../utils/cardImageCache';
 import { triggerHaptic } from '../utils/haptics';
 import { playSfx } from '../utils/soundFx';
+import { speakVoiceCallout } from '../utils/voiceCallouts';
 import {
   CARD_SLEEVES,
   CardBackArtwork,
@@ -68,6 +70,7 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const sfxVolume = useSettingsStore((s) => s.sfxVolume);
   const bgmEnabled = useSettingsStore((s) => s.bgmEnabled);
   const bgmVolume = useSettingsStore((s) => s.bgmVolume);
+  const voiceCalloutsEnabled = useSettingsStore((s) => s.voiceCalloutsEnabled);
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const animationSpeed = useSettingsStore((s) => s.animationSpeed);
   const defaultFormat = useSettingsStore((s) => s.defaultFormat);
@@ -87,6 +90,7 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const setSfxVolume = useSettingsStore((s) => s.setSfxVolume);
   const setBgmEnabled = useSettingsStore((s) => s.setBgmEnabled);
   const setBgmVolume = useSettingsStore((s) => s.setBgmVolume);
+  const setVoiceCalloutsEnabled = useSettingsStore((s) => s.setVoiceCalloutsEnabled);
   const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
   const setAnimationSpeed = useSettingsStore((s) => s.setAnimationSpeed);
   const setDefaultFormat = useSettingsStore((s) => s.setDefaultFormat);
@@ -142,6 +146,8 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
   const [sbKeyInput, setSbKeyInput] = useState(supabaseAnonKey);
   const [showSbConfig, setShowSbConfig] = useState(false);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [offlineCaching, setOfflineCaching] = useState(false);
+  const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number } | null>(null);
 
   const handleExportBackup = () => {
     const prog = useProgressionStore.getState();
@@ -856,6 +862,86 @@ export function SettingsView({ onReplayOnboarding }: SettingsViewProps) {
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {/* Anime Voice Callouts + 100% Offline HD Card Cache */}
+        <div className="rounded-2xl border border-emerald-400/35 bg-slate-900/85 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="font-bold text-sm text-white">
+                🎙️ Anime Glasovni Uzvici (Voice Callouts)
+              </div>
+              <p className="text-xs text-slate-400">
+                Likovi izgovaraju svoje kultne replike pri Ace Summon-u i aktivaciji Skill-a!
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !voiceCalloutsEnabled;
+                setVoiceCalloutsEnabled(next);
+                playSfx('click');
+                if (next) speakVoiceCallout('It is time to duel!', preferredCharacter);
+              }}
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-hud font-black cursor-pointer shrink-0 ${
+                voiceCalloutsEnabled
+                  ? 'bg-emerald-400 text-slate-950'
+                  : 'bg-slate-800 text-slate-400 border border-white/10'
+              }`}
+            >
+              {voiceCalloutsEnabled ? 'UKLJUČENO' : 'ISKLJUČENO'}
+            </button>
+          </div>
+
+          <div className="pt-2.5 border-t border-white/10 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-sm text-white">
+                  ✈️ 100% Offline HD Keš Svih Karata
+                </div>
+                <p className="text-xs text-slate-400">
+                  Preuzmi i sačuvaj slike svih karata lokalno za igranje bez interneta i nula kašnjenja na iPhone-u.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={offlineCaching}
+                onClick={async () => {
+                  setOfflineCaching(true);
+                  playSfx('click');
+                  await cacheAllCatalogCards((done, total) => {
+                    setOfflineProgress({ done, total });
+                  });
+                  playSfx('victory');
+                  triggerHaptic('success');
+                  setOfflineCaching(false);
+                }}
+                className="ygo-btn-cyan disabled:opacity-50 px-3.5 py-2 text-[10px] font-hud font-black text-slate-950 cursor-pointer shrink-0"
+              >
+                {offlineCaching ? 'KEŠIRAM...' : 'KEŠIRAJ SVE'}
+              </button>
+            </div>
+            {offlineProgress && (
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-hud text-emerald-300">
+                  <span>
+                    {offlineCaching ? 'Preuzimanje slika...' : '✓ Spremno za 100% Offline igru!'}
+                  </span>
+                  <span>
+                    {offlineProgress.done} / {offlineProgress.total}
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-950 overflow-hidden border border-white/10">
+                  <div
+                    className="h-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all"
+                    style={{
+                      width: `${Math.round((offlineProgress.done / Math.max(1, offlineProgress.total)) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

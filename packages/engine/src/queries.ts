@@ -30,9 +30,10 @@ export function getAllSpellTrapsOnField(state: GameState): CardInstance[] {
 }
 
 /**
- * Jinzo (77585513): While face-up on the field, Trap cards cannot be activated.
+ * Jinzo (77585513) OR Daily Rule Twist "NO_TRAPS": Traps cannot be activated!
  */
 export function isJinzoActive(state: GameState): boolean {
+  if (state.ruleTwist === 'NO_TRAPS') return true;
   return Object.values(state.cards).some(
     (c) => c.cardId === 77585513 && c.zone === 'MONSTER' && c.faceUp,
   );
@@ -207,6 +208,47 @@ export function getEffectiveStats(
       ).some((c) => c.faceUp && (getCardDefinition(c.cardId).level ?? 0) >= 5);
       if (oppHasBig) atk += 500;
     }
+
+    // Orichalcos Shunoros (7634581): +500 ATK per monster opponent controls
+    if (card.cardId === 7634581) {
+      const oppCount = getCardsInZone(
+        state,
+        getOpponent(card.controllerId),
+        'MONSTER',
+      ).length;
+      atk += oppCount * 500;
+    }
+
+    // Gravekeeper's Visionary (3825890): +200 ATK per Gravekeeper in your GY
+    if (card.cardId === 3825890) {
+      const gkGy = Object.values(state.cards).filter(
+        (c) =>
+          c.zone === 'GY' &&
+          c.ownerId === card.controllerId &&
+          getCardDefinition(c.cardId).name.includes("Gravekeeper's"),
+      ).length;
+      atk += gkGy * 200;
+    }
+
+    // Rainbow Dragon (79856792): +300 ATK per Crystal Beast on field or in GY
+    if (card.cardId === 79856792) {
+      const cbCount = Object.values(state.cards).filter(
+        (c) =>
+          (c.zone === 'MONSTER' || c.zone === 'GY') &&
+          c.ownerId === card.controllerId &&
+          getCardDefinition(c.cardId).name.includes('Crystal Beast'),
+      ).length;
+      atk += cbCount * 300;
+    }
+  }
+
+  // Daily Rule Twist Global Stat Modifiers
+  if (card.faceUp) {
+    if (state.ruleTwist === 'TITAN_ARENA') {
+      atk += 1000;
+    } else if (state.ruleTwist === 'LOW_STAR_CLASH' && (def.level ?? 4) <= 4) {
+      atk += 600;
+    }
   }
 
   // 2b. Duel Tower Millennium Relic Passive Modifiers
@@ -240,7 +282,18 @@ export function getEffectiveStats(
     (c) => c.zone === 'FIELD' && c.faceUp,
   );
   for (const fs of fieldSpells) {
-    if (fs.cardId === 61583217) {
+    if (fs.cardId === 48179391) {
+      // The Seal of Orichalcos: +500 ATK to all monsters controlled by the Seal's controller!
+      if (fs.controllerId === card.controllerId) {
+        atk += 500;
+      }
+    } else if (fs.cardId === 47355498) {
+      // Necrovalley: +500 ATK/DEF to all Gravekeeper's monsters!
+      if (def.name.includes("Gravekeeper's")) {
+        atk += 500;
+        defense += 500;
+      }
+    } else if (fs.cardId === 61583217) {
       if (def.race === 'Cyberse') {
         atk += 300;
       }

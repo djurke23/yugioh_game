@@ -1291,4 +1291,615 @@ export function registerDmPhase3Effects(): void {
       },
     ],
   });
+
+  // =========================================================================
+  // PAKET G: ORICHALCOS, NECROVALLEY GRAVEKEEPERS, CRYSTAL BEASTS & BLACK ROSE PLANTS
+  // =========================================================================
+
+  // The Seal of Orichalcos (48179391): Field Spell (+500 ATK continuous + 300 shadow pressure)
+  registerCardScript(48179391, {
+    effects: [
+      {
+        id: 'seal_of_orichalcos',
+        label: 'Aktiviraj The Seal of Orichalcos',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        staysOnField: true,
+        canActivate: () => true,
+        resolve: ({ state, playerId, events }) => {
+          changeLP(state, getOpponent(playerId), -300, 'EFFECT', events);
+          events.push({
+            type: 'LOG',
+            message: '🟢 THE SEAL OF ORICHALCOS! Tvoja čudovišta dobijaju +500 ATK!',
+          });
+        },
+      },
+    ],
+  });
+
+  // Orichalcos Shunoros (7634581): Ignition — 600 Atlantean blast once per turn
+  registerCardScript(7634581, {
+    effects: [
+      {
+        id: 'shunoros_blast',
+        label: 'Orichalcos Impact (600 štete)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(
+            self && self.zone === 'MONSTER' && self.faceUp && self.counters.shunTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.shunTurn = state.turnNumber;
+          changeLP(state, getOpponent(playerId), -600, 'EFFECT', events);
+          events.push({ type: 'LOG', message: '🟢 Orichalcos Shunoros oslobađa 600 Atlantean štete!' });
+        },
+      },
+    ],
+  });
+
+  // Giant Rex (97017120): Ignition — +300 ATK roar once per turn
+  registerCardScript(97017120, {
+    effects: [
+      {
+        id: 'giant_rex_roar',
+        label: 'Dino Roar (+300 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(
+            self && self.zone === 'MONSTER' && self.faceUp && self.counters.rexTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.rexTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'giant_rex'),
+            targetInstanceId: sourceId,
+            atkDelta: 300,
+            expiresAt: 'END_OF_TURN',
+          });
+        },
+      },
+    ],
+  });
+
+  // Mirror Knight Calling (75380687): Draw 1 + boost strongest monster +400 ATK
+  registerCardScript(75380687, {
+    effects: [
+      {
+        id: 'mirror_knight_calling',
+        label: 'Vuci 1 kartu & +400 ATK',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId }) => state.deckOrder[playerId].length > 0,
+        resolve: ({ state, playerId, events }) => {
+          drawCards(state, playerId, 1, events);
+          const best = getCardsInZone(state, playerId, 'MONSTER')
+            .filter((m) => m.faceUp)
+            .sort(
+              (a, b) =>
+                getEffectiveStats(state, b.instanceId).atk -
+                getEffectiveStats(state, a.instanceId).atk,
+            )[0];
+          if (best) {
+            best.counters.bonusAtk = (best.counters.bonusAtk ?? 0) + 400;
+          }
+          events.push({ type: 'LOG', message: '🟢 Mirror Knight Calling! +1 karta i +400 ATK!' });
+        },
+      },
+    ],
+  });
+
+  // Necrovalley (47355498): Field Spell (+500 ATK/DEF to Gravekeepers)
+  registerCardScript(47355498, {
+    effects: [
+      {
+        id: 'necrovalley_field',
+        label: 'Aktiviraj Necrovalley',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        staysOnField: true,
+        canActivate: () => true,
+        resolve: ({ events }) => {
+          events.push({
+            type: 'LOG',
+            message: '🏜️ NECROVALLEY! Sva Gravekeeper\'s čudovišta dobijaju +500 ATK/DEF!',
+          });
+        },
+      },
+    ],
+  });
+
+  // Gravekeeper's Spy (24317029): Flip / Ignition — SS 1 Gravekeeper from Deck
+  registerCardScript(24317029, {
+    effects: [
+      {
+        id: 'gk_spy_summon',
+        label: 'Prizovi Gravekeeper-a iz špila',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self || self.zone !== 'MONSTER' || !self.faceUp || self.counters.spyUsed)
+            return false;
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          return state.deckOrder[playerId].some((id) =>
+            getCardDefinition(state.cards[id].cardId).name.includes("Gravekeeper's"),
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (!self || slot === null) return;
+          const foundId = state.deckOrder[playerId].find((id) =>
+            getCardDefinition(state.cards[id].cardId).name.includes("Gravekeeper's"),
+          );
+          if (!foundId) return;
+          self.counters.spyUsed = 1;
+          state.deckOrder[playerId] = state.deckOrder[playerId].filter((id) => id !== foundId);
+          const card = state.cards[foundId];
+          card.zone = 'MONSTER';
+          card.slotIndex = slot;
+          card.position = 'ATK';
+          card.faceUp = true;
+          card.turnSummoned = state.turnNumber;
+          card.turnPlaced = state.turnNumber;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: card.instanceId,
+            cardId: card.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // Gravekeeper's Commandant (17393207): Discard from hand to search Necrovalley!
+  registerCardScript(17393207, {
+    effects: [
+      {
+        id: 'gk_commandant_search',
+        label: 'Odbaci: Dodaj Necrovalley iz špila',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self || self.zone !== 'HAND') return false;
+          return state.deckOrder[playerId].some(
+            (id) => state.cards[id].cardId === 47355498,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          sendToGY(state, sourceId, events);
+          const foundId = state.deckOrder[playerId].find(
+            (id) => state.cards[id].cardId === 47355498,
+          );
+          if (!foundId) return;
+          state.deckOrder[playerId] = state.deckOrder[playerId].filter((id) => id !== foundId);
+          const card = state.cards[foundId];
+          card.zone = 'HAND';
+          card.controllerId = playerId;
+          card.faceUp = true;
+          events.push({ type: 'LOG', message: "🏜️ Gravekeeper's Commandant dodaje Necrovalley u ruku!" });
+        },
+      },
+    ],
+  });
+
+  // Gravekeeper's Visionary (3825890): 400 ancient tomb burn once per turn
+  registerCardScript(3825890, {
+    effects: [
+      {
+        id: 'gk_visionary_burn',
+        label: 'Ancient Tomb Strike (400 štete)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(
+            self && self.zone === 'MONSTER' && self.faceUp && self.counters.visTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.visTurn = state.turnNumber;
+          changeLP(state, getOpponent(playerId), -400, 'EFFECT', events);
+          events.push({ type: 'LOG', message: "🔮 Gravekeeper's Visionary nanosi 400 drevne štete!" });
+        },
+      },
+    ],
+  });
+
+  // Rite of Spirit (30450531): Trap — revive 1 Gravekeeper or Spellcaster from GY!
+  registerCardScript(30450531, {
+    effects: [
+      {
+        id: 'rite_of_spirit',
+        label: 'Oživi Gravekeeper / Spellcaster iz GY',
+        kind: 'QUICK',
+        spellSpeed: 2,
+        canActivate: ({ state, playerId }) => {
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          return state.gyOrder[playerId].some((id) => {
+            const d = getCardDefinition(state.cards[id].cardId);
+            return d.cardType === 'MONSTER' && (d.name.includes("Gravekeeper's") || d.race === 'Spellcaster');
+          });
+        },
+        resolve: ({ state, playerId, events }) => {
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          const foundId = [...state.gyOrder[playerId]].reverse().find((id) => {
+            const d = getCardDefinition(state.cards[id].cardId);
+            return d.cardType === 'MONSTER' && (d.name.includes("Gravekeeper's") || d.race === 'Spellcaster');
+          });
+          if (!foundId) return;
+          state.gyOrder[playerId] = state.gyOrder[playerId].filter((id) => id !== foundId);
+          const card = state.cards[foundId];
+          card.zone = 'MONSTER';
+          card.controllerId = playerId;
+          card.slotIndex = slot;
+          card.position = 'ATK';
+          card.faceUp = true;
+          card.turnSummoned = state.turnNumber;
+          card.turnPlaced = state.turnNumber;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: card.instanceId,
+            cardId: card.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // Rainbow Dragon (79856792): SS from hand if you have 2+ Crystal Beast/Dragon cards on field/GY!
+  registerCardScript(79856792, {
+    effects: [
+      {
+        id: 'rainbow_dragon_summon',
+        label: 'Specijalni Priziv: Rainbow Dragon (4000 ATK)!',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self) return false;
+          if (self.zone === 'HAND') {
+            if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+            const crystalOrDragon = Object.values(state.cards).filter((c) => {
+              if (c.ownerId !== playerId || c.instanceId === sourceId) return false;
+              if (c.zone !== 'MONSTER' && c.zone !== 'GY') return false;
+              const d = getCardDefinition(c.cardId);
+              return d.name.includes('Crystal Beast') || d.race === 'Dragon';
+            }).length;
+            return crystalOrDragon >= 2;
+          }
+          if (self.zone === 'MONSTER' && self.faceUp) {
+            return self.counters.rbTurn !== state.turnNumber;
+          }
+          return false;
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          if (self.zone === 'HAND') {
+            const slot = getFreeSlot(state, playerId, 'MONSTER');
+            if (slot === null) return;
+            self.zone = 'MONSTER';
+            self.slotIndex = slot;
+            self.position = 'ATK';
+            self.faceUp = true;
+            self.turnSummoned = state.turnNumber;
+            self.turnPlaced = state.turnNumber;
+            events.push({
+              type: 'MONSTER_SUMMONED',
+              playerId,
+              cardInstanceId: self.instanceId,
+              cardId: self.cardId,
+              summonType: 'SPECIAL',
+              position: 'ATK',
+            });
+            return;
+          }
+          self.counters.rbTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'rainbow_boost'),
+            targetInstanceId: sourceId,
+            atkDelta: 1000,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({ type: 'LOG', message: '🌈 RAINBOW DRAGON OVERDRIVE! +1000 ATK!' });
+        },
+      },
+    ],
+  });
+
+  // Crystal Beast Sapphire Pegasus (7093411): +300 ATK crystal surge once per turn
+  registerCardScript(7093411, {
+    effects: [
+      {
+        id: 'sapphire_pegasus_shine',
+        label: 'Crystal Shine (+300 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(
+            self && self.zone === 'MONSTER' && self.faceUp && self.counters.pegTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.pegTurn = state.turnNumber;
+          for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+            if (m.faceUp) {
+              state.continuousModifiers.push({
+                id: nextId(state, 'sapphire'),
+                targetInstanceId: m.instanceId,
+                atkDelta: 300,
+                expiresAt: 'END_OF_TURN',
+              });
+            }
+          }
+        },
+      },
+    ],
+  });
+
+  // Crystal Beast Ruby Carbuncle (32710364): SS 1 Crystal Beast from hand or GY!
+  registerCardScript(32710364, {
+    effects: [
+      {
+        id: 'ruby_carbuncle_call',
+        label: 'Prizovi Crystal Beast iz ruke/GY',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self || self.zone !== 'MONSTER' || !self.faceUp || self.counters.rubyUsed)
+            return false;
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          return [...getCardsInZone(state, playerId, 'HAND'), ...getCardsInZone(state, playerId, 'GY')].some(
+            (c) => getCardDefinition(c.cardId).name.includes('Crystal Beast'),
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (!self || slot === null) return;
+          const target = [...getCardsInZone(state, playerId, 'HAND'), ...getCardsInZone(state, playerId, 'GY')].find(
+            (c) => getCardDefinition(c.cardId).name.includes('Crystal Beast'),
+          );
+          if (!target) return;
+          self.counters.rubyUsed = 1;
+          state.gyOrder[playerId] = state.gyOrder[playerId].filter((id) => id !== target.instanceId);
+          target.zone = 'MONSTER';
+          target.slotIndex = slot;
+          target.position = 'ATK';
+          target.faceUp = true;
+          target.turnSummoned = state.turnNumber;
+          target.turnPlaced = state.turnNumber;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: target.instanceId,
+            cardId: target.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // Crystal Beacon (10202894): SS 1 Crystal Beast directly from Deck!
+  registerCardScript(10202894, {
+    effects: [
+      {
+        id: 'crystal_beacon',
+        label: 'Prizovi Crystal Beast iz špila',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId }) =>
+          getFreeSlot(state, playerId, 'MONSTER') !== null &&
+          state.deckOrder[playerId].some((id) =>
+            getCardDefinition(state.cards[id].cardId).name.includes('Crystal Beast'),
+          ),
+        resolve: ({ state, playerId, events }) => {
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          const foundId = state.deckOrder[playerId].find((id) =>
+            getCardDefinition(state.cards[id].cardId).name.includes('Crystal Beast'),
+          );
+          if (!foundId) return;
+          state.deckOrder[playerId] = state.deckOrder[playerId].filter((id) => id !== foundId);
+          const card = state.cards[foundId];
+          card.zone = 'MONSTER';
+          card.slotIndex = slot;
+          card.position = 'ATK';
+          card.faceUp = true;
+          card.turnSummoned = state.turnNumber;
+          card.turnPlaced = state.turnNumber;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: card.instanceId,
+            cardId: card.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // Lonefire Blossom (48686504): Tribute self -> SS 1 Plant from Deck!
+  registerCardScript(48686504, {
+    effects: [
+      {
+        id: 'lonefire_blossom',
+        label: 'Žrtvuj: Prizovi Plant iz špila!',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self || self.zone !== 'MONSTER' || !self.faceUp) return false;
+          return state.deckOrder[playerId].some(
+            (id) => getCardDefinition(state.cards[id].cardId).race === 'Plant',
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          sendToGY(state, sourceId, events);
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (slot === null) return;
+          const plants = state.deckOrder[playerId]
+            .filter((id) => getCardDefinition(state.cards[id].cardId).race === 'Plant')
+            .sort(
+              (a, b) =>
+                (getCardDefinition(state.cards[b].cardId).atk ?? 0) -
+                (getCardDefinition(state.cards[a].cardId).atk ?? 0),
+            );
+          const foundId = plants[0];
+          if (!foundId) return;
+          state.deckOrder[playerId] = state.deckOrder[playerId].filter((id) => id !== foundId);
+          const card = state.cards[foundId];
+          card.zone = 'MONSTER';
+          card.slotIndex = slot;
+          card.position = 'ATK';
+          card.faceUp = true;
+          card.turnSummoned = state.turnNumber;
+          card.turnPlaced = state.turnNumber;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: card.instanceId,
+            cardId: card.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // Gigaplant (53257892): SS 1 Plant from hand or GY!
+  registerCardScript(53257892, {
+    effects: [
+      {
+        id: 'gigaplant_summon',
+        label: 'Prizovi Plant iz ruke/GY',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, playerId, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self || self.zone !== 'MONSTER' || !self.faceUp || self.counters.gigaTurn === state.turnNumber)
+            return false;
+          if (getFreeSlot(state, playerId, 'MONSTER') === null) return false;
+          return [...getCardsInZone(state, playerId, 'HAND'), ...getCardsInZone(state, playerId, 'GY')].some(
+            (c) => getCardDefinition(c.cardId).race === 'Plant',
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          const slot = getFreeSlot(state, playerId, 'MONSTER');
+          if (!self || slot === null) return;
+          const target = [...getCardsInZone(state, playerId, 'HAND'), ...getCardsInZone(state, playerId, 'GY')].find(
+            (c) => getCardDefinition(c.cardId).race === 'Plant',
+          );
+          if (!target) return;
+          self.counters.gigaTurn = state.turnNumber;
+          state.gyOrder[playerId] = state.gyOrder[playerId].filter((id) => id !== target.instanceId);
+          target.zone = 'MONSTER';
+          target.slotIndex = slot;
+          target.position = 'ATK';
+          target.faceUp = true;
+          target.turnSummoned = state.turnNumber;
+          target.turnPlaced = state.turnNumber;
+          events.push({
+            type: 'MONSTER_SUMMONED',
+            playerId,
+            cardInstanceId: target.instanceId,
+            cardId: target.cardId,
+            summonType: 'SPECIAL',
+            position: 'ATK',
+          });
+        },
+      },
+    ],
+  });
+
+  // Spore (691925): Plant Tuner +200 ATK sprout
+  registerCardScript(691925, {
+    effects: [
+      {
+        id: 'spore_sprout',
+        label: 'Plant Tuner Surge (+200 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(
+            self && self.zone === 'MONSTER' && self.faceUp && self.counters.spTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.spTurn = state.turnNumber;
+          state.continuousModifiers.push({
+            id: nextId(state, 'spore'),
+            targetInstanceId: sourceId,
+            atkDelta: 200,
+            expiresAt: 'END_OF_TURN',
+          });
+        },
+      },
+    ],
+  });
+
+  // Tytannial, Princess of Camellias (52645235): 500 thorn burn + 400 ATK boost
+  registerCardScript(52645235, {
+    effects: [
+      {
+        id: 'tytannial_thorns',
+        label: 'Camellia Thorns (500 štete & +400 ATK)',
+        kind: 'ACTIVATION',
+        spellSpeed: 1,
+        canActivate: ({ state, sourceId }) => {
+          const self = state.cards[sourceId];
+          return Boolean(
+            self && self.zone === 'MONSTER' && self.faceUp && self.counters.tytTurn !== state.turnNumber,
+          );
+        },
+        resolve: ({ state, playerId, sourceId, events }) => {
+          const self = state.cards[sourceId];
+          if (!self) return;
+          self.counters.tytTurn = state.turnNumber;
+          changeLP(state, getOpponent(playerId), -500, 'EFFECT', events);
+          state.continuousModifiers.push({
+            id: nextId(state, 'tytannial'),
+            targetInstanceId: sourceId,
+            atkDelta: 400,
+            expiresAt: 'END_OF_TURN',
+          });
+          events.push({ type: 'LOG', message: '🌹 Tytannial, Princess of Camellias nanosi 500 štete trnjem!' });
+        },
+      },
+    ],
+  });
 }

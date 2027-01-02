@@ -59,6 +59,10 @@ const CharacterEnum = z.enum([
   'kite',
   'revolver',
   'bakura',
+  'dartz',
+  'ishizu',
+  'jesse',
+  'akiza',
 ]);
 
 const SkillEnum = z.enum([
@@ -98,6 +102,14 @@ const SkillEnum = z.enum([
   'borrel_overclock',
   'destiny_board_curse',
   'dark_sanctuary_boost',
+  'seal_of_orichalcos_skill',
+  'orichalcos_wrath',
+  'necrovalley_tomb',
+  'millennium_foresight',
+  'crystal_transcendence',
+  'rainbow_overdrive',
+  'black_rose_garden',
+  'thorn_bloom_synchro',
 ]);
 
 export const CreateRoomSchema = z.object({

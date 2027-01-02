@@ -40,7 +40,6 @@ export function initOfflineCardImageCache(): void {
         })
         .catch(() => {});
     } else {
-      // Fallback: browser HTTP image cache warm-up
       urls.slice(0, 18).forEach((url, idx) => {
         setTimeout(() => {
           const img = new Image();
@@ -51,4 +50,57 @@ export function initOfflineCardImageCache(): void {
   };
 
   setTimeout(warmTopCards, 2500);
+}
+
+/**
+ * 1-Click Full Catalog Offline HD Cache (for 100% offline iPhone / airplane play!).
+ * Downloads and caches all 271+ card artworks in parallel batches of 8 with live progress.
+ */
+export async function cacheAllCatalogCards(
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ cached: number; total: number }> {
+  const urls = Array.from(
+    new Set(
+      DM_CARDS_LIST.map((c) => c.imageUrl).filter((u): u is string => Boolean(u)),
+    ),
+  );
+  const total = urls.length;
+  let done = 0;
+  onProgress?.(0, total);
+
+  if (typeof window === 'undefined') return { cached: 0, total };
+
+  const cache = 'caches' in window ? await caches.open(CACHE_NAME).catch(() => null) : null;
+  const BATCH = 8;
+
+  for (let i = 0; i < urls.length; i += BATCH) {
+    const slice = urls.slice(i, i + BATCH);
+    await Promise.all(
+      slice.map(async (url) => {
+        try {
+          if (cache) {
+            const hit = await cache.match(url);
+            if (!hit) {
+              const res = await fetch(url, { mode: 'no-cors' });
+              await cache.put(url, res);
+            }
+          } else {
+            await new Promise<void>((resolve) => {
+              const img = new Image();
+              img.onload = () => resolve();
+              img.onerror = () => resolve();
+              img.src = url;
+            });
+          }
+        } catch {
+          // continue on individual error
+        } finally {
+          done += 1;
+          onProgress?.(done, total);
+        }
+      }),
+    );
+  }
+
+  return { cached: done, total };
 }

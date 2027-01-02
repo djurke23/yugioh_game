@@ -840,6 +840,151 @@ export const SKILL_REGISTRY: Record<SkillId, SkillDefinition> = {
       events.push({ type: 'LOG', message: 'Dark Sanctuary! Sva tvoja čudovišta dobijaju +400 ATK!' });
     },
   },
+
+  // === DARTZ (ORICHALCOS) ===
+  seal_of_orichalcos_skill: {
+    id: 'seal_of_orichalcos_skill',
+    name: 'The Seal of Orichalcos',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 48179391, events);
+    },
+  },
+  orichalcos_wrath: {
+    id: 'orichalcos_wrath',
+    name: 'Orichalcos Wrath',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((m) => m.faceUp),
+    execute: (state, playerId, events) => {
+      changeLP(state, getOpponent(playerId), -500, 'EFFECT', events);
+      const best = getCardsInZone(state, playerId, 'MONSTER')
+        .filter((m) => m.faceUp)
+        .sort(
+          (a, b) =>
+            getEffectiveStats(state, b.instanceId).atk -
+            getEffectiveStats(state, a.instanceId).atk,
+        )[0];
+      if (best) {
+        best.counters.bonusAtk = (best.counters.bonusAtk ?? 0) + 500;
+      }
+      events.push({
+        type: 'LOG',
+        message: '🟢 Orichalcos Wrath! 500 štete protivniku i +500 ATK najjačem čudovištu!',
+      });
+      runStateBasedChecks(state, events);
+    },
+  },
+
+  // === ISHIZU ISHTAR (NECROVALLEY) ===
+  necrovalley_tomb: {
+    id: 'necrovalley_tomb',
+    name: 'Tomb of Necrovalley',
+    kind: 'PASSIVE_START_OF_DUEL',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnFieldSpell(state, playerId, 47355498, events);
+    },
+  },
+  millennium_foresight: {
+    id: 'millennium_foresight',
+    name: 'Millennium Foresight',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state, playerId) => state.deckOrder[playerId].length > 0,
+    execute: (state, playerId, events) => {
+      drawCards(state, playerId, 1, events);
+      changeLP(state, playerId, 600, 'EFFECT', events);
+      events.push({
+        type: 'LOG',
+        message: '🔮 Millennium Foresight! Vučeš 1 kartu i vraćaš +600 LP!',
+      });
+    },
+  },
+
+  // === JESSE ANDERSEN (CRYSTAL BEASTS) ===
+  crystal_transcendence: {
+    id: 'crystal_transcendence',
+    name: 'Crystal Transcendence',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 10202894, events);
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'crys_tr'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 300,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({
+        type: 'LOG',
+        message: '💎 Crystal Transcendence! Dodat Crystal Beacon i +300 ATK!',
+      });
+    },
+  },
+  rainbow_overdrive: {
+    id: 'rainbow_overdrive',
+    name: 'Rainbow Overdrive',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: (state) => state.turnNumber >= 2,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 79856792, events);
+      events.push({
+        type: 'LOG',
+        message: '🌈 Rainbow Overdrive! Legendarni Rainbow Dragon (4000 ATK) ulazi u tvoju ruku!',
+      });
+    },
+  },
+
+  // === AKIZA IZINSKI (BLACK ROSE PLANT SYNCHRO) ===
+  black_rose_garden: {
+    id: 'black_rose_garden',
+    name: 'Black Rose Garden',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 1,
+    canActivate: () => true,
+    execute: (state, playerId, events) => {
+      spawnCardToHand(state, playerId, 691925, events);
+      events.push({
+        type: 'LOG',
+        message: '🌹 Black Rose Garden! Dodat Spore (★1 Plant Tuner) u tvoju ruku!',
+      });
+    },
+  },
+  thorn_bloom_synchro: {
+    id: 'thorn_bloom_synchro',
+    name: 'Thorn Bloom',
+    kind: 'ACTIVATED_MAIN_PHASE',
+    maxUsesPerDuel: 2,
+    canActivate: (state, playerId) =>
+      getCardsInZone(state, playerId, 'MONSTER').some((m) => m.faceUp),
+    execute: (state, playerId, events) => {
+      for (const m of getCardsInZone(state, playerId, 'MONSTER')) {
+        if (m.faceUp) {
+          state.continuousModifiers.push({
+            id: nextId(state, 'thorn_bloom'),
+            targetInstanceId: m.instanceId,
+            atkDelta: 500,
+            expiresAt: 'END_OF_TURN',
+          });
+        }
+      }
+      events.push({
+        type: 'LOG',
+        message: '🌹 Thorn Bloom! Sva tvoja čudovišta dobijaju +500 ATK!',
+      });
+    },
+  },
 };
 
 export function getSkillDefinition(skillId: SkillId): SkillDefinition {

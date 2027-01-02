@@ -4566,5 +4566,287 @@
     "accentColor": "#0284c7",
     "imageUrl": "https://images.ygoprodeck.com/images/cards_small/55410871.jpg",
     "imageUrlFull": "https://images.ygoprodeck.com/images/cards/55410871.jpg"
+  },
+  {
+    "id": 48179391,
+    "name": "The Seal of Orichalcos",
+    "era": "DM",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Field",
+    "spellType": "Field",
+    "description": "All monsters you control gain 500 ATK. Once per turn, this card cannot be destroyed by card effects. Inflicts 300 shadow pressure when activated!",
+    "accentColor": "#10b981",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/48179391.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/48179391.jpg"
+  },
+  {
+    "id": 7634581,
+    "name": "Orichalcos Shunoros",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Machine",
+    "level": 10,
+    "atk": 3000,
+    "def": 2000,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Colossal avatar of the Seal of Orichalcos! Gains +500 ATK for each monster your opponent controls!",
+    "accentColor": "#059669",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/7634581.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/7634581.jpg"
+  },
+  {
+    "id": 97017120,
+    "name": "Giant Rex",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Dinosaur",
+    "level": 4,
+    "atk": 2000,
+    "def": 1200,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Fierce 2000 ATK Level 4 vanguard favored in Orichalcos beatdown decks!",
+    "accentColor": "#10b981",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/97017120.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/97017120.jpg"
+  },
+  {
+    "id": 75380687,
+    "name": "Mirror Knight Calling",
+    "era": "DM",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Normal",
+    "spellType": "Normal",
+    "description": "Summons Orichalcos shadow reinforcement by drawing 1 card and boosting your strongest monster by +400 ATK!",
+    "accentColor": "#14b8a6",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/75380687.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/75380687.jpg"
+  },
+  {
+    "id": 47355498,
+    "name": "Necrovalley",
+    "era": "DM",
+    "cardType": "SPELL",
+    "frameType": "spell",
+    "race": "Field",
+    "spellType": "Field",
+    "description": "All \"Gravekeeper's\" monsters gain 500 ATK and DEF. Ancient tomb of the Pharaohs that empowers Spellcasters and guards the Graveyard!",
+    "accentColor": "#a855f7",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/47355498.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/47355498.jpg"
+  },
+  {
+    "id": 24317029,
+    "name": "Gravekeeper's Spy",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Spellcaster",
+    "level": 4,
+    "atk": 1200,
+    "def": 2000,
+    "subtypes": [
+      "Flip",
+      "Effect"
+    ],
+    "description": "FLIP: Special Summon 1 \"Gravekeeper's\" monster with 1500 or less ATK from your Deck!",
+    "accentColor": "#9333ea",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/24317029.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/24317029.jpg"
+  },
+  {
+    "id": 17393207,
+    "name": "Gravekeeper's Commandant",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Spellcaster",
+    "level": 4,
+    "atk": 1600,
+    "def": 1500,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Discard this card to the GY: Add 1 \"Necrovalley\" from your Deck to your hand!",
+    "accentColor": "#7e22ce",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/17393207.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/17393207.jpg"
+  },
+  {
+    "id": 3825890,
+    "name": "Gravekeeper's Visionary",
+    "era": "DM",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "DARK",
+    "race": "Spellcaster",
+    "level": 8,
+    "atk": 2000,
+    "def": 1800,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Gains 200 ATK for each \"Gravekeeper's\" monster in your GY! Once per turn: Inflict 400 ancient tomb damage.",
+    "accentColor": "#c084fc",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/3825890.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/3825890.jpg"
+  },
+  {
+    "id": 30450531,
+    "name": "Rite of Spirit",
+    "era": "DM",
+    "cardType": "TRAP",
+    "frameType": "trap",
+    "race": "Normal",
+    "trapType": "Normal",
+    "description": "Target 1 \"Gravekeeper's\" or Spellcaster monster in your GY; Special Summon that target!",
+    "accentColor": "#a855f7",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/30450531.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/30450531.jpg"
+  },
+  {
+    "id": 79856792,
+    "name": "Rainbow Dragon",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "level": 10,
+    "atk": 4000,
+    "def": 0,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Ultimate Crystal God! Can be Special Summoned from your hand if you have 2+ Crystal Beast or Dragon cards on field/GY. Gains +300 ATK per Crystal Beast!",
+    "accentColor": "#ec4899",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/79856792.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/79856792.jpg"
+  },
+  {
+    "id": 7093411,
+    "name": "Crystal Beast Sapphire Pegasus",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "WIND",
+    "race": "Beast",
+    "level": 4,
+    "atk": 1800,
+    "def": 1200,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Noble 1800 ATK Crystal Beast! Once per turn: Draw 1 card or empower your Crystal Beasts by +300 ATK.",
+    "accentColor": "#38bdf8",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/7093411.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/7093411.jpg"
+  },
+  {
+    "id": 32710364,
+    "name": "Crystal Beast Ruby Carbuncle",
+    "era": "GX",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "LIGHT",
+    "race": "Fairy",
+    "level": 3,
+    "atk": 300,
+    "def": 300,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Special Summon 1 Crystal Beast monster from your hand or GY!",
+    "accentColor": "#f43f5e",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/32710364.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/32710364.jpg"
+  },
+  {
+    "id": 48686504,
+    "name": "Lonefire Blossom",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "FIRE",
+    "race": "Plant",
+    "level": 3,
+    "atk": 500,
+    "def": 1400,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Tribute this card to Special Summon 1 Plant monster from your Deck!",
+    "accentColor": "#f43f5e",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/48686504.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/48686504.jpg"
+  },
+  {
+    "id": 53257892,
+    "name": "Gigaplant",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "EARTH",
+    "race": "Plant",
+    "level": 6,
+    "atk": 2400,
+    "def": 1200,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Once per turn: Special Summon 1 Plant or Insect monster from your hand or GY!",
+    "accentColor": "#22c55e",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/53257892.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/53257892.jpg"
+  },
+  {
+    "id": 691925,
+    "name": "Spore",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "WIND",
+    "race": "Plant",
+    "level": 1,
+    "atk": 400,
+    "def": 800,
+    "subtypes": [
+      "Tuner",
+      "Effect"
+    ],
+    "description": "Level 1 Plant Tuner! Perfect Synchro bridge for Black Rose Dragon (Lv7) and Stardust Dragon (Lv8)!",
+    "accentColor": "#4ade80",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/691925.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/691925.jpg"
+  },
+  {
+    "id": 52645235,
+    "name": "Tytannial, Princess of Camellias",
+    "era": "5DS",
+    "cardType": "MONSTER",
+    "frameType": "effect",
+    "attribute": "WIND",
+    "race": "Plant",
+    "level": 8,
+    "atk": 2800,
+    "def": 2600,
+    "subtypes": [
+      "Effect"
+    ],
+    "description": "Sovereign 2800 ATK Plant Princess! Once per turn: Deal 500 thorn damage and boost Plant ATK by +400!",
+    "accentColor": "#fb7185",
+    "imageUrl": "https://images.ygoprodeck.com/images/cards_small/52645235.jpg",
+    "imageUrlFull": "https://images.ygoprodeck.com/images/cards/52645235.jpg"
   }
 ]

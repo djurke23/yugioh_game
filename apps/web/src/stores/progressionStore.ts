@@ -105,6 +105,10 @@ const DEFAULT_PROGRESSION: PersistedProgression = {
     'kite',
     'revolver',
     'bakura',
+    'dartz',
+    'ishizu',
+    'jesse',
+    'akiza',
   ],
   characterXp: {
     yugi: 0,
@@ -125,6 +129,10 @@ const DEFAULT_PROGRESSION: PersistedProgression = {
     kite: 0,
     revolver: 0,
     bakura: 0,
+    dartz: 0,
+    ishizu: 0,
+    jesse: 0,
+    akiza: 0,
   },
   clearedStoryStages: [],
   clearedConquestStages: [],
@@ -182,6 +190,10 @@ function loadProgression(): PersistedProgression {
         'kite',
         'revolver',
         'bakura',
+        'dartz',
+        'ishizu',
+        'jesse',
+        'akiza',
       ]),
     ) as CharacterId[];
     return {
